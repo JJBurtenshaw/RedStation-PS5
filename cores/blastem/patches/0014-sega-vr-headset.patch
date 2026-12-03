@@ -1,0 +1,273 @@
+diff --git a/io.c b/io.c
+index 921c17b..63ea063 100644
+--- a/io.c
++++ b/io.c
+@@ -43,7 +43,8 @@ const char * device_type_names[] = {
+ 	"Sega Parallel Transfer Board",
+ 	"Generic Device",
+ 	"Generic Serial",
+-	"Heartbeat Personal Trainer"
++	"Heartbeat Personal Trainer",
++	"Sega VR" //MegaStation
+ };
+ 
+ #define GAMEPAD_TH0 0
+@@ -285,6 +286,12 @@ void process_device(char * device_type, io_port * port)
+ 			port->device_type = IO_GAMEPAD6;
+ 		}
+ 		port->device.pad.gamepad_num = device_type[gamepad_len+2] - '0';
++	} else if(!strcmp(device_type, "segavr")) {
++		//MegaStation: the Sega VR headset's tracker
++		if (port->device_type != IO_SEGA_VR) {
++			port->device_type = IO_SEGA_VR;
++			memset(&port->device.segavr, 0, sizeof(port->device.segavr));
++		}
+ 	} else if(startswith(device_type, "heartbeat_trainer.")) {
+ 		port->device_type = IO_HEARTBEAT_TRAINER;
+ 		port->device.heartbeat_trainer.nv_memory = NULL;
+@@ -484,6 +491,57 @@ void io_port_gun(io_port *port, int16_t x, int16_t y, uint8_t buttons, uint8_t w
+ 	gun_arm(port);
+ }
+ 
++//MegaStation: the Sega VR headset's tracker on port 2, as Sega of America's driver reads it (VRrev3.S, 12/28/93, in
++//Nuclear Rush's source). The console drives TH and TR; the tracker answers on TL and D3-D0:
++//  TH=1 TR=1  idle: TL=1, D=0 (the driver checks for $70)
++//  TH=1 TR=0  reset: TL=0; the next read starts with the ID, $8 then $0
++//  TH=0       a read: each request (TH falling, then each TR change) answered with TL = !TR and a nibble:
++//             L R X8 Y8 | X7-X4 | X3-X0 | Y7-Y4 | Y3-Y0
++//             X: yaw, 0-359 degrees; Y: pitch, 9-bit two's complement degrees (negative: looking down, as Nuclear
++//             Rush reads it); L/R: the eye shown next, which the game draws for.
++//Which eye shows a frame is the tracker's: here it changes eye at each whole read. A frame's picture is set up at the
++//VBlank before it from the last read before that VBlank (the game reads at the end of its VBlank handler, after setting
++//up the next frame), so a frame is for the eye of the last read made before the previous frame ended.
++static float segavr_yaw, segavr_pitch;
++
++void io_segavr_set_head(float yaw, float pitch)
++{
++	segavr_yaw = yaw;
++	segavr_pitch = pitch;
++}
++
++static void segavr_latch(io_port *port)
++{
++	int yaw = (int)(segavr_yaw + 0.5f) % 360;
++	if (yaw < 0) {
++		yaw += 360;
++	}
++	float p = segavr_pitch < -30.0f ? -30.0f : segavr_pitch > 30.0f ? 30.0f : segavr_pitch;
++	int pitch = (int)(p < 0 ? p - 0.5f : p + 0.5f) & 0x1FF;
++	uint8_t eye = port->device.segavr.reported ^ 1;
++	port->device.segavr.next_eye = eye;
++	uint8_t *n = port->device.segavr.nibbles;
++	n[0] = (eye ? 0x4 : 0x8) | (yaw >> 8 & 1) << 1 | (pitch >> 8 & 1);
++	n[1] = yaw >> 4 & 0xF;
++	n[2] = yaw & 0xF;
++	n[3] = pitch >> 4 & 0xF;
++	n[4] = pitch & 0xF;
++}
++
++int io_segavr_frame_done(io_port *port)
++{
++	if (port->device_type != IO_SEGA_VR) {
++		return -1;
++	}
++	uint8_t eye = port->device.segavr.display;
++	port->device.segavr.display = port->device.segavr.reported;
++	//a game that stopped reading it (or never has) shows its frames as they are
++	if (!port->device.segavr.reads || ++port->device.segavr.frames_since_read > 8) {
++		return -1;
++	}
++	return eye;
++}
++
+ void setup_io_devices(tern_node * config, rom_info *rom, sega_io *io)
+ {
+ 	io_port * ports = io->ports;
+@@ -1465,6 +1523,33 @@ void io_data_write(io_port * port, uint8_t value, uint32_t current_cycle)
+ 			}
+ 		}
+ 		break;
++	case IO_SEGA_VR: {
++		//MegaStation: the Sega VR headset's tracker (see io_segavr_set_head)
++		if (output & TH) {
++			if (!(old_output & TH) && port->device.segavr.request >= port->device.segavr.data_start + 5) {
++				//a whole read: the eye it reported is the tracker's now
++				port->device.segavr.reported = port->device.segavr.next_eye;
++				port->device.segavr.reads++;
++				port->device.segavr.frames_since_read = 0;
++			}
++			port->device.segavr.request = 0;
++			if (!(output & TR)) {
++				port->device.segavr.after_reset = 1;
++			}
++		} else {
++			if (old_output & TH) {
++				port->device.segavr.request = 1;
++				port->device.segavr.data_start = port->device.segavr.after_reset ? 2 : 0;
++				port->device.segavr.after_reset = 0;
++			} else if ((output ^ old_output) & TR) {
++				port->device.segavr.request++;
++			}
++			if (port->device.segavr.request == port->device.segavr.data_start + 1) {
++				segavr_latch(port);
++			}
++		}
++		break;
++	}
+ 	case IO_SATURN_KEYBOARD:
+ 		if (output & TH) {
+ 			//request is over
+@@ -1782,6 +1867,26 @@ uint8_t io_data_read(io_port * port, uint32_t current_cycle)
+ 		device_driven = 0x1F;
+ 		break;
+ 	}
++	case IO_SEGA_VR: {
++		//MegaStation: the Sega VR headset's tracker: TL answers each request, with the ID or a nibble of the read
++		if (th) {
++			input = (output & TR) ? 0x10 : 0;
++		} else {
++			int d = (int)port->device.segavr.request - port->device.segavr.data_start;
++			if (d <= 0) {
++				input = port->device.segavr.request == 1 ? 0x8 : 0;
++			} else if (d <= 5) {
++				input = port->device.segavr.nibbles[d - 1];
++			} else {
++				input = 0;
++			}
++			if (!(output & TR)) {
++				input |= 0x10;
++			}
++		}
++		device_driven = 0x1F;
++		break;
++	}
+ 	case IO_SATURN_KEYBOARD:
+ 	{
+ 		if (th) {
+@@ -2043,6 +2148,15 @@ void io_serialize(io_port *port, serialize_buffer *buf)
+ 			save_int8(buf, port->device.keyboard.cmd);
+ 		}
+ 		break;
++	case IO_SEGA_VR:
++		save_int8(buf, port->device.segavr.request);
++		save_int8(buf, port->device.segavr.data_start);
++		save_int8(buf, port->device.segavr.after_reset);
++		save_int8(buf, port->device.segavr.next_eye);
++		save_int8(buf, port->device.segavr.reported);
++		save_int8(buf, port->device.segavr.display);
++		save_buffer8(buf, port->device.segavr.nibbles, 5);
++		break;
+ 	case IO_HEARTBEAT_TRAINER:
+ 		save_int8(buf, port->device.heartbeat_trainer.bpm);
+ 		save_int8(buf, port->device.heartbeat_trainer.cadence);
+@@ -2097,6 +2211,15 @@ void io_deserialize(deserialize_buffer *buf, void *vport)
+ 			port->device.keyboard.cmd = load_int8(buf);
+ 		}
+ 		break;
++	case IO_SEGA_VR:
++		port->device.segavr.request = load_int8(buf);
++		port->device.segavr.data_start = load_int8(buf);
++		port->device.segavr.after_reset = load_int8(buf);
++		port->device.segavr.next_eye = load_int8(buf);
++		port->device.segavr.reported = load_int8(buf);
++		port->device.segavr.display = load_int8(buf);
++		load_buffer8(buf, port->device.segavr.nibbles, 5);
++		break;
+ 	case IO_HEARTBEAT_TRAINER:
+ 		port->device.heartbeat_trainer.bpm = load_int8(buf);
+ 		port->device.heartbeat_trainer.cadence = load_int8(buf);
+diff --git a/io.h b/io.h
+index 7b767ed..e8ca2f9 100644
+--- a/io.h
++++ b/io.h
+@@ -26,7 +26,8 @@ enum {
+ 	IO_SEGA_PARALLEL,
+ 	IO_GENERIC,
+ 	IO_GENERIC_SERIAL,
+-	IO_HEARTBEAT_TRAINER
++	IO_HEARTBEAT_TRAINER,
++	IO_SEGA_VR //MegaStation: the Sega VR headset's tracker (port 2)
+ };
+ 
+ typedef struct io_port io_port;
+@@ -96,6 +97,18 @@ struct io_port {
+ 			uint8_t  port_start;
+ 			uint8_t  reset_state;
+ 		} multitap;
++		//MegaStation: the Sega VR headset's tracker, as Sega of America's driver (VRrev3, in Nuclear Rush) reads it
++		struct {
++			uint8_t  request;     //requests since TH went low (the first, TH falling; then each TR change)
++			uint8_t  data_start;  //2 after a reset (the ID's two nibbles come first), else 0
++			uint8_t  after_reset;
++			uint8_t  next_eye;    //the eye the read in progress reports (0 left, 1 right)
++			uint8_t  reported;    //the eye the last whole read reported
++			uint8_t  display;     //the eye of the frame in progress: the last read's before it began
++			uint8_t  nibbles[5];  //the read's data, latched on its first nibble
++			uint32_t reads;       //whole reads, for the frontend: a game that reads the headset
++			uint32_t frames_since_read;
++		} segavr;
+ 	} device;
+ 	uint8_t  output;
+ 	uint8_t  control;
+@@ -174,6 +187,10 @@ void io_serialize(io_port *port, serialize_buffer *buf);
+ struct vdp_context;
+ void io_set_gun_vdp(struct vdp_context *vdp);
+ void io_port_gun(io_port *port, int16_t x, int16_t y, uint8_t buttons, uint8_t wide);
++//MegaStation: the Sega VR headset (port 2): where the head points (degrees: yaw 0-359.x, pitch -30 down to 30 up), and
++//which eye a frame just finished is for (-1: no game reading the headset)
++void io_segavr_set_head(float yaw, float pitch);
++int io_segavr_frame_done(io_port *port);
+ void io_deserialize(deserialize_buffer *buf, void *vport);
+ 
+ void io_port_gamepad_down(io_port *port, uint8_t button);
+diff --git a/libblastem.c b/libblastem.c
+index 4e33123..6e33786 100644
+--- a/libblastem.c
++++ b/libblastem.c
+@@ -128,6 +128,7 @@ static const struct retro_core_option_value io_2_values[] = {
+ 	{ "gamepad3.2", "3-button pad" },
+ 	{ "menacer", "Menacer (light gun)" },
+ 	{ "justifier", "Justifier (light gun)" },
++	{ "segavr", "Sega VR headset" },
+ 	{ "none", "None" },
+ 	{ NULL, NULL }
+ };
+@@ -1690,6 +1691,30 @@ uint32_t *render_get_framebuffer(uint8_t which, int *pitch)
+ //the emulator asking to be let go is what ends a frame, and a frame this file
+ //presents on its own behalf must not ask for that: the request would still be
+ //standing on the next retro_run() and skip the emulation loop entirely.
++//MegaStation: the Sega VR headset on port 2 ("blastem_io_2" segavr): which eye the frame handed over last is for (-1:
++//none, a game not reading the headset), and where the head points, from the frontend before each retro_run (degrees:
++//yaw 0-360, pitch -30 down to 30 up). Not libretro API calls: MegaStation's own, renamed md_retro_* with the rest.
++static int segavr_eye = -1;
++
++RETRO_API int retro_segavr_frame_eye(void)
++{
++	return segavr_eye;
++}
++
++RETRO_API void retro_segavr_set_head(float yaw, float pitch)
++{
++	io_segavr_set_head(yaw, pitch);
++}
++
++static void segavr_frame_done(void)
++{
++	segavr_eye = -1;
++	if (current_system && (current_system->type == SYSTEM_GENESIS || current_system->type == SYSTEM_SEGACD
++		|| current_system->type == SYSTEM_32X || current_system->type == SYSTEM_32XCD)) {
++		segavr_eye = io_segavr_frame_done(((genesis_context *)current_system)->io.ports + 1);
++	}
++}
++
+ static void present_framebuffer(uint8_t which, int width)
+ {
+ 	unsigned height = (video_standard == VID_NTSC ? 243 : 294) - (overscan_top + overscan_bot);
+@@ -1716,6 +1741,7 @@ static void present_framebuffer(uint8_t which, int width)
+ 
+ void render_framebuffer_updated(uint8_t which, int width)
+ {
++	segavr_frame_done(); //MegaStation: a frame the VDP finished
+ 	present_framebuffer(which, width);
+ 	system_request_exit(current_system, 0);
+ }

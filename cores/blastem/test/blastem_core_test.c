@@ -9,6 +9,10 @@
  * MD_SYSTEM=32xcd   BlastEm's system type (blastem_system_type), as MegaStation sets it for a 32X CD disc
  * MD_SWAP=F:D       opens the tray at frame F, puts in disc D (from 0, of the game's .m3u), closes it 60 frames later
  * MD_RESET=F,...   presses the console's Reset (retro_reset, as the game menu's Reset) before frame F
+ * MD_SEGAVR=Y:P     the Sega VR headset in port 2 (blastem_io_2 segavr), the head at yaw Y and pitch P degrees: each
+ *                   frame's eye (md_retro_segavr_frame_eye) counted, and its backdrop checked against it when the
+ *                   game is tools/make-segavr-test-rom.py's (red: left, blue: right); MD_SEGAVR_SNAPS=N writes the
+ *                   last left and right frames every N frames (left-NNNNN.ppm, right-NNNNN.ppm)
  * MD_PRESS=F:B,...  holds button B (a RETRO_DEVICE_ID_JOYPAD_* number: 3 Start, 8 A, 0 B, 9 C... as BlastEm maps them)
  *                   for 10 frames from frame F, e.g. MD_PRESS=900:3,1500:3
  *
@@ -29,6 +33,7 @@ void md_retro_get_system_info(struct retro_system_info *);
 void md_retro_set_controller_port_device(unsigned, unsigned); void md_retro_run(void); void md_retro_reset(void);
 size_t md_retro_serialize_size(void); bool md_retro_serialize(void *, size_t); bool md_retro_unserialize(const void *, size_t);
 void *md_retro_get_memory_data(unsigned); size_t md_retro_get_memory_size(unsigned);
+int md_retro_segavr_frame_eye(void); void md_retro_segavr_set_head(float, float);
 static unsigned fw, fh, frames, fmt = RETRO_PIXEL_FORMAT_0RGB1555; static size_t samples; static const char *sysdir = ".";
 static uint32_t *last; static size_t last_pitch;
 static struct retro_disk_control_ext_callback disk; static bool has_disk;
@@ -40,7 +45,8 @@ static bool env(unsigned cmd, void *data) {
     case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: fmt = *(unsigned *)data; printf("  pixel format %u\n", fmt); return true;
     case RETRO_ENVIRONMENT_GET_VARIABLE: {
         struct retro_variable *v = data;
-        v->value = !strcmp(v->key, "blastem_system_type") ? getenv("MD_SYSTEM") : NULL;
+        v->value = !strcmp(v->key, "blastem_system_type") ? getenv("MD_SYSTEM")
+                 : !strcmp(v->key, "blastem_io_2") && getenv("MD_SEGAVR") ? "segavr" : NULL;
         return v->value != NULL; }
     case RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION: *(unsigned *)data = 1; return true;
     case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE: disk = *(struct retro_disk_control_ext_callback *)data; has_disk = true; return true;
@@ -67,6 +73,7 @@ static int16_t state(unsigned port, unsigned dev, unsigned idx, unsigned id) {
     return 0;
 }
 static void write_ppm(const char *name);
+static uint32_t *eye_frame[2]; static size_t eye_pitch; static unsigned eye_w, eye_h;
 static uint32_t pixel(unsigned x, unsigned y) { return last[y * (last_pitch / 4) + x] & 0xffffff; }
 static void write_ppm(const char *name) {
     if (!last || fmt != RETRO_PIXEL_FORMAT_XRGB8888) return;
@@ -108,6 +115,10 @@ int main(int argc, char **argv) {
         q = q ? q + 1 : NULL;
     }
     const char *reset_s = getenv("MD_RESET");
+    const char *vr_s = getenv("MD_SEGAVR"), *vr_snaps_s = getenv("MD_SEGAVR_SNAPS");
+    const float vr_yaw = vr_s ? (float)atof(vr_s) : 0, vr_pitch = vr_s && strchr(vr_s, ':') ? (float)atof(strchr(vr_s, ':') + 1) : 0;
+    const int vr_snaps = vr_snaps_s ? atoi(vr_snaps_s) : 0;
+    unsigned vr_frames[3] = {0}, vr_wrong = 0, vr_switches = 0, vr_first = 0; int vr_last = -2;
     for (int i = 0; i < count; ++i) {
         run_frame = (unsigned)i;
         for (const char *q = reset_s; q && *q; q = strchr(q, ',') ? strchr(q, ',') + 1 : NULL)
@@ -121,7 +132,42 @@ int main(int argc, char **argv) {
         }
         if (has_disk && swap_at >= 0 && i == swap_at + 60)
             printf("  frame %d: tray %s\n", i, disk.set_eject_state(false) ? "closed" : "FAIL");
+        if (vr_s) md_retro_segavr_set_head(vr_yaw, vr_pitch);
         md_retro_run();
+        if (vr_s) {
+            const int eye = md_retro_segavr_frame_eye();
+            ++vr_frames[eye + 1];
+            if (eye >= 0 && !vr_first) vr_first = (unsigned)i + 1;
+            if (eye != vr_last && vr_last >= 0 && eye >= 0) ++vr_switches;
+            vr_last = eye;
+            if (eye >= 0 && last && fmt == RETRO_PIXEL_FORMAT_XRGB8888) {
+                const uint32_t c = pixel(fw / 2, fh / 2);
+                if (getenv("MD_SEGAVR_TRACE")) printf("  frame %d: eye %d #%06x\n", i + 1, eye, (unsigned)c);
+                /* (from frame 3: the first frame comes before the cartridge sets a backdrop) */
+                if (expect == 0x5EAF && i >= 2 && c != (eye ? 0x0000ffu : 0xff0000u)) {
+                    if (vr_wrong++ < 8) printf("  frame %d: the %s eye's, but #%06x\n", i + 1, eye ? "right" : "left", (unsigned)c);
+                }
+                eye_frame[eye] = realloc(eye_frame[eye], last_pitch * fh);
+                memcpy(eye_frame[eye], last, last_pitch * fh);
+                eye_pitch = last_pitch; eye_w = fw; eye_h = fh;
+            }
+            if (vr_snaps > 0 && (i + 1) % vr_snaps == 0)
+                for (int e = 0; e < 2; ++e) {
+                    if (!eye_frame[e]) continue;
+                    char name[32];
+                    snprintf(name, sizeof(name), "%s-%05d.ppm", e ? "right" : "left", i + 1);
+                    FILE *p = fopen(name, "wb");
+                    if (!p) continue;
+                    fprintf(p, "P6\n%u %u\n255\n", eye_w, eye_h);
+                    for (unsigned y = 0; y < eye_h; ++y)
+                        for (unsigned x = 0; x < eye_w; ++x) {
+                            const uint32_t c = eye_frame[e][y * (eye_pitch / 4) + x];
+                            fputc(c >> 16 & 255, p); fputc(c >> 8 & 255, p); fputc(c & 255, p);
+                        }
+                    fclose(p);
+                    printf("  %s\n", name);
+                }
+        }
         if (every > 0 && (i + 1) % every == 0) {
             char name[32];
             snprintf(name, sizeof(name), "frame-%05d.ppm", i + 1);
@@ -133,6 +179,28 @@ int main(int argc, char **argv) {
     const double secs = (double)(t1.tv_sec - t0.tv_sec) + (t1.tv_nsec - t0.tv_nsec) / 1e9;
     printf("frames %u in %.2f s (%.0f fps, %.0f%% of real time), last %ux%u, audio %zu (%.0f per frame)\n", frames, secs,
            count / secs, 100.0 * count / av.timing.fps / secs, fw, fh, samples, samples / (double)count);
+    bool vr_pass = true;
+    if (vr_s) {
+        printf("Sega VR: from frame %u, %u left, %u right, %u without the headset; the eye changed %u times\n", vr_first,
+               vr_frames[1], vr_frames[2], vr_frames[0], vr_switches);
+        vr_pass = vr_frames[1] && vr_frames[2];
+        if (expect == 0x5EAF) {
+            /* the test cartridge's RAM: the handshake's answers, the ID, the last read */
+            const uint8_t *ram = md_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+            uint8_t b[0x20];
+            for (int a = 0; a < 0x20; ++a) b[a] = ram ? ram[a ^ 1] : 0; /* BlastEm keeps the 68000's words host-endian */
+            const int yaw = (b[0x10] >> 1 & 1) << 8 | b[0x11] << 4 | b[0x12];
+            int pitch = (b[0x10] & 1) << 8 | b[0x13] << 4 | b[0x14];
+            if (pitch & 0x100) pitch -= 0x200;
+            printf("Sega VR: idle $%02X, reset $%02X, idle $%02X, ID $%X $%X; read: %s eye, yaw %d, pitch %d\n", b[0], b[1],
+                   b[2], b[3], b[4], b[0x10] & 8 ? "left" : b[0x10] & 4 ? "right" : "no", yaw, pitch);
+            const float vp = vr_pitch < -30 ? -30 : vr_pitch > 30 ? 30 : vr_pitch; /* the tracker's range */
+            vr_pass = vr_pass && !vr_wrong && b[0] == 0x70 && b[1] == 0x40 && b[2] == 0x70 && b[3] == 8 && b[4] == 0 &&
+                      yaw == ((int)(vr_yaw + 0.5f) % 360 + 360) % 360 && pitch == (int)(vp < 0 ? vp - 0.5f : vp + 0.5f) &&
+                      vr_switches > 0 && vr_frames[0] < 8;
+            printf("Sega VR: %u frames with the wrong eye's backdrop\n", vr_wrong);
+        }
+    }
     const uint32_t middle = last && fmt == RETRO_PIXEL_FORMAT_XRGB8888 ? pixel(fw / 2, fh / 2) : 0;
     printf("middle pixel #%06x\n", (unsigned)middle);
     if (argc > 5 && last) {
@@ -146,7 +214,7 @@ int main(int argc, char **argv) {
     printf("save RAM %zu bytes\n", md_retro_get_memory_size(RETRO_MEMORY_SAVE_RAM));
     md_retro_unload_game(); md_retro_deinit();
     bool pass = frames >= (unsigned)count && fw >= 256 && fh >= 192 && samples > (size_t)count * 600 && ok &&
-                (expect < 0 || middle == (uint32_t)expect);
+                (expect < 0 || expect == 0x5EAF || middle == (uint32_t)expect) && vr_pass;
     printf("%s\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 1;
 }

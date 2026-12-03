@@ -6,6 +6,10 @@
 #   tools/test-blastem.sh                          a generated cartridge that paints the screen red, checked
 #   tools/test-blastem.sh game.md [frames]         a cartridge of yours
 #   MD_BIOS=~/bios tools/test-blastem.sh game.chd  a Sega CD disc, with the folder holding bios_CD_U.bin (_E, _J)
+#   tools/test-blastem.sh segavr                   the Sega VR headset: a generated cartridge that reads it as Nuclear
+#                                                  Rush's driver does, each frame's eye checked
+#   MD_SEGAVR=30:-10 tools/test-blastem.sh game.md the Sega VR headset in port 2, the head at yaw 30, pitch -10
+#                                                  (MD_SEGAVR_SNAPS=300: the left and right eyes' frames every 300)
 #   MD_SNAP_EVERY=300 MD_PRESS=900:3,1300:3 ...    a picture every 300 frames (frame-NNNNN.ppm, in build/blastem-test),
 #                                                  Start held at frames 900 and 1300 (the BIOS's "Press START")
 #
@@ -18,7 +22,12 @@ mkdir -p "$out"
 BLASTEM_COMPILER=${CC:-clang-18} bash "$root/tools/build-blastem.sh"
 game=${1:-}
 expect=""
-if [[ -z $game ]]; then
+if [[ $game == segavr ]]; then
+    game="$out/segavr.md"
+    expect=5EAF
+    export MD_SEGAVR=${MD_SEGAVR:-123:-10}
+    python3 "$root/tools/make-segavr-test-rom.py" "$game"
+elif [[ -z $game ]]; then
     game="$out/red.md"
     expect=ff0000
     # A cartridge: the vectors, the header BlastEm reads, then at $200: the display on (register 1), the backdrop

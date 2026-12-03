@@ -45,6 +45,9 @@ void app_toast_for(const char *message, float seconds); /* the same, for a chose
 #if defined(STATION_VB)
 #include "stereo.h"
 #endif
+#if defined(STATION_MD) && defined(STATION_VR)
+#include "vr_eyes.h"
+#endif
 #include <pthread.h> /* the emulation thread (STATION_EMU_THREAD), the memory card's writer */
 
 #include "../../third_party/miniz/miniz.h"
@@ -406,6 +409,9 @@ bool md_retro_serialize(void *, size_t);
 bool md_retro_unserialize(const void *, size_t);
 void *md_retro_get_memory_data(unsigned);
 size_t md_retro_get_memory_size(unsigned);
+/* MegaStation's own (cores/blastem/patches/0014): the Sega VR headset in port 2 */
+int md_retro_segavr_frame_eye(void);
+void md_retro_segavr_set_head(float, float);
 void md_retro_cheat_reset(void);
 void md_retro_cheat_set(unsigned, bool, const char *);
 static const CoreApi BLASTEM = CORE_API("BlastEm", md_);
@@ -1586,6 +1592,9 @@ static bool md_prepare_bios(const char *game_path, char *error, size_t error_siz
 }
 
 static int gun_device; /* (below: host_set_gun) */
+#if defined(STATION_VR)
+static bool segavr; /* the Sega VR headset in port 2 (host_set_segavr) */
+#endif
 
 /* MegaStation: BlastEm's options (libblastem.c); the rest stay its defaults (the model, the region from the game) */
 static void apply_md_options(const Settings *s)
@@ -1594,6 +1603,14 @@ static void apply_md_options(const Settings *s)
     /* six-button pads (a few early three-button games misread one: a setting for those can follow); a light gun in
      * port 2 instead of the second pad (cores/blastem/patches: the Menacer and the Justifier), aimed by player 1 */
     set_option("blastem_io_1", "gamepad6.1");
+#if defined(STATION_VR)
+    /* the Sega VR headset in port 2 instead, for a game made for it played with PS VR2 on (host_set_segavr) */
+    if (segavr)
+    {
+        set_option("blastem_io_2", "segavr");
+        return;
+    }
+#endif
     set_option("blastem_io_2", gun_device == 1 ? "menacer" : gun_device == 2 ? "justifier" : "gamepad6.2");
 }
 #elif defined(STATION_SNES)
@@ -2464,9 +2481,53 @@ static bool RETRO_CALLCONV environment(unsigned cmd, void *data)
     }
 }
 
+#if defined(STATION_MD) && defined(STATION_VR)
+/* MegaStation in a PS VR2 headset (host_set_vr): each frame of the game into the headset's eyes (src/core/vr_eyes.c),
+ * both eyes the same picture; with the Sega VR headset (Nuclear Rush), the eye BlastEm says the frame is for. */
+static bool vr_feed;
+static float segavr_right, segavr_up;
+
+void host_set_vr(bool on)
+{
+    if (vr_feed && !on)
+        vr_eyes_clear();
+    vr_feed = on;
+}
+
+void host_set_segavr(bool on)
+{
+    segavr = on;
+}
+
+bool host_segavr(void)
+{
+    return segavr;
+}
+
+void host_segavr_head(float right, float up)
+{
+    segavr_right = right, segavr_up = up;
+}
+
+/* a frame of the game: into the headset; the right eye's kept off the TV, which shows the left eye's (the Sega VR's
+ * eyes alternate, so the TV would flicker between them) */
+static const void *vr_frame(const void *data, unsigned width, unsigned height, size_t pitch)
+{
+    if (!data || data == RETRO_HW_FRAME_BUFFER_VALID || pixel_format != RETRO_PIXEL_FORMAT_XRGB8888)
+        return data;
+    const int eye = segavr ? md_retro_segavr_frame_eye() : -1;
+    if (vr_feed)
+        vr_eyes_put(eye, data, width, height, pitch);
+    return eye == 1 ? NULL : data;
+}
+#endif
+
 static void RETRO_CALLCONV video_cb(const void *data, unsigned width, unsigned height,
                                     size_t pitch)
 {
+#if defined(STATION_MD) && defined(STATION_VR)
+    data = vr_frame(data, width, height, pitch);
+#endif
     if (!data)
     {
         /* duplicate frame: keep showing the previous one. SwanStation says so when the picture it shows is the one of
@@ -3586,6 +3647,15 @@ void host_run_frame(void)
 {
     if (!loaded)
         return;
+#if defined(STATION_MD) && defined(STATION_VR)
+    /* where the player's head points, to the Sega VR headset: the compass's degrees, and up (read by the emulation
+     * when the game reads the headset; a frame late at most) */
+    if (segavr)
+    {
+        float compass = fmodf(segavr_right, 360.0f);
+        md_retro_segavr_set_head(compass < 0 ? compass + 360.0f : compass, segavr_up);
+    }
+#endif
     if (lid_open_frames > 0 && --lid_open_frames == 0 && disk_available)
     {
         emu_sync(); /* not while a frame runs on the emulation thread: the drive is changed under it */

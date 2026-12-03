@@ -133,7 +133,7 @@ static bool page_shown(int page)
     if (page == PG_BIOS)
         return false;
 #endif
-#if !defined(STATION_VR_UI)
+#if !defined(STATION_VR_UI) || defined(STATION_VR_NO_SETUP_PAGE)
     if (page == PG_VR)
         return false;
 #endif

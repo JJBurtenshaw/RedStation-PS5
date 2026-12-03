@@ -8,10 +8,25 @@ SwanStationPS5's licence: LICENSE-SwanStationPS5.txt (GPL v3 or later).
 MegaStation contains, built into eboot.bin:
 
 BlastEm (Mega Drive / Genesis and Sega CD emulator, by Michael Pavone), 1.0.1-pre as libretro's repository tracks it,
-  with its libretro core, unchanged; its 68000 and Z80 interpreters (not its x86 recompilers)
+  with its libretro core and MegaStation's changes (cores/blastem/patches: the light guns, the Sega VR headset, fixes);
+  its 68000 and Z80 interpreters (not its x86 recompilers)
   GNU GPL v3 or later - LICENSE-BlastEm.txt
   https://www.retrodev.com/blastem/ - https://github.com/libretro/blastem
   with: zlib (zlib License), libchdr (BSD-3-Clause), LZMA SDK (public domain)
+  The Sega VR headset (cores/blastem/patches/0014) is MegaStation's own code, written from Sega of America's headset
+  driver (VRrev3, in Nuclear Rush's source as Kenneth Hurley released it: https://github.com/OldSkoolCode/Sega-Nuclear-Rush,
+  and Rich Whitehouse's buildable copy: https://github.com/DickBlackshack/SegaVR-NuclearRush) and Rich Whitehouse's
+  account of the headset (https://www.richwhitehouse.com/index.php?postid=76); none of his emulator's code is in it.
+
+hmd2 (PS VR2 output: the headset library), from Photo Splat VR by Papyszoo, unchanged (third_party/hmd2, its
+  NOTICE.md) - GNU GPL v3 or later - https://github.com/Papyszoo/photo-splat-vr
+  In it, as hmd2 credits them, all GNU GPL v3 or later:
+  - the headset's setup and frame submission, from PS5VR (Copyright (C) 2026 Husam Osman,
+    https://github.com/theghostonline/PS5VR)
+  - the frame pacing and the eye texture format, from HLA-PSVR2's PS5XR runtime (Copyright (C) 2026 theghostonline,
+    https://theghostonline.dev/theghostonline/HLA-PSVR2)
+  - the eye buffers' tiled memory layout, from ps5-vulkan's CPU renderer (src/demo_renderer.cpp; mpereiraesaa,
+    https://github.com/mpereiraesaa/ps5-vulkan), which MegaStation's own eye drawing (src/platform/vr/vr.cpp) uses too
 
 RADV, Mesa's Vulkan driver for AMD GPUs (PS5 port by Mihawk-99)
   MIT License

@@ -52,7 +52,7 @@ remote=$branch # the app's GitHub repository, as a remote of this checkout
 TS_DIR=${TS_DIR:-$(dirname "$YS_DIR")/$app-repo}
 TS_REPO=${TS_REPO:-JJBurtenshaw/$app-PS5}
 zip=$YS_DIR/dist/$app-PS5-v$version.zip
-[[ -z ${RC:-} ]] || die "RC is set: release candidates go on the console (tools/station/upload.sh), not on GitHub"
+[[ -z ${RC:-}${BETA:-} ]] || die "RC or BETA is set: candidates and betas go on the console (tools/station/upload.sh), not on GitHub"
 [[ -f $zip ]] || die "no $zip: build it first (tools/station/build.sh $SYSTEM)"
 # the last build must be this one: after a release candidate (RC=N), dist/ still holds an older X.Y.Z zip
 last=$YS_DIR/dist/$title_id.zip

@@ -63,6 +63,17 @@ endif
 STATION_DEFINITIONS += STATION_RC=$(RC)
 endif
 export RC
+# BETA=N: a beta, the same way: X.Y.Z-betaN, its zip <App>-PS5-vX.Y.Z-betaN.zip (not with RC)
+ifneq ($(BETA),)
+ifneq ($(RC),)
+$(error RC and BETA together: one or the other)
+endif
+ifeq ($(shell echo '$(BETA)' | grep -xE '[1-9][0-9]*'),)
+$(error BETA must be a number from 1: BETA=1 builds X.Y.Z-beta1)
+endif
+STATION_DEFINITIONS += STATION_BETA=$(BETA)
+endif
+export BETA
 
 # v2: Vulkan through the linked RADV driver (APP_VULKAN=0 builds without it).
 APP_VULKAN ?= 1
@@ -309,6 +320,8 @@ test-vr:
 	@mkdir -p build/tests
 	@$(HOST_CXX) -std=c++17 -O1 -pthread -Isrc tests/test_vr_fixed.cpp -o build/tests/test_vr_fixed
 	@build/tests/test_vr_fixed | tail -1
+	@$(HOST_CXX) -std=c++17 -O1 -pthread -Isrc tests/test_vr_md.cpp -o build/tests/test_vr_md
+	@build/tests/test_vr_md | tail -1
 
 .PHONY: test-stereo
 test-stereo:

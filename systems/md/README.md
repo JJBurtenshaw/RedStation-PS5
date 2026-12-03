@@ -50,6 +50,9 @@ MegaStation is built to play games as the consoles do:
   32X discs. The shelf's tabs sort them: USA, Europe, Japan, Cart, Disc, 32X, 32X Disc and Multi-disc.
 - **Controllers**: the six-button pad, and Sega's Menacer and Konami's Justifier light guns, aimed by pointing the
   DualSense, with a crosshair. Each gun goes to the games made for it by itself.
+- **PS VR2** (Settings > PS VR2): the game on a big screen in the headset, fixed in the room, and the shelf in 3D.
+  *Nuclear Rush*, made in 1993 for Sega's unreleased VR headset, plays as it was meant to: in 3D, looking where you turn
+  your head (see *Sega VR: Nuclear Rush*).
 - **Multi-disc games** as one game, with discs changed from the game menu.
 - **Saves**: each cartridge's battery save, and the Sega CD's backup RAM for each region. The Saves screen lists them,
   exports and imports them, and deletes them.
@@ -186,6 +189,24 @@ ES-DE's folders (`covers`, `backcovers`, `physicalmedia`, `screenshots`, `titles
 (`Named_Boxarts`, `Named_Snaps`, `Named_Titles`) work too. Anything missing is downloaded from libretro-thumbnails when
 Settings > Library > Download missing covers is on.
 
+## Sega VR: Nuclear Rush
+
+Sega announced a VR headset for the Genesis in 1993 and never released it. *Nuclear Rush*, one of the games made for
+it, was released as a prototype in 2020 by the Video Game History Foundation and Gaming Alexandria, from source code its
+developer Kenneth Hurley kept. MegaStation emulates the headset, so with a PS VR2 the game is in 3D and turning your head
+looks around, as it was meant to be played.
+
+1. Get the game from [Rich Whitehouse's release](https://github.com/DickBlackshack/SegaVR-NuclearRush/releases) and put
+   it in your games folder. The zip holds two builds: unzip it, so each is a game of its own on the shelf. *Sync Fix*
+   keeps the eyes in step and is likely the more comfortable.
+2. Turn on Settings > PS VR2 > Use PS VR2, put the headset on, and start the game. The game finds the headset by itself
+   ("HEAD TRACKER FOUND"); started with PS VR2 off, it plays in 2D on the TV, with a controller.
+3. Straight ahead is where the screen is: hold Options for a second to bring the screen, and straight ahead, to where
+   you face.
+
+The game runs at 15 frames a second in 3D, as it did on the Genesis, and the screen stays fixed in the room, so moving
+your head doesn't move the picture. Take a break if it's uncomfortable.
+
 ## Controls
 
 | DualSense | Mega Drive |
@@ -246,6 +267,16 @@ game.chd` for a Sega CD disc).
 - **[BlastEm](https://www.retrodev.com/blastem/)**, the Mega Drive / Genesis, Sega CD and 32X emulator: Michael Pavone;
   its libretro core from [libretro/blastem](https://github.com/libretro/blastem).
 - **[SwanStationPS5](https://github.com/darkxex/SwanStationPS5)**, the interface: AngelXex.
+- **Sega VR**: the headset emulated from Sega of America's own driver, in *Nuclear Rush*'s source as
+  [Kenneth Hurley](https://github.com/OldSkoolCode/Sega-Nuclear-Rush) released it, and Rich Whitehouse's
+  [account of the headset](https://www.richwhitehouse.com/index.php?postid=76) and
+  [buildable Nuclear Rush](https://github.com/DickBlackshack/SegaVR-NuclearRush); the prototype released by the
+  [Video Game History Foundation](https://gamehistory.org/segavr/) and Gaming Alexandria.
+- **PS VR2**: the headset library, hmd2, from [Photo Splat VR](https://github.com/Papyszoo/photo-splat-vr) by Papyszoo.
+  In it: the headset's setup and frame submission from [PS5VR](https://github.com/theghostonline/PS5VR) (Husam Osman);
+  the frame pacing from [HLA-PSVR2](https://theghostonline.dev/theghostonline/HLA-PSVR2) (theghostonline); and the eye
+  buffers' tiled memory layout from [ps5-vulkan](https://github.com/mpereiraesaa/ps5-vulkan)'s CPU renderer
+  (mpereiraesaa), which MegaStation's own eye drawing uses too.
 - Covers, title screens and gameplay pictures from [libretro-thumbnails](https://github.com/libretro-thumbnails);
   bezels from [The Bezel Project](https://github.com/thebezelproject).
 - Everything else, with its licence: [`systems/md/THIRD-PARTY.txt`](systems/md/THIRD-PARTY.txt).

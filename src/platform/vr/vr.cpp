@@ -1,6 +1,7 @@
 /*
- * RedStation - the PS VR2 headset view: the Virtual Boy's two eyes, each on its own screen in the headset, as the
- * Virtual Boy's visor showed them (src/platform/vr/vr.h; the plan: docs/REDSTATION-VR.md).
+ * The PS VR2 headset view (src/platform/vr/vr.h; the plan: docs/REDSTATION-VR.md). RedStation: the Virtual Boy's two
+ * eyes, each on its own screen in the headset, as the Virtual Boy's visor showed them. MegaStation: the game on a big
+ * screen, both eyes the same picture, or each its own for Nuclear Rush and the Sega VR headset (src/core/vr_eyes.c).
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * The headset side is Photo Splat VR's hmd2 library (third_party/hmd2): it loads the PS5's VR modules, opens the
@@ -33,6 +34,7 @@ extern "C"
 {
 #include "../../SwanStationPS5.h"
 #include "../../core/stereo.h"
+#include "../../core/vr_eyes.h"
 #include "../vk/vk_present.h"
 }
 
@@ -150,15 +152,37 @@ struct Drawn
 };
 Drawn drawn[4];
 
+#if defined(STATION_VB)
+/* the Virtual Boy's eyes: each pixel's brightness, shown in the LEDs' colour (lut) */
 uint8_t eye_left[STEREO_EYE_W * STEREO_EYE_H], eye_right[STEREO_EYE_W * STEREO_EYE_H];
+constexpr float kGameAspect = (float)STEREO_EYE_W / (float)STEREO_EYE_H; /* square pixels: 12:7 */
+#else
+/* the game's picture for each eye, in colour (src/core/vr_eyes.c), as large as it comes */
+uint32_t *eye_rgb[2];
+constexpr float kGameAspect = 4.0f / 3.0f; /* a TV's picture, whatever its pixels */
+#endif
+int game_w = STEREO_EYE_W, game_h = STEREO_EYE_H; /* the game's picture now */
+float texture_aspect = kGameAspect;                /* the screen's width to its height */
+
+/* a screen with nothing on it yet, dimly lit so it's seen where it is: the LEDs' red, or grey */
+inline uint32_t idle_pixel()
+{
+#if defined(STATION_VB)
+    return hmd2::pixel(28, 0, 0);
+#else
+    return hmd2::pixel(18, 18, 18);
+#endif
+}
 uint8_t *mirror; /* the interface's picture, RGBA */
 int mirror_w, mirror_h;
 uint32_t eye_serial, mirror_serial; /* 0: none (the game's eyes, the interface's picture) */
 uint32_t content_serial = 1;           /* what scratch holds: changes with either, the colour or the mode */
 bool render_due = true;                /* scratch to be drawn again (new content, or a new geometry) */
 int texture_mode = -1;                 /* the mode the content was last fetched for */
-uint32_t lut[256];
+#if defined(STATION_VB)
+uint32_t lut[256]; /* the LEDs' colour for each brightness */
 int lut_colour = -1;
+#endif
 
 void free_geometry()
 {
@@ -181,9 +205,9 @@ bool build_geometry(int mode, int size, int distance, uint32_t buffer_width)
     hmd2::Fov fov = hmd2::field_of_view();
     if (!(fov.out > 0.1f && fov.in > 0.1f && fov.top > 0.1f && fov.bottom > 0.1f))
         fov = {1.2f, 1.2f, 1.2f, 1.2f}; /* (a headset that gave none: a plain 100 degrees) */
-    const int src_w = mode == MODE_UI ? 16 : STEREO_EYE_W, src_h = mode == MODE_UI ? 9 : STEREO_EYE_H;
+    const float aspect = mode == MODE_UI ? 16.0f / 9.0f : kGameAspect;
     const float half_w = tanf(kSizeDegrees[size & 3] * 3.14159265f / 360.0f);
-    const float half_h = half_w * (float)src_h / (float)src_w;
+    const float half_h = half_w / aspect;
     const float centre = kHalfIpd / kDistanceMetres[distance % 3];
     /* the same size for both eyes (their tangents' spans can differ a little: the narrower's) */
     const float px_x = fminf(eye_w / (fov.out + fov.in), eye_w / (fov.in + fov.out));
@@ -228,6 +252,7 @@ bool build_geometry(int mode, int size, int distance, uint32_t buffer_width)
     return true;
 }
 
+#if defined(STATION_VB)
 void build_lut(int colour)
 {
     const uint32_t c = STEREO_COLOURS[colour >= 0 && colour < STEREO_COLOUR_COUNT ? colour : 0];
@@ -236,23 +261,25 @@ void build_lut(int colour)
         lut[i] = hmd2::pixel((uint8_t)((r * i + 127) / 255), (uint8_t)((g * i + 127) / 255), (uint8_t)((b * i + 127) / 255));
     lut_colour = colour;
 }
+#endif
 
-/* the game's eyes into the scratch pictures: each scaled (sharp bilinear), in the LEDs' colour; no game: the screen
- * dimly lit, so it's seen where it is */
+/* the game's eyes into the scratch pictures: each scaled (sharp bilinear), in the LEDs' colour (RedStation) or its own;
+ * no game: the screen dimly lit, so it's seen where it is */
 void render_game()
 {
-    if (!taps_x.build(screen_w, STEREO_EYE_W) || !taps_y.build(screen_h, STEREO_EYE_H))
+    if (!taps_x.build(screen_w, game_w) || !taps_y.build(screen_h, game_h))
         return;
     for (int e = 0; e < 2; ++e)
     {
         uint32_t *out = scratch[e];
         if (!eye_serial)
         {
-            const uint32_t idle = hmd2::pixel(28, 0, 0);
+            const uint32_t idle = idle_pixel();
             for (size_t i = 0; i < (size_t)screen_w * screen_h; ++i)
                 out[i] = idle;
             continue;
         }
+#if defined(STATION_VB)
         const uint8_t *eye = e == 0 ? eye_left : eye_right;
         for (int y = 0; y < screen_h; ++y)
         {
@@ -266,6 +293,28 @@ void render_game()
                 o[x] = lut[(top * (256 - wy) + bottom * wy + 32768) >> 16];
             }
         }
+#else
+        const uint32_t *eye = eye_rgb[e];
+        for (int y = 0; y < screen_h; ++y)
+        {
+            const uint32_t *r0 = &eye[(size_t)taps_y.i0[y] * game_w], *r1 = &eye[(size_t)taps_y.i1[y] * game_w];
+            const uint32_t wy = taps_y.w[y];
+            uint32_t *o = &out[(size_t)y * screen_w];
+            for (int x = 0; x < screen_w; ++x)
+            {
+                const uint32_t a = taps_x.i0[x], b = taps_x.i1[x], wx = taps_x.w[x];
+                uint8_t rgb[3];
+                for (int c = 0; c < 3; ++c)
+                {
+                    const int shift = 16 - 8 * c; /* XRGB8888: red, green, blue */
+                    const uint32_t top = ((r0[a] >> shift) & 255) * (256 - wx) + ((r0[b] >> shift) & 255) * wx,
+                                   bottom = ((r1[a] >> shift) & 255) * (256 - wx) + ((r1[b] >> shift) & 255) * wx;
+                    rgb[c] = (uint8_t)((top * (256 - wy) + bottom * wy + 32768) >> 16);
+                }
+                o[x] = hmd2::pixel(rgb[0], rgb[1], rgb[2]);
+            }
+        }
+#endif
     }
 }
 
@@ -276,7 +325,7 @@ void render_ui()
     const int half = mirror_w / 2;
     if (!mirror_serial || half <= 0 || !mirror_h)
     {
-        const uint32_t idle = hmd2::pixel(28, 0, 0);
+        const uint32_t idle = idle_pixel();
         for (int e = 0; e < 2; ++e)
             for (size_t i = 0; i < (size_t)screen_w * screen_h; ++i)
                 scratch[e][i] = idle;
@@ -376,12 +425,46 @@ float pose_degrees(const hmd2::Pose &a, const hmd2::Pose &b)
     return 2.0f * acosf(d) * 57.29578f;
 }
 
+/* Where the head points, for a game that tracks it (MegaStation: the Sega VR headset): turned right of and tilted up
+ * from straight ahead, in degrees. Straight ahead is where the screen was placed (or, with the screen following the
+ * head, where the head faced when tracking began or Options was last held). */
+float ref_heading;
+bool have_ref;
+std::atomic<float> head_right{0.0f}, head_up{0.0f};
+std::atomic<bool> head_known{false};
+
+float heading(const float m[9]) /* the forward direction (-z) flattened: a turn of t about +y gives t (to the left) */
+{
+    return atan2f(m[2], m[8]);
+}
+
+void head_angles(const hmd2::Pose &head)
+{
+    if (!head.tracked || !have_ref)
+    {
+        head_known = false;
+        return;
+    }
+    float m[9];
+    rotation(head.quat, m);
+    float turned = (heading(m) - ref_heading) * 57.29578f; /* to the left */
+    while (turned > 180.0f)
+        turned -= 360.0f;
+    while (turned <= -180.0f)
+        turned += 360.0f;
+    const float up = -m[5]; /* the forward direction's height */
+    head_right = -turned;
+    head_up = asinf(up > 1.0f ? 1.0f : up < -1.0f ? -1.0f : up) * 57.29578f;
+    head_known = true;
+}
+
 void place(const hmd2::Pose &head, const char *why)
 {
     float m[9];
     rotation(head.quat, m);
     /* the heading: the forward direction (-z) flattened; a turn of t about +y sends -z to (-sin t, 0, -cos t) */
-    placement.yaw = atan2f(m[2], m[8]);
+    placement.yaw = heading(m);
+    ref_heading = placement.yaw, have_ref = true; /* straight ahead for a game that tracks the head */
     memcpy(placement.pos, head.pos, sizeof placement.pos);
     placement.placed = true;
     SwanStationPS5_log("vr: the screen placed in the room (%s): in front of (%.2f, %.2f, %.2f), facing %.0f degrees", why,
@@ -396,9 +479,7 @@ bool track(const hmd2::Pose &head, uint64_t now)
     if (asked != recentre_seen)
         recentre_seen = asked, p.now_asked = true;
     if (want_follow)
-    {
-        p.placed = false, p.now_asked = false; /* placed again, once the pose is steady, when fixed is chosen */
-    }
+        p.placed = false; /* placed again, once the pose is steady, when fixed is chosen */
     if (!head.tracked)
     {
         p.have_prev = false, p.steady = false;
@@ -410,6 +491,8 @@ bool track(const hmd2::Pose &head, uint64_t now)
         const float dx = head.pos[0] - p.prev.pos[0], dy = head.pos[1] - p.prev.pos[1], dz = head.pos[2] - p.prev.pos[2];
         const float metres = sqrtf(dx * dx + dy * dy + dz * dz);
         const float seconds = (float)(now - p.prev_us) * 1e-6f;
+        if (want_follow && degrees >= kReanchorDegrees && seconds > 0.0f && degrees / seconds >= kReanchorDegreesPerSecond)
+            have_ref = false; /* the tracker re-anchored: straight ahead is where the head faces now */
         if (p.placed && degrees >= kReanchorDegrees && seconds > 0.0f && degrees / seconds >= kReanchorDegreesPerSecond)
         {
             SwanStationPS5_log("vr: the tracker re-anchored (%.0f degrees in %.0f ms): the screen goes in front again",
@@ -423,7 +506,17 @@ bool track(const hmd2::Pose &head, uint64_t now)
         p.steady = true, p.steady_since = now;
     p.prev = head, p.have_prev = true, p.prev_us = now;
     if (want_follow)
+    {
+        /* straight ahead for a game that tracks the head: where it faced first, or when Options was held */
+        if (p.now_asked || !have_ref)
+        {
+            float m[9];
+            rotation(head.quat, m);
+            ref_heading = heading(m), have_ref = true;
+        }
+        p.now_asked = false;
         return false;
+    }
     if (p.now_asked)
     {
         p.now_asked = false;
@@ -477,7 +570,7 @@ bool texture_due = true;
 bool build_textures(int mode)
 {
     /* the interface: each eye's half of the mirror */
-    const int w = mode == MODE_UI ? mirror_w / 2 : STEREO_EYE_W, h = mode == MODE_UI ? mirror_h : STEREO_EYE_H;
+    const int w = mode == MODE_UI ? mirror_w / 2 : game_w, h = mode == MODE_UI ? mirror_h : game_h;
     const bool have = mode == MODE_UI ? (mirror_serial && w > 0 && mirror_h > 0) : eye_serial != 0;
     const int tw = (have ? w : 16) + 2, th = (have ? h : 9) + 2;
     for (int e = 0; e < 2; ++e)
@@ -486,7 +579,7 @@ bool build_textures(int mode)
         texture[e] = (uint32_t *)malloc(sizeof(uint32_t) * (size_t)tw * th);
         if (!texture[e])
             return false;
-        const uint32_t black = hmd2::pixel(0, 0, 0), idle = hmd2::pixel(28, 0, 0);
+        const uint32_t black = hmd2::pixel(0, 0, 0), idle = idle_pixel();
         uint32_t *t = texture[e];
         for (int i = 0; i < tw * th; ++i)
             t[i] = black;
@@ -504,13 +597,21 @@ bool build_textures(int mode)
             }
             else
             {
+#if defined(STATION_VB)
                 const uint8_t *r = &(e == 0 ? eye_left : eye_right)[(size_t)y * STEREO_EYE_W];
                 for (int x = 0; x < w; ++x)
                     o[x] = lut[r[x]];
+#else
+                const uint32_t *r = &eye_rgb[e][(size_t)y * game_w];
+                for (int x = 0; x < w; ++x)
+                    o[x] = hmd2::pixel((uint8_t)(r[x] >> 16), (uint8_t)(r[x] >> 8), (uint8_t)r[x]);
+#endif
             }
         }
     }
-    /* a missing picture is the screen's shape, dim: 16:9 or the Virtual Boy's 12:7 */
+    /* the screen's shape: the interface's picture's, or the game's (the Virtual Boy's 12:7, or a TV's 4:3 whatever the
+     * picture's pixels); a missing picture is that shape, dim */
+    texture_aspect = mode == MODE_UI ? (have ? (float)w / (float)h : 16.0f / 9.0f) : kGameAspect;
     texture_w = have ? w : (mode == MODE_UI ? 16 : 12);
     texture_h = have ? h : (mode == MODE_UI ? 9 : 7);
     if (!have)
@@ -622,7 +723,7 @@ void draw_fixed(const hmd2::EyeBuffer &buffer, const hmd2::Pose &head, int size,
     /* the screen: centre, half sizes (metres) and axes; its heading's rotation is about +y */
     const float d = kDistanceMetres[distance % 3];
     const float hw = d * tanf(kSizeDegrees[size & 3] * 3.14159265f / 360.0f);
-    const float hh = hw * (float)texture_h / (float)texture_w;
+    const float hh = hw / texture_aspect;
     const float cy = cosf(placement.yaw), sy = sinf(placement.yaw);
     const float a[9] = {cy, 0, sy, 0, 1, 0, -sy, 0, cy}; /* the screen's rotation, row-major */
     const float centre[3] = {placement.pos[0] - sy * d, placement.pos[1], placement.pos[2] - cy * d};
@@ -813,6 +914,7 @@ void draw_fixed(const hmd2::EyeBuffer &buffer, const hmd2::Pose &head, int size,
 void end_session(VrState next)
 {
     hmd2::shutdown();
+    head_known = false, have_ref = false;
     free_geometry();
     for (Drawn &d : drawn)
         d = Drawn();
@@ -892,6 +994,7 @@ void *run(void *)
         hmd2::EyeBuffer buffer = hmd2::acquire();
         const hmd2::Pose head = hmd2::predicted_pose();
         const bool fixed = track(head, now_us());
+        head_angles(head);
         const int mode = want_ui ? MODE_UI : MODE_GAME;
         const int size = want_size, distance = want_distance, colour = want_colour;
         if (buffer.pixels)
@@ -900,10 +1003,22 @@ void *run(void *)
             bool changed = false;
             if (mode == MODE_GAME)
             {
+                const uint32_t was = eye_serial;
+#if defined(STATION_VB)
                 if (colour != lut_colour)
                     build_lut(colour), changed = true;
-                const uint32_t was = eye_serial;
                 eye_serial = stereo_copy_eyes(eye_left, eye_right, eye_serial);
+#else
+                (void)colour;
+                for (int e = 0; e < 2; ++e)
+                    if (!eye_rgb[e])
+                        eye_rgb[e] = (uint32_t *)malloc(sizeof(uint32_t) * VR_EYES_MAX_W * VR_EYES_MAX_H);
+                const int was_w = game_w, was_h = game_h;
+                if (eye_rgb[0] && eye_rgb[1])
+                    eye_serial = vr_eyes_copy(eye_rgb[0], eye_rgb[1], &game_w, &game_h, eye_serial);
+                if (game_w != was_w || game_h != was_h)
+                    geometry_mode = -1; /* (the follow-your-head screen's scaling worked out again) */
+#endif
                 changed |= eye_serial != was;
             }
             else
@@ -1010,6 +1125,15 @@ extern "C" void vr_preload(void)
 {
     preload_rc[0] = sceSysmoduleLoadModule(0x12a); /* libSceHmd2 (hmd2.cpp, kSysmoduleHmd2) */
     preload_rc[1] = sceSysmoduleLoadModule(0x12b); /* libSceVrTracker2 */
+}
+
+extern "C" bool vr_head(float *right, float *up)
+{
+    if (state.load() != VR_ON || !head_known)
+        return false;
+    *right = head_right;
+    *up = head_up;
+    return true;
 }
 
 extern "C" VrState vr_state(void)

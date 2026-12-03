@@ -1,12 +1,7 @@
-## 1.1.0
+## 1.1.1
 
-- Brazilian Portuguese: the Portuguese translation is now Português (Brasil), every text reread and corrected
-- Saves are written on a thread of their own: a game that changes its battery save often (every few seconds) no longer
-  delays a frame each time it's written
-- Video output says plainly what's known about VRR, without the 60 Hz figures that made a 120 Hz TV look as if it
-  weren't working
-- Covers: Skraper's box fronts in `media/images` (its Recalbox layout) are found, so those libraries show their covers;
-  and Look for every missing cover checks beside each game first, then downloads only if Download missing covers is on
-- A zipped folder of scraped pictures beside the games (`media.zip`, `images.zip` and the like) is no longer listed as
-  a game
-- The README says which Skraper media to select, what each folder holds, and the image size to scrape at
+- PS VR2 (Settings > PS VR2): the game on a big screen in the headset, fixed in the room (hold Options to bring it in
+  front of you), and the shelf in 3D
+- Nuclear Rush, made in 1993 for Sega's unreleased VR headset, plays as it was meant to with a PS VR2: in 3D, looking
+  where you turn your head. MegaStation emulates the Sega VR headset, written from Sega of America's own driver; the
+  README says where to get the game

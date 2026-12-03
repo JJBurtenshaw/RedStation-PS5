@@ -472,7 +472,11 @@ static const char *const VR_DISTANCES[] = {"Near (1 m)", "Middle (2 m)", "Far (4
 static const char *const VR_PLACES[] = {"Fixed in the room", "Follows your head"};
 static const char *const VR_BACKGROUNDS[] = {"Black", "As on the TV"};
 static const Row VR_ROWS[] = {
+#if defined(STATION_MD)
+    {"PS VR2", "Use PS VR2", "On: whenever a PS VR2 headset is plugged in and switched on, the game is on a big screen in it, in the dark; the TV goes on showing it too. Nuclear Rush, made for Sega's unreleased VR headset, is in 3D and looks where you turn your head (start it with this on). Switching the headset off (or this) goes back to the TV alone; the game never stops. The shelf and the menus are in it too.",
+#else
     {"PS VR2", "Use PS VR2", "On: whenever a PS VR2 headset is plugged in and switched on, the game is in it, each eye on its own screen in the dark; the TV goes on showing it too. Switching the headset off (or this) goes back to the TV alone; the game never stops. The shelf and the menus are in it too." VR_HELP_EXTRA,
+#endif
      K_TOGGLE, APPLY_NOW, SP_NONE, true, BOOL_FIELD(vr_enabled), OFF_ON, 2, 0, NULL},
     {NULL, "Screen size", "How wide the screen is in the headset: Small (36 degrees) to Huge (72 degrees).",
      K_CHOICE, APPLY_NOW, SP_NONE, true, INT_FIELD(vr_size), VR_SIZES, 4, 0, NULL},
@@ -937,7 +941,10 @@ static const Row CREDITS_PAGE[] = {
 #endif
     CREDIT(NULL, "Interface", "SwanStationPS5, by AngelXex", "The interface every Station app shares: github.com/darkxex/SwanStationPS5. GNU GPL v3 or later."),
 #if defined(STATION_VR)
-    CREDIT(NULL, "PS VR2", "hmd2, from Photo Splat VR by Papyszoo", "The headset library (GNU GPL v3 or later). In it: the headset's setup and frame submission from PS5VR (Husam Osman), the frame pacing from HLA-PSVR2 (theghostonline), and the eye buffers' tiled memory layout from ps5-vulkan (mpereiraesaa), which RedStation's eye drawing uses too."),
+    CREDIT(NULL, "PS VR2", "hmd2, from Photo Splat VR by Papyszoo", "The headset library (GNU GPL v3 or later). In it: the headset's setup and frame submission from PS5VR (Husam Osman), the frame pacing from HLA-PSVR2 (theghostonline), and the eye buffers' tiled memory layout from ps5-vulkan (mpereiraesaa), which the app's own eye drawing uses too."),
+#endif
+#if defined(STATION_MD) && defined(STATION_VR)
+    CREDIT(NULL, "Sega VR", "Sega of America's driver, Rich Whitehouse's research", "The Sega VR headset in port 2, for Nuclear Rush: written from Sega of America's own headset driver, in the game's source as its developer Kenneth Hurley released it, and Rich Whitehouse's account of the headset. The game's prototype was released by the Video Game History Foundation and Gaming Alexandria."),
 #endif
     CREDIT(NULL, "3D case", "sodaraptor", "\"Hypnagogia Boundless Dreams Jewel Case\", on Sketchfab. CC BY 4.0; its printing replaced with the app's own art."),
     CREDIT(NULL, "Covers and pictures", "libretro-thumbnails", "Covers, title screens and gameplay pictures, downloaded as the shelf needs them."),

@@ -11,7 +11,7 @@
 #define SwanStationPS5_TITLE "MegaStation"           /* what is shown on screen */
 #define SwanStationPS5_TITLE_ID "PPSA98645"          /* also in systems/md/sce_sys/param.json */
 #define SwanStationPS5_DATA_ROOT "/data/MegaStation" /* the data folder on the PS5 */
-#define SwanStationPS5_VERSION "1.1.0" STATION_RC_SUFFIX
+#define SwanStationPS5_VERSION "1.1.1" STATION_RC_SUFFIX
 #define STATION_VRR 1 /* 120 Hz and VRR: the game's frames by its own clock (src/main.c, clock_wait) */
 #define STATION_SYSTEM_NAME "Mega Drive"             /* the system, in the interface's texts */
 #define STATION_CORE_NAME "BlastEm"                  /* the emulator */
@@ -28,6 +28,10 @@
 /* #define STATION_JEWEL_ONLY 1 */     /* left out: a tall cover (North American and European cartridge boxes) gets a
                                         * tall case, a square one (Japan, the Sega CD) a jewel case, as YmirStation's */
 /* #define STATION_DVD_ONLY 1 */       /* every game in a DVD case (an Amaray keep case: PS2, GameCube, Wii...) */
+#define STATION_VR 1                   /* PS VR2 (src/platform/vr/vr.cpp, third_party/hmd2): the game on a big screen in
+                                        * the headset, in 3D for Nuclear Rush and the Sega VR headset (BlastEm, port 2) */
+#define STATION_VR_UI 1                /* and its settings: Settings > PS VR2 */
+#define STATION_VR_NO_SETUP_PAGE 1     /* (not in the first start's setup: few will have it) */
 
 /* Its settings rows (src/ui/) and its credits (Settings > About) */
 #define STATION_SETTINGS_INC "settings_md.inc"

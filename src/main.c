@@ -2854,6 +2854,10 @@ void app_start_game(int index, bool resume)
     app.play_seconds = 0;
     host_set_gun(controls_gun_for(g, &app.settings));
     host_set_special(controls_special_for(g, &app.settings));
+#if defined(STATION_MD) && defined(STATION_VR)
+    /* the Sega VR headset in port 2 for a game made for it, with PS VR2 on (Nuclear Rush: the only one known) */
+    host_set_segavr(app.global.vr_enabled && strstr(g->title, "Nuclear Rush") != NULL);
+#endif
     {
         const GameInfo *info = gamedb_get(g->serial);
         unsigned fixes = info && app.settings.game_fixes ? info->flags & GDB_FIXES : 0;
@@ -2972,6 +2976,9 @@ void app_start_bios(void)
     app.play_seconds = 0;
     host_set_gun(0);
     host_set_special(0);
+#if defined(STATION_MD) && defined(STATION_VR)
+    host_set_segavr(false);
+#endif
     host_set_fixes(0, NULL);
     static const char *const boot_regions[] = {"NTSC-U", "NTSC-J", "PAL"};
     const char *boot_region = boot_regions[app.global.bios_start >= 0 && app.global.bios_start < 3 ? app.global.bios_start : 0];
@@ -4413,6 +4420,16 @@ int main(int argc, char **argv)
             vkp_mirror_stereo(app.global.vr_shelf3d); /* (only where nothing but the interface is on the screen) */
             static VrState told = VR_OFF;
             const VrState now = vr_state();
+#if defined(STATION_MD)
+            /* MegaStation: the game's frames to the headset while it's on; and where the head points, to the Sega VR
+             * headset (Nuclear Rush) */
+            host_set_vr(now == VR_ON);
+            {
+                float right, up;
+                if (host_segavr() && vr_head(&right, &up))
+                    host_segavr_head(right, up);
+            }
+#endif
             if (now != told)
             {
                 if (now == VR_ON)

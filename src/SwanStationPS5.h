@@ -28,6 +28,8 @@
 #define STATION_STR(x) STATION_STR_(x)
 #if defined(STATION_RC)
 #define STATION_RC_SUFFIX "-rc" STATION_STR(STATION_RC)
+#elif defined(STATION_BETA) /* BETA=N (make BETA=1): a beta, "X.Y.Z-beta1", counted as the updater counts a candidate */
+#define STATION_RC_SUFFIX "-beta" STATION_STR(STATION_BETA)
 #else
 #define STATION_RC_SUFFIX ""
 #endif

@@ -4,13 +4,13 @@
   },
   "applicationCategoryType": 0,
   "applicationDrmType": "free",
-  "attribute": 0,
+  "attribute": 1644167168,
   "attribute2": 0,
-  "attribute3": 524352,
+  "attribute3": 67636288,
   "conceptId": "98645",
   "contentBadgeType": 1,
   "contentId": "IV0000-PPSA98645_00-MEGASTATION00000",
-  "contentVersion": "01.001.000",
+  "contentVersion": "01.001.001",
   "downloadDataSize": 256,
   "gameIntent": {
     "permittedIntents": [
