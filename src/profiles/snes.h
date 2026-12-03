@@ -11,7 +11,7 @@
 #define SwanStationPS5_TITLE "CycleStation"           /* what is shown on screen */
 #define SwanStationPS5_TITLE_ID "PPSA98646"          /* also in systems/snes/sce_sys/param.json */
 #define SwanStationPS5_DATA_ROOT "/data/CycleStation" /* the data folder on the PS5 */
-#define SwanStationPS5_VERSION "1.1.0"
+#define SwanStationPS5_VERSION "1.1.0" STATION_RC_SUFFIX
 #define STATION_SYSTEM_NAME "Super Nintendo"          /* the system, in the interface's texts */
 #define STATION_CORE_NAME "bsnes"                    /* the emulator */
 #define STATION_USB_FOLDER "snes"                    /* games on a USB drive or extended storage: /mnt/usb0/snes... */

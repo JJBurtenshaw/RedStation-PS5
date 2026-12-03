@@ -24,11 +24,11 @@ static const Row VB_PADS[] = {
      K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(vb_ab), VB_SHOULDERS, 3, 0, NULL},
 };
 
-static const char *const VB_VIEWS[] = {"One eye (2D)", "Red/cyan glasses", "Red/blue glasses", "3D TV", "Cross-eyed"};
+static const char *const VB_VIEWS[] = {"2D", "Red/cyan glasses", "Red/blue glasses", "3D TV", "Cross-eyed"};
 static const char *const VB_COLOURS[] = {"Red", "White", "Green", "Amber", "Blue"};
 
 static const Row VB_DISPLAY[] = {
-    {"Virtual Boy", "3D view", "The Virtual Boy shows each eye its own picture. On a TV: one eye's picture, in 2D. Red/cyan or red/blue glasses: both eyes at once, in 3D (anaglyph). 3D TV: both side by side, for a 3D TV or monitor in its side-by-side mode. Cross-eyed: both side by side, the right eye's on the left, to see in 3D by crossing your eyes. In a PS VR2 headset each eye always gets its own: with Use PS VR2 on, this is locked and the TV shows 2D.",
+    {"Virtual Boy", "3D view", "The Virtual Boy shows each eye its own picture. 2D: the left eye's picture, flat, for any TV. Red/cyan or red/blue glasses: both eyes at once, in 3D (anaglyph). 3D TV: both side by side, for a 3D TV or monitor in its side-by-side mode. Cross-eyed: both side by side, the right eye's on the left, to see in 3D by crossing your eyes; not recommended, as it strains the eyes. In a PS VR2 headset each eye always gets its own: with Use PS VR2 on, this is locked and the TV shows 2D.",
      K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(vb_view), VB_VIEWS, 5, 0, NULL},
     {NULL, "Colour", "The colour of the Virtual Boy's LEDs on the TV: red as they were, or another (the anaglyph views use the glasses' colours).",
      K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(vb_colour), VB_COLOURS, 5, 0, NULL},

@@ -11,7 +11,7 @@
 #define SwanStationPS5_TITLE "MegaStation"           /* what is shown on screen */
 #define SwanStationPS5_TITLE_ID "PPSA98645"          /* also in systems/md/sce_sys/param.json */
 #define SwanStationPS5_DATA_ROOT "/data/MegaStation" /* the data folder on the PS5 */
-#define SwanStationPS5_VERSION "1.1.0"
+#define SwanStationPS5_VERSION "1.1.0" STATION_RC_SUFFIX
 #define STATION_VRR 1 /* 120 Hz and VRR: the game's frames by its own clock (src/main.c, clock_wait) */
 #define STATION_SYSTEM_NAME "Mega Drive"             /* the system, in the interface's texts */
 #define STATION_CORE_NAME "BlastEm"                  /* the emulator */

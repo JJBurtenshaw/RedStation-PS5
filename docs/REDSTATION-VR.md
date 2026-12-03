@@ -10,7 +10,7 @@ is how it was built towards that, and how it works in 1.0.0.
 - Beetle VB always draws both eyes side by side, in white (`apply_vb_options` in `src/core/host.c`): its accurate CPU,
   its own OpenGL VR view left out of the build (`tools/build-beetle-vb.sh`).
 - `src/core/stereo.c` splits each frame into a picture for each eye (384 x 224 brightnesses), and those two pictures
-  are the frame from then on. The TV's views are made from them: one eye in 2D, red/cyan and red/blue anaglyph, a 3D
+  are the frame from then on. The TV's views are made from them: 2D (the left eye's), red/cyan and red/blue anaglyph, a 3D
   TV's side by side (each eye centred in its half of a 16:9 picture, so the TV's stretch keeps the game's parallax), and
   cross-eyed; coloured red on black, or white, green, amber or blue. None of it touches the emulator, so any view can be
   chosen while a game runs, paused or not.

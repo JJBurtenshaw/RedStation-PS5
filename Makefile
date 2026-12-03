@@ -55,6 +55,14 @@ else
 $(error SYSTEM must be saturn, pce, md, snes, vb or stub (or a system tools/new-station.py added))
 endif
 export SYSTEM
+# RC=N: a release candidate, its version X.Y.Z-rcN (src/SwanStationPS5.h), its zip <App>-PS5-vX.Y.Z-rcN.zip
+ifneq ($(RC),)
+ifeq ($(shell echo '$(RC)' | grep -xE '[1-9][0-9]*'),)
+$(error RC must be a number from 1: RC=1 builds X.Y.Z-rc1)
+endif
+STATION_DEFINITIONS += STATION_RC=$(RC)
+endif
+export RC
 
 # v2: Vulkan through the linked RADV driver (APP_VULKAN=0 builds without it).
 APP_VULKAN ?= 1

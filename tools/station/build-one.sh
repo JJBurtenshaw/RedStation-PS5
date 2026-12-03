@@ -23,6 +23,9 @@
 #   BEETLE_VB_SOURCE  RedStation: a checkout of Beetle VB, cloned there if missing           (default: ~/beetle-vb)
 #   BEETLE_VB_COMMIT  the Beetle VB commit to build (default: the one the app is tested on); "current": as checked out
 #   VB_GAME           RedStation: a game to run in the PC test of the core first (it checks both eyes come out)
+#   RC                a release candidate: RC=1 builds version X.Y.Z-rc1 (the profile's version, its suffix added),
+#                     zipped as <App>-PS5-vX.Y.Z-rc1.zip. Put it on the console with tools/station/upload.sh; it is never
+#                     published. The in-app updater offers it X.Y.Z once that is released.
 #
 # Needs (Ubuntu 24.04): sudo apt install clang-18 lld-18 llvm-18 make ninja-build ccache pkg-config python3 python3-venv
 #                       tar unzip wget curl cmake
@@ -267,5 +270,6 @@ echo "Package:    $YS_DIR/$zip"
 # this build's release zip only (earlier versions' stay in dist/ until deleted)
 profile=src/profiles/$SYSTEM.h
 version=$(sed -n 's/^#define SwanStationPS5_VERSION "\([A-Za-z0-9._-]*\)".*/\1/p' "$profile" 2>/dev/null | head -n 1)
+    [[ -z $version || -z ${RC:-} ]] || version+="-rc$RC" # a release candidate (RC=N)
 release=dist/$APP_NAME-PS5-v$version.zip
 if [[ -n $version && -f $release ]]; then echo "Release:    $YS_DIR/$release (attach this one to a GitHub release)"; fi

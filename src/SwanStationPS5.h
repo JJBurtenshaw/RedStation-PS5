@@ -22,6 +22,15 @@
  *   STATION_STUB    StubStation: a built-in test core, the starting point of a new system (profiles/stub.h,
  *                   docs/STATION.md)
  * SwanStationPS5_STATION is set for every one of them: what they share and SwanStationPS5's PlayStation app doesn't. */
+/* RC=N (make RC=2): a release candidate, its version "X.Y.Z-rc2". The updater counts a release as newer than its own
+ * candidates (src/update.c), so a console running one is offered the release once it's published. */
+#define STATION_STR_(x) #x
+#define STATION_STR(x) STATION_STR_(x)
+#if defined(STATION_RC)
+#define STATION_RC_SUFFIX "-rc" STATION_STR(STATION_RC)
+#else
+#define STATION_RC_SUFFIX ""
+#endif
 #if defined(STATION_SYSTEM_PCE)
 #include "profiles/pce.h"
 #elif defined(STATION_SYSTEM_STUB)

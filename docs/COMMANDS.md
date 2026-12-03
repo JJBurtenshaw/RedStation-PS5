@@ -124,6 +124,20 @@ cd ~/StubStation && tools/station/build.sh md && tools/station/release.sh md
   cd ~/StubStation && git commit -am "MegaStation 1.0.2"
   ```
 
+- **What's new:** a new version's release page lists `docs/release-notes/<system>.md` (for MegaStation, `md.md`). Its
+  first line is the version it describes, `## 1.0.2`, then the changes, one `- ` line each. Rewrite it for each new
+  version and commit it with the version bump: `release.sh` won't publish a new version whose notes name another one.
+  With no file, the release has no "What's new".
+- **Release candidate** (to try a new version on your PS5 first, and the update to it): with the new version set as
+  above, build it with `RC=1` (then `RC=2`, and so on) and send it to the console. It is never published:
+
+  ```bash
+  cd ~/StubStation && RC=1 tools/station/build.sh md && tools/station/upload.sh md
+  ```
+
+  The app shows its version as `1.0.2-rc1`. Once you publish 1.0.2 (the command above, without `RC`), its updater offers
+  it 1.0.2: a release is newer than its own candidates. `release.sh` refuses to run with `RC` set, or when the last build
+  was a candidate, so build without it first.
 - When a new version is published, the app's older releases are deleted with their tags. `KEEP_OLD=1` in front of
   `tools/station/release.sh` keeps them.
 - StubStation's repository is the `station` branch itself. For StubStation, use `stub` in place of `md`.

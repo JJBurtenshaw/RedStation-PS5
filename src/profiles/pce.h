@@ -12,7 +12,7 @@
 #define SwanStationPS5_TITLE "TurboStation"
 #define SwanStationPS5_TITLE_ID "PPSA98643"
 #define SwanStationPS5_DATA_ROOT "/data/TurboStation"
-#define SwanStationPS5_VERSION "1.1.0"
+#define SwanStationPS5_VERSION "1.1.0" STATION_RC_SUFFIX
 #define STATION_VRR 1 /* 120 Hz and VRR: the game's frames by its own clock (src/main.c, clock_wait) */
 #define STATION_SYSTEM_NAME "PC Engine"
 #define STATION_CORE_NAME "Geargrafx"

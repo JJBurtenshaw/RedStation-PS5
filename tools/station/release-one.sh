@@ -11,7 +11,7 @@
 # branch <app>, lower case) so this checkout stays as it is.
 #
 # Settings (environment variables, all optional):
-#   SYSTEM    stub (default), saturn, pce, md or snes
+#   SYSTEM    stub (default), saturn, pce, md, snes or vb
 #   TS_DIR    the worktree of the app's branch                            (default: ../<App>-repo)
 #   TS_REPO   the GitHub repository                                       (default: JJBurtenshaw/<App>-PS5)
 #   PUBLIC=1  create the repository public (it is created private otherwise; change it later on GitHub)
@@ -52,9 +52,31 @@ remote=$branch # the app's GitHub repository, as a remote of this checkout
 TS_DIR=${TS_DIR:-$(dirname "$YS_DIR")/$app-repo}
 TS_REPO=${TS_REPO:-JJBurtenshaw/$app-PS5}
 zip=$YS_DIR/dist/$app-PS5-v$version.zip
+[[ -z ${RC:-} ]] || die "RC is set: release candidates go on the console (tools/station/upload.sh), not on GitHub"
 [[ -f $zip ]] || die "no $zip: build it first (tools/station/build.sh $SYSTEM)"
+# the last build must be this one: after a release candidate (RC=N), dist/ still holds an older X.Y.Z zip
+last=$YS_DIR/dist/$title_id.zip
+if [[ -f $last ]] && ! cmp -s <(unzip -p "$zip" "$title_id/eboot.bin") <(unzip -p "$last" "$title_id/eboot.bin"); then
+    die "$(basename "$zip") isn't the last build (a release candidate came after it?): build it again (tools/station/build.sh $SYSTEM)"
+fi
 unzip -l "$zip" | grep -q "$title_id/eboot.bin" || die "$zip doesn't hold $title_id/eboot.bin"
 echo "$app $version, $(basename "$zip") ($(du -h "$zip" | cut -f1)) -> $TS_REPO"
+# a new version's notes (docs/release-notes/<system>.md, "## X.Y.Z" on its first line) must be this version's, so an
+# older version's list never goes out under the new one's name; checked before anything is pushed
+notes_file=docs/release-notes/$SYSTEM.md
+news=""
+if ! gh release view "v$version" --repo "$TS_REPO" >/dev/null 2>&1 && [[ ${NO_RELEASE:-0} != 1 ]]; then
+    if news=$(git show "$SRC:$notes_file" 2>/dev/null) && [[ -n $news ]]; then
+        noted=$(sed -n '1s/^## *\([^ ]*\) *$/\1/p' <<<"$news")
+        [[ -n $noted ]] || die "$notes_file has no \"## <version>\" first line: put \"## $version\" there, above what's new"
+        [[ $noted == "$version" ]] || die "$notes_file is $noted's: write $version's (its first line \"## $version\"), commit, and run again"
+        news=$(tail -n +2 <<<"$news" | sed '/./,$!d')
+        echo "release notes: $notes_file ($version)"
+    else
+        news=""
+        echo "release notes: none ($notes_file isn't there): the release has no \"What's new\""
+    fi
+fi
 
 # ---------------------------------------------------------------------------------------------------------------------
 if [[ $SYSTEM == "$BASE" ]]; then
@@ -165,7 +187,7 @@ else
     notes=$(mktemp)
     # what changed in this version: docs/release-notes/<system>.md on the $SRC branch, when there is one
     whats_new=""
-    if news=$(git show "$SRC:docs/release-notes/$SYSTEM.md" 2>/dev/null) && [[ -n $news ]]; then
+    if [[ -n $news ]]; then
         whats_new="### What's new in $version"$'\n'"$news"$'\n\n'
     fi
     case $SYSTEM in

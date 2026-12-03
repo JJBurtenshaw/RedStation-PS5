@@ -11,7 +11,7 @@
 #define SwanStationPS5_TITLE "YmirStation"          /* what is shown on screen */
 #define SwanStationPS5_TITLE_ID "PPSA98642"
 #define SwanStationPS5_DATA_ROOT "/data/YmirStation" /* the data folder on the PS5 */
-#define SwanStationPS5_VERSION "1.1.0"
+#define SwanStationPS5_VERSION "1.1.0" STATION_RC_SUFFIX
 #define STATION_VRR 1 /* 120 Hz and VRR: the game's frames by its own clock (src/main.c, clock_wait) */
 #define STATION_SYSTEM_NAME "Saturn"                /* the system, in the interface's texts */
 #define STATION_CORE_NAME "Ymir"                    /* the emulator */

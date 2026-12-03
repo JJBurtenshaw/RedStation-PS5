@@ -456,6 +456,7 @@ app_header="$root/src/profiles/${SYSTEM:-stub}.h" # the system's profile (make S
 if [[ -f $app_header ]]; then
     app_title=$(sed -n 's/^#define SwanStationPS5_TITLE "\([A-Za-z0-9._-]*\)".*/\1/p' "$app_header" | head -n 1)
     app_version=$(sed -n 's/^#define SwanStationPS5_VERSION "\([A-Za-z0-9._-]*\)".*/\1/p' "$app_header" | head -n 1)
+    [[ -z $app_version || -z ${RC:-} ]] || app_version+="-rc$RC" # a release candidate (make RC=N)
     if [[ -n $app_title && -n $app_version ]]; then
         release_zip="$dist/$app_title-PS5-v$app_version.zip"
         cp -- "$dist/$title_id.zip" "$release_zip"

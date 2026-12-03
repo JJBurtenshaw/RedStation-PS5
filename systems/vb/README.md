@@ -7,7 +7,7 @@
 RedStation runs [Beetle VB](https://github.com/libretro/beetle-vb-libretro), Mednafen's Virtual Boy emulator, inside
 the interface of [SwanStationPS5](https://github.com/darkxex/SwanStationPS5) by AngelXex, reworked for the Virtual Boy.
 The Virtual Boy showed each eye its own picture: RedStation keeps them apart from the emulator to the screen, for a
-PS VR2 headset, a 3D TV, anaglyph glasses, or one eye in 2D.
+PS VR2 headset, a 3D TV or anaglyph glasses, or in 2D on any TV.
 
 <p align="center">
   <img src="systems/vb/docs/screenshots/shelf.jpg" width="49%" alt="The shelf: Red Alarm in front, with its logo, between its Japanese box and SD Gundam Dimension War">
@@ -38,12 +38,12 @@ The Virtual Boy shows depth through parallax: each eye's picture is drawn a litt
 | View | For | What you see |
 |---|---|---|
 | **PS VR2** (Settings > PS VR2) | a PS VR2 headset | each eye its own picture, on a screen floating in the dark, as in the Virtual Boy's visor |
-| **One eye (2D)** | any TV | the left eye's picture, red on black |
+| **2D** | any TV | the left eye's picture, flat, red on black |
 | **Red/cyan glasses**, **Red/blue glasses** | anaglyph glasses | both eyes at once, in 3D |
 | **3D TV** | a 3D TV or monitor in its side-by-side mode | both eyes side by side, each in its half of the screen |
-| **Cross-eyed** | your own eyes | both side by side, the right eye's on the left: cross your eyes until they meet |
+| **Cross-eyed** | your own eyes | both side by side, the right eye's on the left: cross your eyes until they meet. Not recommended, as it strains the eyes |
 
-With Use PS VR2 on, the 3D is the headset's: 3D view is locked and the TV shows the one-eye 2D picture. Turn Use PS VR2
+With Use PS VR2 on, the 3D is the headset's: 3D view is locked and the TV shows the 2D picture. Turn Use PS VR2
 off to choose a TV view again.
 
 **PS VR2**: turn on Settings > PS VR2 > Use PS VR2 (or on the first start's PS VR2 page). Whenever a headset is plugged

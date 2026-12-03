@@ -13,7 +13,7 @@
 #define SwanStationPS5_TITLE "StubStation"           /* what is shown on screen */
 #define SwanStationPS5_TITLE_ID "PPSA98644"          /* also in sce_sys/param.json */
 #define SwanStationPS5_DATA_ROOT "/data/StubStation" /* the data folder on the PS5 */
-#define SwanStationPS5_VERSION "1.1.0"
+#define SwanStationPS5_VERSION "1.1.0" STATION_RC_SUFFIX
 #define STATION_VRR 1 /* 120 Hz and VRR: the game's frames by its own clock (src/main.c, clock_wait) */
 #define STATION_SYSTEM_NAME "Stub"                   /* the system, in the interface's texts */
 #define STATION_CORE_NAME "Stub test core"           /* the emulator */
