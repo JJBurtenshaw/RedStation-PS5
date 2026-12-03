@@ -155,8 +155,7 @@ most TurboStation uses, and smaller pictures stay as they are on ScreenScraper (
 
 | In Skraper | Folder in `media` | What's in it | Where it shows |
 |---|---|---|---|
-| Box 2D | `box2dfront` (or `covers`) | box fronts | the front of each case on the shelf |
-| Box 2D | `images` | box fronts, in Skraper's Recalbox layout (beside a `mix` folder, or named with a checksum) | the front of each case on the shelf |
+| Box 2D | `box2dfront` (or `covers`), or `images` in Skraper's Recalbox layout (beside a `mix` folder, or named with a checksum) | box fronts | the front of each case on the shelf |
 | Box 2D (back), Box 2D (side) | `boxes` (or `box2dback`, `box2dside`, `box2dtop`) | box backs and sides | L3 turns a case round to its back; the side goes down its spine (Settings > Library > Box backs, Spines) |
 | Support | `support` | **HuCard and disc scans** | the HuCard or disc that comes out of the case when a game starts |
 | Screenshot | `screenshot` | gameplay screenshots | a game's details |

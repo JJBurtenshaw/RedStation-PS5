@@ -128,9 +128,8 @@ most RedStation uses, and smaller pictures stay as they are on ScreenScraper (th
 
 | In Skraper | Folder in `media` | What's in it | Where it shows |
 |---|---|---|---|
-| Box 2D | `box2dfront` (or `covers`) | box fronts | the front of each box on the shelf |
-| Box 2D | `images` | box fronts, in Skraper's Recalbox layout (beside a `mix` folder, or named with a checksum) | the front of each box on the shelf |
-| Box 2D (back), Box 2D (side) | `boxes` (or `box2dback`, `box2dside`, `box2dtop`) | box backs and sides | L3 turns a box round to its back; its left side shows when Spines is on (Settings > Library > Box backs, Spines) |
+| Box 2D | `box2dfront` (or `covers`), or `images` in Skraper's Recalbox layout (beside a `mix` folder, or named with a checksum) | box fronts | the front of each box on the shelf |
+| Box 2D (back), Box 2D (side) | `boxes` (or `box2dback`, `box2dside`, `box2dtop`) | box backs, sides and tops | L3 turns a box round to its back; its left side and its top show when Spines is on (Settings > Library > Box backs, Spines) |
 | Support | `support` | **cartridge scans** | the cartridge that comes up out of the box when a game starts |
 | Screenshot | `screenshot` | gameplay screenshots | a game's details |
 | Title screenshot | `screenshottitle` (or `sstitle`) | title screens | a game's details |
