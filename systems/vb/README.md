@@ -162,8 +162,10 @@ touchpad + R3, L3 + R3 or Options + touchpad.
 
 ## Also in the app
 
-- **Saves**: each game's battery save, written every few seconds while it changes. The Saves screen lists them, exports
-  and imports them, and deletes them.
+- **Saves**: each game's battery save. Every 2 seconds the app compares the game's save memory with the copy it last
+  wrote, in memory, and writes the file only when the game has changed it, on a thread of its own so the game never
+  waits on the storage; the last change is written when you quit. The Saves screen lists them, exports and imports
+  them, and deletes them.
 - **Save states**, fast forward, screenshots, a speedrun timer, per-game settings, profiles and play time.
 - **Games on NFS servers**, on USB drives and extended storage, as well as on the console.
 - **Your scraped art**: covers, box backs and sides, cartridge scans, screenshots, title screens and logos already

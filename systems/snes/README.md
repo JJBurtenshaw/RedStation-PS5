@@ -54,8 +54,10 @@ Low, High): all 9 runs pass.
 - **Controllers**: the Super Nintendo pad, the Super Multitap for up to four players, the Super Scope and Konami's
   Justifier light guns (aimed by pointing the DualSense, with a crosshair), and the Super NES Mouse on the touchpad.
   Each goes to the games made for it by itself (Mario Paint gets the mouse).
-- **Saves**: each game's battery save, written every few seconds while it changes. The Saves screen lists them, exports
-  and imports them, and deletes them.
+- **Saves**: each game's battery save. Every 2 seconds the app compares the game's save memory with the copy it last
+  wrote, in memory, and writes the file only when the game has changed it, on a thread of its own so the game never
+  waits on the storage; the last change is written when you quit. The Saves screen lists them, exports and imports
+  them, and deletes them.
 - **Save states**, fast forward, screenshots, a speedrun timer, per-game settings, profiles and play time.
 - **Games on NFS servers**, on USB drives and extended storage, as well as on the console.
 - In English, French, Brazilian Portuguese, Spanish and Japanese.
