@@ -200,8 +200,11 @@ view of the last frame as a picture (`build/beetle-vb-test/view-*.ppm`).
 - **RedStation-PS5**: JJBurtenshaw.
 - **[Beetle VB](https://github.com/libretro/beetle-vb-libretro)**, the Virtual Boy emulator: Mednafen Team
   ([Mednafen](https://mednafen.github.io)), as a libretro core by the libretro team.
-- **PS VR2**: [hmd2](https://github.com/Papyszoo/photo-splat-vr) from Photo Splat VR by Papyszoo, porting
-  [PS5VR](https://github.com/theghostonline/PS5VR) (Husam Osman) and HLA-PSVR2 (theghostonline).
 - **[SwanStationPS5](https://github.com/darkxex/SwanStationPS5)**, the interface: AngelXex.
+- **PS VR2**: the headset library, hmd2, from [Photo Splat VR](https://github.com/Papyszoo/photo-splat-vr) by Papyszoo.
+  In it: the headset's setup and frame submission from [PS5VR](https://github.com/theghostonline/PS5VR) (Husam Osman);
+  the frame pacing from [HLA-PSVR2](https://theghostonline.dev/theghostonline/HLA-PSVR2) (theghostonline); and the eye
+  buffers' tiled memory layout from [ps5-vulkan](https://github.com/mpereiraesaa/ps5-vulkan)'s CPU renderer
+  (mpereiraesaa), which RedStation's own eye drawing uses too.
 - Covers, title screens and gameplay pictures from [libretro-thumbnails](https://github.com/libretro-thumbnails);
   bezels from [The Bezel Project](https://github.com/thebezelproject).

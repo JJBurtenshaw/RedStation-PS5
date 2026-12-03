@@ -935,10 +935,10 @@ static const Row CREDITS_PAGE[] = {
 #if defined(SwanStationPS5_CORE_YMIR)
     CREDIT(NULL, "PS5 port of Ymir", "YmirPS5, by Wamphyre", "Ymir runs on the PS5 the way YmirPS5 runs it."),
 #endif
-#if defined(STATION_VR)
-    CREDIT(NULL, "PS VR2", "hmd2, from Photo Splat VR by Papyszoo", "The headset view: PS VR2 output for PS5 homebrew, porting PS5VR (Husam Osman) and HLA-PSVR2 (theghostonline). GNU GPL v3 or later."),
-#endif
     CREDIT(NULL, "Interface", "SwanStationPS5, by AngelXex", "The interface every Station app shares: github.com/darkxex/SwanStationPS5. GNU GPL v3 or later."),
+#if defined(STATION_VR)
+    CREDIT(NULL, "PS VR2", "hmd2, from Photo Splat VR by Papyszoo", "The headset library (GNU GPL v3 or later). In it: the headset's setup and frame submission from PS5VR (Husam Osman), the frame pacing from HLA-PSVR2 (theghostonline), and the eye buffers' tiled memory layout from ps5-vulkan (mpereiraesaa), which RedStation's eye drawing uses too."),
+#endif
     CREDIT(NULL, "3D case", "sodaraptor", "\"Hypnagogia Boundless Dreams Jewel Case\", on Sketchfab. CC BY 4.0; its printing replaced with the app's own art."),
     CREDIT(NULL, "Covers and pictures", "libretro-thumbnails", "Covers, title screens and gameplay pictures, downloaded as the shelf needs them."),
     CREDIT(NULL, "Bezels", "The Bezel Project", "The frames around the picture, downloaded when chosen."),

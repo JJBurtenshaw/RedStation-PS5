@@ -434,7 +434,8 @@ bool track(const hmd2::Pose &head, uint64_t now)
     return p.placed;
 }
 
-/* the tiled buffer's byte offsets, split so a pixel's is rows[y] + cols[x] + (row_bits[y] ^ col_bits[x]) */
+/* the tiled buffer's byte offsets (the layout of ps5-vulkan's CPU renderer, src/demo_renderer.cpp, by mpereiraesaa,
+ * GPL-3.0-or-later, as hmd2 uses it), split so a pixel's is rows[y] + cols[x] + (row_bits[y] ^ col_bits[x]) */
 uint32_t *col_tile, *col_bits, *row_tile, *row_bits;
 uint32_t tiles_width;
 

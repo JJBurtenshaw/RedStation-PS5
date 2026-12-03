@@ -5,6 +5,10 @@ v0.7.0 (commit f2c3ee9, https://github.com/Papyszoo/photo-splat-vr), GNU General
 (LICENSE here). RedStation compiles it through `src/platform/vr/hmd2_build.cpp` (only when its profile defines
 STATION_VR) and drives it from `src/platform/vr/vr.cpp`.
 
+hmd2's tiled-address formula comes from ps5-vulkan's CPU renderer (`src/demo_renderer.cpp`,
+https://github.com/mpereiraesaa/ps5-vulkan, by mpereiraesaa, GNU General Public License v3.0 or later), as `hmd2.cpp`
+says; `vr.cpp` draws RedStation's eyes into the same layout.
+
 Photo Splat VR's notices for this code, as it gives them in its THIRD_PARTY_NOTICES.md:
 
 ## Ported into the PS5 payloads and titles (source in this repository)

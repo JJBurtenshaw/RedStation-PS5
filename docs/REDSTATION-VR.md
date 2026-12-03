@@ -92,11 +92,12 @@ The headset needs exactly what stereo.c already keeps: `stereo_eye(STEREO_LEFT /
 with a frame counter. Nothing about the emulator changes for VR.
 
 The PS VR2 side comes from [photo-splat-vr](https://github.com/Papyszoo/photo-splat-vr) (GPL-3.0, credited, with what
-it credits: PS5VR and HLA-PSVR2 by theghostonline): its `platform/ps5/hmd2` library, about 2,500 lines, which
+it credits: PS5VR by Husam Osman, HLA-PSVR2 by theghostonline, and the tiled memory layout of
+[ps5-vulkan](https://github.com/mpereiraesaa/ps5-vulkan)'s CPU renderer by mpereiraesaa): its `platform/ps5/hmd2` library, about 2,500 lines, which
 
 - loads the PS5's own VR modules (libSceHmd2, libSceVrTracker2) at run time, with each firmware's export table
   (5.50 to 13.60);
-- opens the headset's VideoOut port (bus 32) with three eye buffers, side by side, that the app draws into with RADV;
+- opens the headset's VideoOut port (bus 32) with three eye buffers, side by side, in the headset's tiled layout, that RedStation fills from the CPU;
 - submits each frame through the PS5's reprojection at the headset's 120 Hz, with the head pose it was drawn for;
 - says when the headset is put on, taken off, switched on or off.
 

@@ -13,12 +13,15 @@ Beetle VB (Mednafen's Virtual Boy emulator, by Mednafen Team, as a libretro core
   https://github.com/libretro/beetle-vb-libretro - https://mednafen.github.io
   with: SoftFloat (John R. Hauser, its own permissive licence, in its source), Blip_Buffer (Shay Green, LGPL-2.1-or-later)
 
-hmd2 (PS VR2 output: the headset view), from Photo Splat VR by Papyszoo, unchanged (third_party/hmd2, its NOTICE.md)
-  GNU GPL v3 or later
-  https://github.com/Papyszoo/photo-splat-vr
-  with what it ports: PS5VR (Copyright (C) 2026 Husam Osman, https://github.com/theghostonline/PS5VR) and HLA-PSVR2's
-  PS5XR runtime (Copyright (C) 2026 theghostonline, https://theghostonline.dev/theghostonline/HLA-PSVR2), both GNU GPL
-  v3 or later
+hmd2 (PS VR2 output: the headset library), from Photo Splat VR by Papyszoo, unchanged (third_party/hmd2, its
+  NOTICE.md) - GNU GPL v3 or later - https://github.com/Papyszoo/photo-splat-vr
+  In it, as hmd2 credits them, all GNU GPL v3 or later:
+  - the headset's setup and frame submission, from PS5VR (Copyright (C) 2026 Husam Osman,
+    https://github.com/theghostonline/PS5VR)
+  - the frame pacing and the eye texture format, from HLA-PSVR2's PS5XR runtime (Copyright (C) 2026 theghostonline,
+    https://theghostonline.dev/theghostonline/HLA-PSVR2)
+  - the eye buffers' tiled memory layout, from ps5-vulkan's CPU renderer (src/demo_renderer.cpp; mpereiraesaa,
+    https://github.com/mpereiraesaa/ps5-vulkan), which RedStation's own eye drawing (src/platform/vr/vr.cpp) uses too
 
 RADV, Mesa's Vulkan driver for AMD GPUs (PS5 port by Mihawk-99)
   MIT License
