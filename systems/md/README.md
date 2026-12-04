@@ -200,7 +200,9 @@ looks around, as it was meant to be played.
    it in your games folder. The zip holds two builds: unzip it, so each is a game of its own on the shelf. *Sync Fix*
    keeps the eyes in step and is likely the more comfortable.
 2. Turn on Settings > PS VR2 > Use PS VR2, put the headset on, and start the game. The game finds the headset by itself
-   ("HEAD TRACKER FOUND"); started with PS VR2 off, it plays in 2D on the TV, with a controller.
+   ("HEAD TRACKER FOUND"); started with PS VR2 off, it plays in 2D on the TV, with a controller. Sega's driver waits
+   about 6 seconds while it checks for the headset ("Checking for head tracker... please wait"); MegaStation runs
+   through that wait fast, so it takes under a second.
 3. Straight ahead is where the screen is: hold Options for a second to bring the screen, and straight ahead, to where
    you face.
 

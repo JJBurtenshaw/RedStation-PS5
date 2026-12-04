@@ -6,7 +6,7 @@
 #
 # Settings (environment variables, all optional):
 #   SYSTEM       stub (StubStation, the default), saturn (YmirStation), pce (TurboStation), md (MegaStation), snes (CycleStation),
-#                vb (RedStation)
+#                vb (RedStation), stereo (StereoStation)
 #   YMIR_SOURCE  YmirStation: a checkout of Ymir, cloned there if missing                 (default: ~/Ymir)
 #   YMIR_COMMIT  the Ymir commit to build (default: the one the app is tested on); "current": as checked out
 #   SATURN_BIOS  a folder holding your Saturn BIOS, with SATURN_GAME a disc image: also build and run the PC test of the
@@ -23,6 +23,9 @@
 #   BEETLE_VB_SOURCE  RedStation: a checkout of Beetle VB, cloned there if missing           (default: ~/beetle-vb)
 #   BEETLE_VB_COMMIT  the Beetle VB commit to build (default: the one the app is tested on); "current": as checked out
 #   VB_GAME           RedStation: a game to run in the PC test of the core first (it checks both eyes come out)
+#   GEARSYSTEM_SOURCE StereoStation: a checkout of Gearsystem, cloned there if missing         (default: ~/Gearsystem)
+#   MESEN_SOURCE      StereoStation: a checkout of Mesen, cloned there if missing              (default: ~/Mesen)
+#   GEARSYSTEM_COMMIT, MESEN_COMMIT  the commits to build (default: the ones the app is tested on); "current": as they are
 #   RC                a release candidate: RC=1 builds version X.Y.Z-rc1 (the profile's version, its suffix added),
 #                     zipped as <App>-PS5-vX.Y.Z-rc1.zip. Put it on the console with tools/station/upload.sh; it is never
 #                     published. The in-app updater offers it X.Y.Z once that is released.
@@ -50,6 +53,10 @@ BEETLE_VB_COMMIT=${BEETLE_VB_COMMIT:-d5ae54c} # libretro/beetle-vb-libretro, v1.
 [[ -z ${SNES_GAME:-} ]] || SNES_GAME=$(realpath -- "$SNES_GAME")
 [[ -z ${MD_GAME:-} ]] || MD_GAME=$(realpath -- "$MD_GAME")
 [[ -z ${VB_GAME:-} ]] || VB_GAME=$(realpath -- "$VB_GAME")
+GEARSYSTEM_SOURCE=${GEARSYSTEM_SOURCE:-$HOME/Gearsystem}
+GEARSYSTEM_COMMIT=${GEARSYSTEM_COMMIT:-103beac} # drhelius/Gearsystem, with its SegaScope 3-D Glasses support
+MESEN_SOURCE=${MESEN_SOURCE:-$HOME/Mesen}
+MESEN_COMMIT=${MESEN_COMMIT:-e118095} # SourMesen/Mesen, its last (0.9.9 and after)
 case $SYSTEM in
 saturn) APP_NAME=YmirStation TITLE_ID=PPSA98642 ;;
 pce) APP_NAME=TurboStation TITLE_ID=PPSA98643 ;;
@@ -136,6 +143,25 @@ if [[ $BEETLE_VB_COMMIT != current ]]; then
     fi
 fi
 echo "using $(git -C "$BEETLE_VB_SOURCE" log -1 --format='%h %s')"
+elif [[ $SYSTEM == stereo ]]; then
+# a checkout at the commit the app is tested on: clone it if missing, then check it out (unless "current")
+checkout() {
+    local name=$1 dir=$2 url=$3 commit=$4
+    step "$name source ($dir)"
+    [[ -d $dir/.git ]] || git clone "$url" "$dir" || { own_copy cores && [[ -d $dir/.git ]]; } || die "couldn't get $name's source"
+    if [[ $commit != current ]]; then
+        git -C "$dir" cat-file -e "$commit^{commit}" 2>/dev/null || git -C "$dir" fetch --quiet origin ||
+            die "couldn't fetch $name to find $commit"
+        if [[ $(git -C "$dir" rev-parse HEAD) != $(git -C "$dir" rev-parse "$commit^{commit}") ]]; then
+            git -C "$dir" diff --quiet || die "$dir has changes of its own: commit or stash them, or build with ${name^^}_COMMIT=current"
+            echo "checking out $name $commit, the commit the app is tested on"
+            git -C "$dir" -c advice.detachedHead=false checkout --quiet --detach "$commit"
+        fi
+    fi
+    echo "using $(git -C "$dir" log -1 --format='%h %s')"
+}
+checkout Gearsystem "$GEARSYSTEM_SOURCE" https://github.com/drhelius/Gearsystem.git "$GEARSYSTEM_COMMIT"
+checkout Mesen "$MESEN_SOURCE" https://github.com/SourMesen/Mesen.git "$MESEN_COMMIT"
 elif [[ $SYSTEM == saturn ]]; then
 step "Ymir source ($YMIR_SOURCE)"
 [[ -d $YMIR_SOURCE/.git ]] || git clone https://github.com/ymir-emu/Ymir.git "$YMIR_SOURCE" ||
@@ -168,7 +194,7 @@ echo "at $(git log -1 --format='%h %s') ($(git branch --show-current || true))"
 
 if [[ -z $APP_NAME ]]; then
     profile=src/profiles/$SYSTEM.h
-    [[ -f $profile ]] || die "no $profile: check SYSTEM (saturn, pce, md, snes, stub)"
+    [[ -f $profile ]] || die "no $profile: check SYSTEM (saturn, pce, md, snes, vb, stereo, stub)"
     APP_NAME=$(sed -n 's/^#define SwanStationPS5_TITLE "\([A-Za-z0-9]*\)".*/\1/p' "$profile")
     TITLE_ID=$(sed -n 's/^#define SwanStationPS5_TITLE_ID "\(PPSA[0-9]*\)".*/\1/p' "$profile")
     [[ -n $APP_NAME && -n $TITLE_ID ]] || die "no name or title ID in $profile"
@@ -260,7 +286,7 @@ if [[ $SYSTEM == vb && -n ${VB_GAME:-} ]]; then
 fi
 
 step "Building $APP_NAME"
-export YMIR_SOURCE GEARGRAFX_SOURCE BLASTEM_SOURCE BSNES_SOURCE BEETLE_VB_SOURCE SYSTEM
+export YMIR_SOURCE GEARGRAFX_SOURCE BLASTEM_SOURCE BSNES_SOURCE BEETLE_VB_SOURCE GEARSYSTEM_SOURCE MESEN_SOURCE SYSTEM
 make
 
 zip=dist/$TITLE_ID.zip

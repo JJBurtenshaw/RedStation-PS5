@@ -1,5 +1,5 @@
 diff --git a/io.c b/io.c
-index 921c17b..63ea063 100644
+index 921c17b..78a161d 100644
 --- a/io.c
 +++ b/io.c
 @@ -43,7 +43,8 @@ const char * device_type_names[] = {
@@ -25,7 +25,7 @@ index 921c17b..63ea063 100644
  	} else if(startswith(device_type, "heartbeat_trainer.")) {
  		port->device_type = IO_HEARTBEAT_TRAINER;
  		port->device.heartbeat_trainer.nv_memory = NULL;
-@@ -484,6 +491,57 @@ void io_port_gun(io_port *port, int16_t x, int16_t y, uint8_t buttons, uint8_t w
+@@ -484,6 +491,66 @@ void io_port_gun(io_port *port, int16_t x, int16_t y, uint8_t buttons, uint8_t w
  	gun_arm(port);
  }
  
@@ -35,11 +35,14 @@ index 921c17b..63ea063 100644
 +//  TH=1 TR=0  reset: TL=0; the next read starts with the ID, $8 then $0
 +//  TH=0       a read: each request (TH falling, then each TR change) answered with TL = !TR and a nibble:
 +//             L R X8 Y8 | X7-X4 | X3-X0 | Y7-Y4 | Y3-Y0
-+//             X: yaw, 0-359 degrees; Y: pitch, 9-bit two's complement degrees (negative: looking down, as Nuclear
-+//             Rush reads it); L/R: the eye shown next, which the game draws for.
++//             X: yaw, 0-359 degrees, growing as the head turns left (Nuclear Rush turns by 359 - X); Y: pitch, 9-bit
++//             two's complement degrees (negative: looking down, as Nuclear Rush reads it); L/R: the eye whose shutter
++//             is open now.
 +//Which eye shows a frame is the tracker's: here it changes eye at each whole read. A frame's picture is set up at the
 +//VBlank before it from the last read before that VBlank (the game reads at the end of its VBlank handler, after setting
-+//up the next frame), so a frame is for the eye of the last read made before the previous frame ended.
++//up the next frame), and it is the other eye's: the shutter changes over for the next frame. So Nuclear Rush (its
++//"Normal Flicker", VR mode 1: STARTUP.ASM) sends the left eye's picture after a read of R, and the right's after L;
++//a frame is for the other eye from the last read made before the previous frame ended.
 +static float segavr_yaw, segavr_pitch;
 +
 +void io_segavr_set_head(float yaw, float pitch)
@@ -77,13 +80,19 @@ index 921c17b..63ea063 100644
 +	if (!port->device.segavr.reads || ++port->device.segavr.frames_since_read > 8) {
 +		return -1;
 +	}
-+	return eye;
++	return eye ^ 1;
++}
++
++int io_segavr_waiting(io_port *port)
++{
++	//reset, and the ID not asked for yet: the driver's own wait after a reset (5 seconds, "to work with ONOSENDAI")
++	return port->device_type == IO_SEGA_VR && port->device.segavr.after_reset;
 +}
 +
  void setup_io_devices(tern_node * config, rom_info *rom, sega_io *io)
  {
  	io_port * ports = io->ports;
-@@ -1465,6 +1523,33 @@ void io_data_write(io_port * port, uint8_t value, uint32_t current_cycle)
+@@ -1465,6 +1532,33 @@ void io_data_write(io_port * port, uint8_t value, uint32_t current_cycle)
  			}
  		}
  		break;
@@ -117,7 +126,7 @@ index 921c17b..63ea063 100644
  	case IO_SATURN_KEYBOARD:
  		if (output & TH) {
  			//request is over
-@@ -1782,6 +1867,26 @@ uint8_t io_data_read(io_port * port, uint32_t current_cycle)
+@@ -1782,6 +1876,26 @@ uint8_t io_data_read(io_port * port, uint32_t current_cycle)
  		device_driven = 0x1F;
  		break;
  	}
@@ -144,7 +153,7 @@ index 921c17b..63ea063 100644
  	case IO_SATURN_KEYBOARD:
  	{
  		if (th) {
-@@ -2043,6 +2148,15 @@ void io_serialize(io_port *port, serialize_buffer *buf)
+@@ -2043,6 +2157,15 @@ void io_serialize(io_port *port, serialize_buffer *buf)
  			save_int8(buf, port->device.keyboard.cmd);
  		}
  		break;
@@ -160,7 +169,7 @@ index 921c17b..63ea063 100644
  	case IO_HEARTBEAT_TRAINER:
  		save_int8(buf, port->device.heartbeat_trainer.bpm);
  		save_int8(buf, port->device.heartbeat_trainer.cadence);
-@@ -2097,6 +2211,15 @@ void io_deserialize(deserialize_buffer *buf, void *vport)
+@@ -2097,6 +2220,15 @@ void io_deserialize(deserialize_buffer *buf, void *vport)
  			port->device.keyboard.cmd = load_int8(buf);
  		}
  		break;
@@ -177,7 +186,7 @@ index 921c17b..63ea063 100644
  		port->device.heartbeat_trainer.bpm = load_int8(buf);
  		port->device.heartbeat_trainer.cadence = load_int8(buf);
 diff --git a/io.h b/io.h
-index 7b767ed..e8ca2f9 100644
+index 7b767ed..5d8bfb2 100644
 --- a/io.h
 +++ b/io.h
 @@ -26,7 +26,8 @@ enum {
@@ -209,7 +218,7 @@ index 7b767ed..e8ca2f9 100644
  	} device;
  	uint8_t  output;
  	uint8_t  control;
-@@ -174,6 +187,10 @@ void io_serialize(io_port *port, serialize_buffer *buf);
+@@ -174,6 +187,11 @@ void io_serialize(io_port *port, serialize_buffer *buf);
  struct vdp_context;
  void io_set_gun_vdp(struct vdp_context *vdp);
  void io_port_gun(io_port *port, int16_t x, int16_t y, uint8_t buttons, uint8_t wide);
@@ -217,11 +226,12 @@ index 7b767ed..e8ca2f9 100644
 +//which eye a frame just finished is for (-1: no game reading the headset)
 +void io_segavr_set_head(float yaw, float pitch);
 +int io_segavr_frame_done(io_port *port);
++int io_segavr_waiting(io_port *port);
  void io_deserialize(deserialize_buffer *buf, void *vport);
  
  void io_port_gamepad_down(io_port *port, uint8_t button);
 diff --git a/libblastem.c b/libblastem.c
-index 4e33123..6e33786 100644
+index 4e33123..eba5807 100644
 --- a/libblastem.c
 +++ b/libblastem.c
 @@ -128,6 +128,7 @@ static const struct retro_core_option_value io_2_values[] = {
@@ -232,7 +242,7 @@ index 4e33123..6e33786 100644
  	{ "none", "None" },
  	{ NULL, NULL }
  };
-@@ -1690,6 +1691,30 @@ uint32_t *render_get_framebuffer(uint8_t which, int *pitch)
+@@ -1690,6 +1691,39 @@ uint32_t *render_get_framebuffer(uint8_t which, int *pitch)
  //the emulator asking to be let go is what ends a frame, and a frame this file
  //presents on its own behalf must not ask for that: the request would still be
  //standing on the next retro_run() and skip the emulation loop entirely.
@@ -251,6 +261,15 @@ index 4e33123..6e33786 100644
 +	io_segavr_set_head(yaw, pitch);
 +}
 +
++//MegaStation: true while the game waits on the headset after resetting it (Nuclear Rush's "Checking for head tracker",
++//5 seconds of a busy loop): the frontend can run it fast meanwhile
++RETRO_API bool retro_segavr_waiting(void)
++{
++	return current_system && (current_system->type == SYSTEM_GENESIS || current_system->type == SYSTEM_SEGACD
++		|| current_system->type == SYSTEM_32X || current_system->type == SYSTEM_32XCD)
++		&& io_segavr_waiting(((genesis_context *)current_system)->io.ports + 1);
++}
++
 +static void segavr_frame_done(void)
 +{
 +	segavr_eye = -1;
@@ -263,7 +282,7 @@ index 4e33123..6e33786 100644
  static void present_framebuffer(uint8_t which, int width)
  {
  	unsigned height = (video_standard == VID_NTSC ? 243 : 294) - (overscan_top + overscan_bot);
-@@ -1716,6 +1741,7 @@ static void present_framebuffer(uint8_t which, int width)
+@@ -1716,6 +1750,7 @@ static void present_framebuffer(uint8_t which, int width)
  
  void render_framebuffer_updated(uint8_t which, int width)
  {

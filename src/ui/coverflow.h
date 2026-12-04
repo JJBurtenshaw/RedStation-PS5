@@ -22,6 +22,8 @@ enum ShelfCategory
     CAT_DISC,
     CAT_32X,
     CAT_32X_DISC,
+    CAT_SEGA,        /* StereoStation: the Master System's games (Gearsystem), and the NES's, Famicom's and Disk System's */
+    CAT_NINTENDO,
     CAT_COUNT
 };
 

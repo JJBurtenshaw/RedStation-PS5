@@ -34,6 +34,7 @@ void app_toast_for(const char *message, float seconds); /* the same, for a chose
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #if defined(STATION_PCE) || defined(STATION_MD) || defined(SwanStationPS5_CORE_YMIR) || defined(STATION_SNES)
 #include <ctype.h>
 #include <dirent.h>
@@ -411,6 +412,7 @@ void *md_retro_get_memory_data(unsigned);
 size_t md_retro_get_memory_size(unsigned);
 /* MegaStation's own (cores/blastem/patches/0014): the Sega VR headset in port 2 */
 int md_retro_segavr_frame_eye(void);
+bool md_retro_segavr_waiting(void);
 void md_retro_segavr_set_head(float, float);
 void md_retro_cheat_reset(void);
 void md_retro_cheat_set(unsigned, bool, const char *);
@@ -469,6 +471,116 @@ void vb_retro_cheat_reset(void);
 void vb_retro_cheat_set(unsigned, bool, const char *);
 static const CoreApi BEETLE_VB = CORE_API("Beetle VB", vb_);
 #define APP_CORE (&BEETLE_VB)
+#elif defined(STATION_STEREO)
+/* StereoStation: two emulators, the game's file choosing (stereo_core_for): Gearsystem, the Master System emulator
+ * (tools/build-gearsystem.sh, sm_retro_*: the SegaScope 3-D Glasses, both eyes side by side), and Mesen, the NES one
+ * (tools/build-mesen.sh, ns_retro_*: the Famicom 3D System, the eye of each frame: cores/mesen/patches). Both draw in
+ * software, through video_cb; the eyes are src/core/stereo_rgb.c's. */
+void sm_retro_set_environment(retro_environment_t);
+void sm_retro_set_video_refresh(retro_video_refresh_t);
+void sm_retro_set_audio_sample(retro_audio_sample_t);
+void sm_retro_set_audio_sample_batch(retro_audio_sample_batch_t);
+void sm_retro_set_input_poll(retro_input_poll_t);
+void sm_retro_set_input_state(retro_input_state_t);
+void sm_retro_init(void);
+void sm_retro_deinit(void);
+bool sm_retro_load_game(const struct retro_game_info *);
+void sm_retro_unload_game(void);
+void sm_retro_get_system_av_info(struct retro_system_av_info *);
+void sm_retro_set_controller_port_device(unsigned, unsigned);
+void sm_retro_run(void);
+void sm_retro_reset(void);
+size_t sm_retro_serialize_size(void);
+bool sm_retro_serialize(void *, size_t);
+bool sm_retro_unserialize(const void *, size_t);
+void *sm_retro_get_memory_data(unsigned);
+size_t sm_retro_get_memory_size(unsigned);
+void sm_retro_cheat_reset(void);
+void sm_retro_cheat_set(unsigned, bool, const char *);
+static const CoreApi GEARSYSTEM = CORE_API("Gearsystem", sm_);
+void ns_retro_set_environment(retro_environment_t);
+void ns_retro_set_video_refresh(retro_video_refresh_t);
+void ns_retro_set_audio_sample(retro_audio_sample_t);
+void ns_retro_set_audio_sample_batch(retro_audio_sample_batch_t);
+void ns_retro_set_input_poll(retro_input_poll_t);
+void ns_retro_set_input_state(retro_input_state_t);
+void ns_retro_init(void);
+void ns_retro_deinit(void);
+bool ns_retro_load_game(const struct retro_game_info *);
+void ns_retro_unload_game(void);
+void ns_retro_get_system_av_info(struct retro_system_av_info *);
+void ns_retro_set_controller_port_device(unsigned, unsigned);
+void ns_retro_run(void);
+void ns_retro_reset(void);
+size_t ns_retro_serialize_size(void);
+bool ns_retro_serialize(void *, size_t);
+bool ns_retro_unserialize(const void *, size_t);
+void *ns_retro_get_memory_data(unsigned);
+size_t ns_retro_get_memory_size(unsigned);
+void ns_retro_cheat_reset(void);
+void ns_retro_cheat_set(unsigned, bool, const char *);
+int ns_retro_glasses_frame_eye(void); /* StereoStation's own: the Famicom 3D System's eye for the last frame (-1 both) */
+static const CoreApi MESEN = CORE_API("Mesen", ns_);
+#define APP_CORE (&GEARSYSTEM)
+#include "stereo_rgb.h"
+static int stereo_format = RETRO_PIXEL_FORMAT_0RGB1555; /* the core's own: the frames reach the rest as XRGB8888 */
+/* the core for a game: Mesen for the NES's and the Famicom Disk System's files, Gearsystem for the rest */
+static const CoreApi *stereo_core_for(const char *path)
+{
+    const char *ext = path_ext(path);
+    return !str_icmp(ext, "nes") || !str_icmp(ext, "fds") || !str_icmp(ext, "unf") || !str_icmp(ext, "unif")
+               ? &MESEN
+               : &GEARSYSTEM;
+}
+/* The 3D games that start in 2D, put in 3D as soon as they can be (Settings has no switch: StereoStation is for their
+ * 3D). Found by the game's file name, as the shelf shows it; each game's RAM flag found on the PC
+ * (tests/stereo_cores_test.c: STEREO_RAM before and after the game's own switch, STEREO_POKE to check it):
+ *  - Rad Racer and Highway Star: Select during a race; $E0 ($FF: 3D), only while $33 is 1 (a race: the menus and the
+ *    course map draw garbage with it set)
+ *  - 3-D WorldRunner, Tobidase Daisakusen and JJ (Tobidase Daisakusen Part II): Select during play; $2A 1 (the title
+ *    and the demo are unaffected)
+ *  - Famicom Grand Prix II: 3D Hot Rally: Select during a race; $32 and $33 1
+ *  - Line of Fire: 1 and 2 held as the console starts (its hidden 3D mode)
+ *  - Fuuun Shourin Ken: Ankoku no Maou: A held while Start is pressed on its title screen; $C6 1 (from the start: its
+ *    intro, title and story screens unaffected)
+ *  - Orb-3D: no switch; its glasses' tinted right lens (the Pulfrich effect): the right eye 2 frames behind */
+typedef struct
+{
+    const char *name, *except; /* in the file's name (lower case, '_' as ' '), and not with `except` */
+    int addr, value, addr2;    /* the RAM kept at `value` (and addr2 too, if not -1); addr -1: none */
+    int if_addr, if_value;     /* only while the RAM at if_addr is if_value (else 0); -1: always */
+    int hold_frames;           /* buttons 1 and 2 held this many frames from the start */
+    int delay;                 /* Pulfrich: the right eye this many frames behind */
+} StereoGame;
+static const StereoGame STEREO_GAMES[] = {
+    {"rad racer", " ii", 0xE0, 0xFF, -1, 0x33, 1, 0, 0},
+    {"highway star", NULL, 0xE0, 0xFF, -1, 0x33, 1, 0, 0},
+    {"worldrunner", NULL, 0x2A, 1, -1, -1, 0, 0, 0},
+    {"world runner", NULL, 0x2A, 1, -1, -1, 0, 0, 0},
+    {"tobidase daisakusen", NULL, 0x2A, 1, -1, -1, 0, 0, 0}, /* (Part II, JJ, too) */
+    {"hot rally", NULL, 0x32, 1, 0x33, -1, 0, 0, 0},
+    {"line of fire", NULL, -1, 0, -1, -1, 0, 90, 0},
+    {"ankoku no maou", NULL, 0xC6, 1, -1, -1, 0, 0, 0},
+    {"orb-3d", NULL, -1, 0, -1, -1, 0, 0, 2},
+    {"orb 3d", NULL, -1, 0, -1, -1, 0, 0, 2},
+};
+static const StereoGame *stereo_game; /* the game running's, or NULL */
+static int stereo_frames;             /* frames since it started */
+
+static const StereoGame *stereo_game_for(const char *path)
+{
+    char lower[256];
+    size_t n = 0;
+    const char *base = strrchr(path, '/');
+    for (const char *p = base ? base + 1 : path; *p && n + 1 < sizeof(lower); ++p)
+        lower[n++] = *p == '_' ? ' ' : (char)tolower((unsigned char)*p);
+    lower[n] = '\0';
+    for (size_t i = 0; i < sizeof(STEREO_GAMES) / sizeof(STEREO_GAMES[0]); ++i)
+        if (strstr(lower, STEREO_GAMES[i].name) && !(STEREO_GAMES[i].except && strstr(lower, STEREO_GAMES[i].except)))
+            return &STEREO_GAMES[i];
+    return NULL;
+}
+
 #elif defined(STATION_TEST_CORE)
 /* StubStation, and a new system until its emulator is in: the built-in test core (src/core/stub_core.c),
  * stub_retro_*. The emulator takes its place:
@@ -502,6 +614,35 @@ static const CoreApi STUB = CORE_API("Stub", stub_);
 #endif
 
 static const CoreApi *core = APP_CORE;
+#if defined(STATION_STEREO)
+/* before each frame: the game's 3D kept on */
+static void stereo_game_frame(void)
+{
+    const StereoGame *g = stereo_game;
+    if (stereo_frames < 1000000)
+        ++stereo_frames;
+    if (!g || g->addr < 0)
+        return;
+    uint8_t *ram = core->get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+    const size_t size = core->get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
+    if (!ram || (size_t)g->addr >= size || (g->addr2 >= 0 && (size_t)g->addr2 >= size) ||
+        (g->if_addr >= 0 && (size_t)g->if_addr >= size))
+        return;
+    const uint8_t v = g->if_addr >= 0 && ram[g->if_addr] != g->if_value ? 0 : (uint8_t)g->value;
+    ram[g->addr] = v;
+    if (g->addr2 >= 0)
+        ram[g->addr2] = v;
+}
+#endif
+
+/* a frame of the game (StereoStation: its 3D kept on first) */
+static void run_core(void)
+{
+#if defined(STATION_STEREO)
+    stereo_game_frame();
+#endif
+    core->run();
+}
 
 typedef struct
 {
@@ -1645,11 +1786,25 @@ static void apply_snes_options(const Settings *s)
     set_option("bsnes_video_filter", "None");
     set_option("bsnes_aspect_ratio", aspects[(unsigned)s->snes_aspect % 4]);
 }
+#elif defined(STATION_STEREO)
+/* StereoStation: Gearsystem's SegaScope 3-D Glasses always give both eyes, side by side, untouched (the TV's view and
+ * the headset are src/core/stereo_rgb.c's); Mesen's own defaults (its Famicom 3D System's eye: cores/mesen/patches) */
+static void apply_stereo_options(const Settings *s)
+{
+    (void)s;
+    set_option("gearsystem_glasses", "Side by Side (Full)");
+    set_option("gearsystem_glasses_swap", "Disabled");
+    set_option("gearsystem_aspect_ratio", "4:3 DAR"); /* each eye's picture as on a TV, whatever the game's width */
+    set_option("gearsystem_hide_left_bar", "Auto"); /* the blank column a game keeps at its left (to hide its
+                                                    * scrolling) cut off: the picture clean to its edges, in 3D */
+    set_option("mesen_fdsautoinsertdisk", "enabled"); /* Disk System games: the side the game asks for, put in for you */
+}
 #elif defined(STATION_VB)
 /* RedStation: Beetle VB's options (libretro.cpp, check_variables). The accurate CPU (its pipeline timed instruction by
  * instruction), and always both eyes, side by side with no gap, in white: each pixel is just how bright that LED is.
  * The colour, the 3D view and the headset are src/core/stereo.c's, never the core's, so none of them needs a restart
  * or changes how the game runs. Its own OpenGL VR view off (vb_vr): the app shows the eyes itself. */
+static void apply_vb_options(const Settings *s);
 static void apply_vb_options(const Settings *s)
 {
     vb_right_dpad = s->vb_right_dpad;
@@ -1889,6 +2044,12 @@ static void apply_settings_to_options(const Settings *s)
     if (core == &BEETLE_VB)
     {
         apply_vb_options(s);
+        return;
+    }
+#elif defined(STATION_STEREO)
+    if (core == &GEARSYSTEM || core == &MESEN)
+    {
+        apply_stereo_options(s);
         return;
     }
 #endif
@@ -2276,6 +2437,11 @@ static bool RETRO_CALLCONV environment(unsigned cmd, void *data)
         enum retro_pixel_format fmt = *(const enum retro_pixel_format *)data;
         if (fmt > RETRO_PIXEL_FORMAT_RGB565)
             return false;
+#if defined(STATION_STEREO)
+        stereo_format = fmt; /* converted to XRGB8888 with the eyes (src/core/stereo_rgb.c) */
+        pixel_format = RETRO_PIXEL_FORMAT_XRGB8888;
+        return true;
+#endif
         pixel_format = fmt;
         return true;
     }
@@ -2504,6 +2670,11 @@ bool host_segavr(void)
     return segavr;
 }
 
+bool host_segavr_waiting(void)
+{
+    return segavr && loaded && md_retro_segavr_waiting();
+}
+
 void host_segavr_head(float right, float up)
 {
     segavr_right = right, segavr_up = up;
@@ -2522,11 +2693,54 @@ static const void *vr_frame(const void *data, unsigned width, unsigned height, s
 }
 #endif
 
+#if defined(STATION_STEREO)
+/* StereoStation: a frame of the game, to the eyes; what the TV shows back (src/core/stereo_rgb.c), XRGB8888 */
+static const void *stereo_frame(const void *data, unsigned *width, unsigned *height, size_t *pitch)
+{
+    if (!data || data == RETRO_HW_FRAME_BUFFER_VALID)
+        return data;
+    const int eye = core == &MESEN ? ns_retro_glasses_frame_eye() : STEREO_RGB_BOTH_SIDE_BY_SIDE;
+    unsigned w, h;
+    size_t p;
+    const uint32_t *tv = stereo_rgb_frame(data, *width, *height, *pitch, stereo_format, eye, &w, &h, &p);
+    if (!tv)
+        return NULL; /* nothing new for the TV (the right eye's, in 2D) */
+    *width = w, *height = h, *pitch = p;
+    return tv;
+}
+
+void host_stereo_view(int view)
+{
+    if (!stereo_rgb_set_view(view) || !loaded || !frame_data)
+        return;
+    unsigned w, h;
+    size_t p;
+    const uint32_t *picture = stereo_rgb_picture(&w, &h, &p); /* made again from the eyes, paused or not */
+    if (!picture)
+        return;
+    frame_data = picture;
+    frame_w = w;
+    frame_h = h;
+    frame_pitch = p;
+    frame_fresh = true;
+}
+
+#if defined(STATION_VR)
+void host_set_vr(bool on)
+{
+    stereo_rgb_vr(on);
+}
+#endif
+#endif
+
 static void RETRO_CALLCONV video_cb(const void *data, unsigned width, unsigned height,
                                     size_t pitch)
 {
 #if defined(STATION_MD) && defined(STATION_VR)
     data = vr_frame(data, width, height, pitch);
+#endif
+#if defined(STATION_STEREO)
+    data = stereo_frame(data, &width, &height, &pitch);
 #endif
     if (!data)
     {
@@ -2716,6 +2930,17 @@ static int16_t RETRO_CALLCONV input_state_cb(unsigned port, unsigned device, uns
 #if defined(STATION_SNES) || defined(STATION_MD)
     if ((device & RETRO_DEVICE_MASK) == RETRO_DEVICE_LIGHTGUN)
         port = 0; /* the gun (Super Scope, Menacer, Justifier) is in port 2; player 1's controller is the gun */
+#endif
+#if defined(STATION_STEREO)
+    /* Line of Fire's hidden 3D mode: 1 and 2 (B and A) held as the console starts */
+    if (stereo_game && stereo_frames <= stereo_game->hold_frames && port == 0 &&
+        (device & RETRO_DEVICE_MASK) == RETRO_DEVICE_JOYPAD)
+    {
+        if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
+            return (int16_t)(1 << RETRO_DEVICE_ID_JOYPAD_B | 1 << RETRO_DEVICE_ID_JOYPAD_A); /* (nothing else, meanwhile) */
+        if (id == RETRO_DEVICE_ID_JOYPAD_B || id == RETRO_DEVICE_ID_JOYPAD_A)
+            return 1;
+    }
 #endif
     if (port >= SwanStationPS5_MAX_PADS || !pads[port].connected)
         return 0;
@@ -3257,6 +3482,15 @@ bool host_load(const char *game_path, const char *serial, const Paths *paths, co
     }
 #endif
     core = APP_CORE;
+#if defined(STATION_STEREO)
+    core = stereo_core_for(game_path);
+    /* a 3D game that starts in 2D: its 3D switched on (STEREO_GAMES), by the name on the shelf (the zip's, or the file's) */
+    stereo_game = stereo_game_for(loading_path);
+    stereo_frames = 0;
+    stereo_rgb_set_delay(stereo_game ? stereo_game->delay : 0);
+    if (stereo_game)
+        SwanStationPS5_log("host: %s: its 3D switched on", stereo_game->name);
+#endif
     SwanStationPS5_log("host: emulator %s", core->name);
     card_prepare(serial ? serial : "", game_path);
     disc_prepare(serial ? serial : "", game_path);
@@ -3300,13 +3534,28 @@ bool host_load(const char *game_path, const char *serial, const Paths *paths, co
 #define STEP(s) (SwanStationPS5_log("host: %s", s), ps5_crash_step(s))
     STEP("retro_set_environment");
     core->set_environment(environment);
+#if defined(STATION_STEREO)
+    /* Mesen makes its video, sound and input handlers in retro_init and hands the callbacks to them as they're set: it
+     * wants retro_init first, as RetroArch calls them (set before it, they reached nothing: a crash) */
+    const bool init_first = core == &MESEN;
+    if (init_first)
+    {
+        STEP("retro_init");
+        core->init();
+    }
+#else
+    const bool init_first = false;
+#endif
     core->set_video_refresh(video_cb);
     core->set_audio_sample(audio_cb);
     core->set_audio_sample_batch(audio_batch_cb);
     core->set_input_poll(input_poll_cb);
     core->set_input_state(input_state_cb);
-    STEP("retro_init");
-    core->init();
+    if (!init_first)
+    {
+        STEP("retro_init");
+        core->init();
+    }
 
     /* the controllers go in before the game boots: it asks what is plugged in only at the start, so a
      * NeGcon put in afterwards isn't noticed until the pad is changed again */
@@ -3417,7 +3666,7 @@ static void *emu_main(void *arg)
             break;
         pthread_mutex_unlock(&emu_lock);
         const uint64_t start = plat_ticks_us(), cpu_start = thread_cpu_us();
-        core->run();
+        run_core();
         const uint64_t took = plat_ticks_us() - start, cpu = thread_cpu_us() - cpu_start;
         pthread_mutex_lock(&emu_lock);
         emu_job_us = took;
@@ -3652,7 +3901,8 @@ void host_run_frame(void)
      * when the game reads the headset; a frame late at most) */
     if (segavr)
     {
-        float compass = fmodf(segavr_right, 360.0f);
+        /* (its yaw grows as the head turns left: Nuclear Rush turns by 359 minus it) */
+        float compass = fmodf(-segavr_right, 360.0f);
         md_retro_segavr_set_head(compass < 0 ? compass + 360.0f : compass, segavr_up);
     }
 #endif
@@ -3734,7 +3984,7 @@ void host_run_frame(void)
         return;
     }
     const uint64_t run_start = plat_ticks_us(), cpu_start = thread_cpu_us();
-    core->run();
+    run_core();
     if (plat_ticks_us() - run_start > run_worst_us)
         run_worst_us = plat_ticks_us() - run_start;
     slow_frame_check(plat_ticks_us() - run_start, thread_cpu_us() - cpu_start, "main thread");
@@ -3758,7 +4008,7 @@ void host_run_frame(void)
         }
     }
 #else
-    core->run();
+    run_core();
 #endif
 #if defined(STATION_PCE)
     ++turbo_frame;
@@ -3931,6 +4181,13 @@ float host_aspect(void)
 {
 #if defined(STATION_VB)
     return stereo_aspect(); /* the view's shape, not the core's frame's (both eyes) */
+#elif defined(STATION_STEREO)
+    /* the TV's view's shape: one eye's (Gearsystem's frame holds both side by side, its aspect ratio theirs), or both
+     * side by side for cross-eyed */
+    float eye = av_info.geometry.aspect_ratio > 0.0f ? av_info.geometry.aspect_ratio : 4.0f / 3.0f;
+    if (core == &GEARSYSTEM)
+        eye *= 0.5f;
+    return stereo_rgb_view() == 4 ? eye * 2.0f : eye;
 #endif
     return av_info.geometry.aspect_ratio > 0.0f ? av_info.geometry.aspect_ratio : 4.0f / 3.0f;
 }

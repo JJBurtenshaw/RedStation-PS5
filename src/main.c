@@ -1696,6 +1696,9 @@ void app_draw_game(uint8_t dim)
     host_vb_view(app.global.vr_enabled ? 0 /* STEREO_VIEW_2D */ : app.settings.vb_view, app.settings.vb_colour);
 #elif defined(STATION_VB)
     host_vb_view(app.settings.vb_view, app.settings.vb_colour);
+#elif defined(STATION_STEREO)
+    /* the 3D games' view on the TV; with PS VR2 on, 2D (the 3D is the headset's) */
+    host_stereo_view(app.global.vr_enabled ? 0 : app.settings.vb_view);
 #endif
     const void *pixels = host_frame(&w, &h, &pitch, &fmt, &fresh);
     if (pixels && fresh)
@@ -3555,7 +3558,14 @@ static void game_screen(PadState *pads)
         runs = 0;
     /* Video sync: one core frame per refresh (every other refresh for BFI). */
     double sound_ratio = 1.0;
-    const bool fast_forward = fast && !ra_hardcore();
+#if defined(STATION_MD) && defined(STATION_VR)
+    /* Nuclear Rush's "Checking for head tracker": the Sega VR driver's own 5-second wait after resetting the headset,
+     * a busy loop with nothing on screen moving, run through fast */
+    const bool segavr_wait = host_segavr_waiting();
+#else
+    const bool segavr_wait = false;
+#endif
+    const bool fast_forward = (fast && !ra_hardcore()) || segavr_wait;
     bool optimal_active = false;
     bool bfi_active = false;
     {
@@ -3692,7 +3702,7 @@ static void game_screen(PadState *pads)
     }
     else if (fast_forward)
     {
-        runs = 4;
+        runs = segavr_wait ? 8 : 4;
         if (queued > per_frame * 3)
             plat_audio_clear(); /* keep up instead of queueing sound */
     }
@@ -4420,6 +4430,9 @@ int main(int argc, char **argv)
             vkp_mirror_stereo(app.global.vr_shelf3d); /* (only where nothing but the interface is on the screen) */
             static VrState told = VR_OFF;
             const VrState now = vr_state();
+#if defined(STATION_STEREO)
+            host_set_vr(now == VR_ON); /* StereoStation: the eyes to the headset while it's on */
+#endif
 #if defined(STATION_MD)
             /* MegaStation: the game's frames to the headset while it's on; and where the head points, to the Sega VR
              * headset (Nuclear Rush) */

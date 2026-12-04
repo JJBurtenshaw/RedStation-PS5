@@ -5,8 +5,8 @@
 
 It talks to the headset on port 2 the way Sega of America's driver does (VRrev3, in Nuclear Rush): idle, reset, idle,
 the ID's two nibbles, then a read of five nibbles. Then, in its VBlank handler, as Nuclear Rush does: it sets the
-backdrop for the eye the last read reported (red for the left, blue for the right), then reads the headset again on
-every other VBlank. tools/test-blastem.sh segavr runs it and checks that each frame the core says is the left eye's is
+backdrop for the eye shown next, the other one from the shutter the last read reported open (red for the left, after
+a read of R; blue for the right, after L), then reads the headset again on every other VBlank. tools/test-blastem.sh segavr runs it and checks that each frame the core says is the left eye's is
 red, and each right eye's is blue; and that the ID and the head's angles came through.
 
 What it leaves in RAM (68000 addresses):
@@ -84,11 +84,11 @@ def build():
     a.label("wait")
     a.branch(0x6000, "wait")              # bra.s wait
 
-    # VBlank: the backdrop for the eye the last read reported, then (every other VBlank) another read
+    # VBlank: the backdrop for the eye shown next (the other from the last read's), then (every other VBlank) a read
     a.label("vblank")
     a.w(0x1039); a.l(0xFF0010)            # move.b $FF0010,d0   L R X8 Y8
     a.w(0x323C, 0x000E)                   # move.w #$000E,d1    red
-    a.w(0x0800, 0x0003)                   # btst #3,d0          L?
+    a.w(0x0800, 0x0002)                   # btst #2,d0          R open now: the left eye's next
     a.branch(0x6600, "colour")            # bne.s colour
     a.w(0x323C, 0x0E00)                   # move.w #$0E00,d1    blue
     a.label("colour")

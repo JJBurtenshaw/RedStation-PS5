@@ -48,7 +48,11 @@ void config_defaults(Settings *s)
     s->cover_download = true;
     s->local_art = true;
     s->test_notice = true;
+#if defined(STATION_STEREO)
+    s->art_logos = true; /* StereoStation: on, the game's logo beside its name (its few games, each with its logo) */
+#else
     s->art_logos = false; /* off: just the name (on: the game's logo beside it, when it has one) */
+#endif
     s->art_backs = true;  /* on: the game's own back or spine when it has one, the app's otherwise */
     s->art_spines = true;
     s->ui_sound = 0;  /* Soft */

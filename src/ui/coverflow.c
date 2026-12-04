@@ -69,7 +69,9 @@
 #define SIDE_GAP 400.0f  /* centre to the first neighbour */
 #define STACK_GAP 120.0f /* between further neighbours */
 #define SIDE_SCALE 0.74f
-#if defined(STATION_MD) || defined(SwanStationPS5_CORE_YMIR)
+#if defined(STATION_STEREO)
+#define CASE_SIDE_GAP 470.0f  /* StereoStation's: its first neighbours clear of the selected case's sides */
+#elif defined(STATION_MD) || defined(SwanStationPS5_CORE_YMIR)
 #define CASE_SIDE_GAP 440.0f  /* MegaStation's snap cases and YmirStation's Saturn cases: the first neighbours closer in */
 #elif defined(STATION_VB)
 #define CASE_SIDE_GAP 480.0f  /* RedStation's boxes, narrower than CycleStation's: closer in, as near the selected one */
@@ -78,6 +80,8 @@
 #endif
 #if defined(STATION_VB)
 #define CASE_STACK_GAP 110.0f
+#elif defined(STATION_STEREO)
+#define CASE_STACK_GAP 150.0f /* (spread out to the screen's edges) */
 #else
 #define CASE_STACK_GAP 125.0f
 #endif
@@ -126,6 +130,44 @@ static int stub_case_kind(const Game *g)
 }
 #endif
 
+#if defined(STATION_STEREO)
+/* StereoStation: each game's case, by its file: 1 a Master System cartridge's snap case (as the Mega Drive's: the same
+ * size), 2 an NES game's cardboard box, 3 a Famicom game's (a Japanese one), 4 a Famicom Disk System game's case. A zip
+ * by the folder it's in (an "nes", "famicom" or "fds" one), else as a Master System game */
+static int stereo_case_kind(const Game *g)
+{
+    if (!g)
+        return 1;
+    const char *ext = path_ext(g->path);
+    if (!str_icmp(ext, "fds"))
+        return 4;
+    bool nes = !str_icmp(ext, "nes") || !str_icmp(ext, "unf") || !str_icmp(ext, "unif");
+    if (!str_icmp(ext, "zip"))
+    {
+        char lower[SwanStationPS5_PATH_MAX];
+        size_t n = 0;
+        for (const char *p = g->path; *p && n + 1 < sizeof(lower); ++p)
+            lower[n++] = (char)tolower((unsigned char)*p);
+        lower[n] = '\0';
+        if (strstr(lower, "/fds/") || strstr(lower, "disk system"))
+            return 4;
+        nes = strstr(lower, "/nes/") || strstr(lower, "famicom");
+    }
+    if (!nes)
+        return 1;
+    if (library_game_region(g) == 3)
+        return 3;
+    /* a name with no region in brackets, "..._Japan_...": Japan too */
+    char lower[SwanStationPS5_PATH_MAX];
+    size_t n = 0;
+    for (const char *p = g->path; *p && n + 1 < sizeof(lower); ++p)
+        lower[n++] = (char)tolower((unsigned char)*p);
+    lower[n] = '\0';
+    const char *base = strrchr(lower, '/');
+    return library_game_region(g) == 0 && strstr(base ? base : lower, "japan") ? 3 : 2;
+}
+#endif
+
 /* Details: a Serial row, unless the system has no serials (STATION_NAME_REGIONS) and the game's name carried none */
 static bool shows_serial(const Game *g)
 {
@@ -140,7 +182,7 @@ static bool shows_serial(const Game *g)
 /* Station: whether the game starting comes on a cartridge (or a HuCard) rather than a disc: its own animation settings */
 static bool launch_is_cart(int game)
 {
-#if defined(STATION_SNES) || defined(STATION_VB)
+#if defined(STATION_SNES) || defined(STATION_VB) || defined(STATION_STEREO)
     (void)game;
     return true;
 #elif defined(STATION_PCE)
@@ -226,15 +268,18 @@ static struct
 
 static const char *const CATEGORY_NAMES[CAT_COUNT] = {
     "All games", "Recently played", "Favorites", "Multi-disc", "USA", "Europe", "Japan", "2+ players",
-    "SuperGrafx", "Cart", "Disc", "32X", "32X Disc"};
+    "SuperGrafx", "Cart", "Disc", "32X", "32X Disc", "Sega", "Nintendo"};
 /* the order the chips come in (a category with no games isn't shown) */
 static const int CATEGORY_ORDER[CAT_COUNT] = {
 #if defined(STATION_MD)
     CAT_ALL, CAT_RECENT, CAT_FAVORITES, CAT_USA, CAT_EUROPE, CAT_JAPAN, CAT_CART, CAT_DISC, CAT_32X, CAT_32X_DISC,
-    CAT_MULTI_DISC, CAT_MULTIPLAYER, CAT_SUPERGRAFX,
+    CAT_MULTI_DISC, CAT_MULTIPLAYER, CAT_SUPERGRAFX, CAT_SEGA, CAT_NINTENDO,
+#elif defined(STATION_STEREO)
+    CAT_ALL, CAT_RECENT, CAT_FAVORITES, CAT_SEGA, CAT_NINTENDO, CAT_USA, CAT_EUROPE, CAT_JAPAN, CAT_MULTI_DISC,
+    CAT_MULTIPLAYER, CAT_SUPERGRAFX, CAT_CART, CAT_DISC, CAT_32X, CAT_32X_DISC,
 #else
     CAT_ALL, CAT_RECENT, CAT_FAVORITES, CAT_MULTI_DISC, CAT_USA, CAT_EUROPE, CAT_JAPAN, CAT_MULTIPLAYER,
-    CAT_SUPERGRAFX, CAT_CART, CAT_DISC, CAT_32X, CAT_32X_DISC,
+    CAT_SUPERGRAFX, CAT_CART, CAT_DISC, CAT_32X, CAT_32X_DISC, CAT_SEGA, CAT_NINTENDO,
 #endif
 };
 static const char *const SORT_NAMES[SORT_COUNT] = {"Title", "Recently played", "Most played",
@@ -315,6 +360,12 @@ static bool in_category(const Game *g, int category)
     case CAT_32X_DISC: return library_media(g) == LIBRARY_MD_32X_CD;
 #else
     case CAT_CART: case CAT_DISC: case CAT_32X: case CAT_32X_DISC: return false;
+#endif
+#if defined(STATION_STEREO)
+    case CAT_SEGA: return stereo_case_kind(g) == 1;     /* the Master System's */
+    case CAT_NINTENDO: return stereo_case_kind(g) >= 2; /* the NES's, the Famicom's, the Disk System's */
+#else
+    case CAT_SEGA: case CAT_NINTENDO: return false;
 #endif
     default: return true;
     }
@@ -479,9 +530,65 @@ static float flow_y(void)
 }
 
 /* DuckStation's name for the disc when its database knows it, else the file or folder name */
+#if defined(STATION_STEREO)
+/* StereoStation: a TOSEC name's date and publisher left out of the title shown ("Rad Racer (1987-10)(Nintendo)(US)":
+ * "Rad Racer (US)"), and its language and dump tags ("(en)", "[!]", "[h1]"); its region kept, as No-Intro's is */
+static const char *tosec_title(const char *title)
+{
+    static char out[4][160];
+    static int next;
+    char *o = out[next];
+    next = (next + 1) % 4;
+    size_t n = 0;
+    bool after_date = false; /* the group after the date: the publisher */
+    for (const char *p = title; *p && n + 1 < sizeof(out[0]);)
+    {
+        if (*p == '(' || *p == '[')
+        {
+            const char close = *p == '(' ? ')' : ']';
+            const char *end = strchr(p, close);
+            if (end)
+            {
+                const size_t len = (size_t)(end - p - 1);
+                const bool date = *p == '(' && len >= 4 && isdigit((unsigned char)p[1]) && isdigit((unsigned char)p[2]) &&
+                                  isdigit((unsigned char)p[3]) && isdigit((unsigned char)p[4]);
+                const bool lang = *p == '(' && len == 2 && islower((unsigned char)p[1]) && islower((unsigned char)p[2]);
+                if (*p == '[' || date || lang || after_date)
+                {
+                    after_date = date;
+                    p = end + 1; /* (the spaces round it kept: doubled ones closed below) */
+                    continue;
+                }
+                after_date = false;
+            }
+        }
+        o[n++] = *p++;
+    }
+    o[n] = '\0';
+    /* doubled spaces (a group left out between two words) made one, the end's trimmed */
+    for (char *d = o; (d = strstr(d, "  ")) != NULL;)
+        memmove(d, d + 1, strlen(d)), --n;
+    while (n > 0 && o[n - 1] == ' ')
+        o[--n] = '\0';
+    /* "Rad Racer(US)" (the date's group left a gap closed): a space before a group */
+    char *q = o;
+    while ((q = strchr(q + 1, '(')) != NULL)
+        if (q[-1] != ' ' && n + 1 < sizeof(out[0]))
+        {
+            memmove(q + 1, q, strlen(q) + 1);
+            *q = ' ';
+            ++n;
+        }
+    return o[0] ? o : title;
+}
+#endif
+
 static const char *display_title(const Game *g)
 {
     const GameInfo *info = gamedb_get(g->serial);
+#if defined(STATION_STEREO)
+    return tosec_title(g->title);
+#endif
     return info && info->name[0] ? info->name : g->title;
 }
 
@@ -877,6 +984,11 @@ static float case_base(void)
     return BOX_SHELF_H * case3d_box_base();
 #endif
     case3d_style(station_case_style()); /* the sizes below are the kind's */
+#if defined(STATION_STEREO)
+    /* StereoStation: its tallest, an NES or Famicom box and a snap case, clear of the title and its tags (a square
+     * case's height over COVER_H: 1 on the other apps' shelves of jewel cases) */
+    return 0.86f;
+#endif
     if (station_case_style() != 0)
         return TALL_CASE_H / case3d_max_stretch(); /* DVD cases: the tallest case as tall as a tall case */
 #if defined(STATION_JEWEL_ONLY)
@@ -905,6 +1017,9 @@ static float details_grow(const Game *g, PlatTexture *tex, float det)
 #if defined(STATION_MD)
     if (g && (library_media(g) == LIBRARY_MD_CART || library_media(g) == LIBRARY_MD_32X))
         stretch = case3d_snap_stretch(); /* a cartridge's snap case, whatever the cover's shape */
+#elif defined(STATION_STEREO)
+    stretch = case3d_snap_stretch(); /* snap cases, and boxes and Disk System cases no taller */
+    (void)g;
 #else
     (void)g;
 #endif
@@ -954,6 +1069,27 @@ static void draw_case(PlatTexture *tex, const Game *g, float cx, float cy, float
     {
         const int media = library_media(g);
         case3d_cartridge(media == LIBRARY_MD_CART ? 1 : media == LIBRARY_MD_32X ? 2 : 0);
+    }
+#endif
+#if defined(STATION_STEREO)
+    /* StereoStation: a Master System game in its snap case; an NES or Famicom game in its box, a Disk System game in its
+     * case, each at its real size beside the snap cases, on the same table line */
+    {
+        const int kind = stereo_case_kind(g);
+        if (kind == 1)
+        {
+            case3d_cartridge(3);
+            h *= 0.94f; /* a snap case, the tallest: its top clear of the title's tags when it's the selected one */
+            cy = table - h * 0.5f;
+        }
+        else
+        {
+            case3d_box(kind == 2 ? 1 : kind == 3 ? 2 : 3);
+            h *= case3d_box_fit();
+            if (kind == 4)
+                h *= 1.12f; /* a Disk System case, small beside the boxes: a little larger than its real size */
+            cy = table - h * 0.5f;
+        }
     }
 #endif
 #if defined(STATION_STUB)
@@ -1344,6 +1480,13 @@ static void draw_info(const Game *g, float alpha)
     /* TurboStation: a card says so */
     if (library_media(g) != 1)
         str_copy(discs, sizeof(discs), tr(library_media(g) == 2 ? "SuperGrafx card" : "HuCard"));
+#elif defined(STATION_STEREO)
+    {
+        /* StereoStation: what the game comes on */
+        static const char *const MEDIA[] = {"", "Master System cartridge", "NES cartridge", "Famicom cartridge",
+                                            "Disk System disk"};
+        str_copy(discs, sizeof(discs), tr(MEDIA[stereo_case_kind(g)]));
+    }
 #elif defined(STATION_BOXES)
     str_copy(discs, sizeof(discs), tr("Cartridge")); /* CycleStation: every game */
 #elif defined(STATION_MD)

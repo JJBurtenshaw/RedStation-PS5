@@ -332,6 +332,63 @@ def vb_cartridge(name, ratio, label):
     small.save(ASSETS / name, optimize=True)
 
 
+def square_cartridge(name, ratio, label, body, edge, groove, light, ridges, ridges_left=False):
+    """StereoStation's cartridges (src/ui/case3d.c, CARTS and BOX_CARTS: outline 4, square, its corners cut a little):
+    seen from the front, `ratio` times as high as wide, unbranded: the label's recess (`label`: left, right, top, bottom,
+    0..1: the game's cover is drawn there), and ridges, across its top (`ridges`), or down its left (`ridges_left`, as an
+    NES cartridge's grip is). Transparent outside."""
+    k = 4
+    w, h = 512 * k, round(512 * ratio) * k
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    r = round(w * 0.02)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), r, fill=edge)
+    d.rounded_rectangle((w * 0.012, h * 0.012, w * 0.988, h * 0.988), r, fill=body)
+    x0, x1, y0, y1 = (w * label[0], w * label[1], h * label[2], h * label[3])
+    if ridges_left:  # the grip down the left, beside the label
+        for i in range(22):
+            y = h * (0.04 + i * 0.042)
+            d.rectangle((w * 0.06, y, w * 0.32, y + h * 0.014), fill=groove)
+            d.line((w * 0.06, y + h * 0.014, w * 0.32, y + h * 0.014), fill=light, width=k)
+    else:
+        for i in range(ridges):  # across the bottom, below the label
+            y = h * (y1 / h + 0.06 + i * (0.9 - y1 / h - 0.06) / max(ridges, 1))
+            d.rounded_rectangle((w * 0.1, y, w * 0.9, y + h * 0.02), h * 0.008, fill=groove)
+            d.line((w * 0.11, y + h * 0.02, w * 0.89, y + h * 0.02), fill=light, width=k)
+    d.rounded_rectangle((x0 - w * 0.012, y0 - h * 0.012, x1 + w * 0.012, y1 + h * 0.012), round(w * 0.012), fill=edge)
+    d.line((x0 - w * 0.012, y1 + h * 0.012, x1 + w * 0.012, y1 + h * 0.012), fill=light, width=2 * k)
+    d.rectangle((x0, y0, x1, y1), fill=(40, 40, 46, 255))
+    small = img.resize((512, round(512 * ratio)), Image.LANCZOS)
+    small.save(ASSETS / name, optimize=True)
+
+
+def fds_disk(name):
+    """StereoStation's Famicom Disk System disk (src/ui/case3d.c, fds_disk): a generic yellow disk, 76 x 90 mm,
+    unbranded: its shutter's slot and the hub's window, the label's place (its lower part: the cover goes there) and a
+    raised band along its bottom edge."""
+    k = 4
+    w, h = 456 * k, 540 * k
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    body, edge, shade = (236, 182, 40, 255), (196, 144, 22, 255), (214, 160, 30, 255)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), round(w * 0.03), fill=edge)
+    d.rounded_rectangle((w * 0.012, h * 0.01, w * 0.988, h * 0.99), round(w * 0.03), fill=body)
+    # the head's slot, down the middle, and the hub's round window
+    d.rounded_rectangle((w * 0.44, h * 0.06, w * 0.56, h * 0.40), round(w * 0.02), fill=(60, 50, 30, 255))
+    d.ellipse((w * 0.36, h * 0.40, w * 0.64, h * 0.56), fill=shade)
+    d.ellipse((w * 0.43, h * 0.445, w * 0.57, h * 0.515), fill=(245, 245, 240, 255))
+    # the corner marks and the write-protect notches
+    for x in (0.08, 0.86):
+        d.rectangle((w * x, h * 0.04, w * (x + 0.06), h * 0.10), fill=shade)
+    # the label's place
+    d.rectangle((w * 0.08, h * 0.58, w * 0.92, h * 0.86), fill=(250, 250, 248, 255))
+    # the raised band along the bottom
+    d.rectangle((w * 0.04, h * 0.89, w * 0.96, h * 0.975), fill=shade)
+    d.line((w * 0.04, h * 0.89, w * 0.96, h * 0.89), fill=(250, 210, 90, 255), width=2 * k)
+    small = img.resize((456, 540), Image.LANCZOS)
+    small.save(ASSETS / name, optimize=True)
+
+
 def hucard_tray():
     """A HuCard game's tray (case_inner_hucard.jpg, case_inner.jpg's place when the case holds a HuCard): the CD's round
     bed, its hub and its Compact Disc marks become plain black plastic with a recess the card's shape (where the card
@@ -565,6 +622,16 @@ def main():
             snes_cartridge("case_cart_snes.png", 41.6 / 53.3, (0.090, 0.910, 0.360, 0.930), False)
             snes_cartridge("case_cart_sfc.png", 39.1 / 57.8, (0.100, 0.900, 0.300, 0.920), True)
             names += ["case_cart_snes.png", "case_cart_sfc.png"]
+        if SYSTEM == "stereo":  # StereoStation's: sizes and labels as in case3d.c (CARTS, BOX_CARTS, fds_disk)
+            black, black_edge, black_groove, black_light = (34, 34, 38, 255), (14, 14, 16, 255), (24, 24, 28, 255), (70, 70, 78, 255)
+            square_cartridge("case_cart_sms.png", 37.3 / 55.1, (0.035, 0.965, 0.035, 0.300), black, black_edge,
+                             black_groove, black_light, 6)
+            square_cartridge("case_cart_nes.png", 59.1 / 53.3, (0.400, 0.940, 0.040, 0.720), (142, 142, 146, 255),
+                             (104, 104, 108, 255), (120, 120, 124, 255), (176, 176, 180, 255), 0, ridges_left=True)
+            square_cartridge("case_cart_fc.png", 30.2 / 48.0, (0.070, 0.930, 0.080, 0.800), (47, 47, 51, 255),
+                             (22, 22, 25, 255), (36, 36, 40, 255), (84, 84, 92, 255), 2)
+            fds_disk("case_fds_disk.png")
+            names += ["case_cart_sms.png", "case_cart_nes.png", "case_cart_fc.png", "case_fds_disk.png"]
         if SYSTEM in ("vb",):  # RedStation's cartridge out of its boxes: size and label as in case3d.c (BOX_CARTS)
             vb_cartridge("case_cart_vb.png", 30.2 / 40.0, (0.080, 0.920, 0.300, 0.930))
             names += ["case_cart_vb.png"]

@@ -1,0 +1,8 @@
+# StereoStation's own details, read by tools/make-station-art.py and tools/make-ymirstation-case-textures.py --system stereo
+name=StereoStation
+title_id=PPSA98648
+label=3D
+credit1=StereoStation-PS5 by JJBurtenshaw
+credit2=the Station interface by AngelXex
+logo=stereostation-logo.png
+accent=#2a8cff

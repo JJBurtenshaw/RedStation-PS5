@@ -33,7 +33,7 @@ void md_retro_get_system_info(struct retro_system_info *);
 void md_retro_set_controller_port_device(unsigned, unsigned); void md_retro_run(void); void md_retro_reset(void);
 size_t md_retro_serialize_size(void); bool md_retro_serialize(void *, size_t); bool md_retro_unserialize(const void *, size_t);
 void *md_retro_get_memory_data(unsigned); size_t md_retro_get_memory_size(unsigned);
-int md_retro_segavr_frame_eye(void); void md_retro_segavr_set_head(float, float);
+int md_retro_segavr_frame_eye(void); void md_retro_segavr_set_head(float, float); bool md_retro_segavr_waiting(void);
 static unsigned fw, fh, frames, fmt = RETRO_PIXEL_FORMAT_0RGB1555; static size_t samples; static const char *sysdir = ".";
 static uint32_t *last; static size_t last_pitch;
 static struct retro_disk_control_ext_callback disk; static bool has_disk;
@@ -119,6 +119,7 @@ int main(int argc, char **argv) {
     const float vr_yaw = vr_s ? (float)atof(vr_s) : 0, vr_pitch = vr_s && strchr(vr_s, ':') ? (float)atof(strchr(vr_s, ':') + 1) : 0;
     const int vr_snaps = vr_snaps_s ? atoi(vr_snaps_s) : 0;
     unsigned vr_frames[3] = {0}, vr_wrong = 0, vr_switches = 0, vr_first = 0; int vr_last = -2;
+    unsigned vr_waits = 0, vr_wait_from = 0, vr_wait_to = 0; /* frames the game waited on the headset after a reset */
     for (int i = 0; i < count; ++i) {
         run_frame = (unsigned)i;
         for (const char *q = reset_s; q && *q; q = strchr(q, ',') ? strchr(q, ',') + 1 : NULL)
@@ -136,6 +137,7 @@ int main(int argc, char **argv) {
         md_retro_run();
         if (vr_s) {
             const int eye = md_retro_segavr_frame_eye();
+            if (md_retro_segavr_waiting()) { if (!vr_waits++) vr_wait_from = (unsigned)i + 1; vr_wait_to = (unsigned)i + 1; }
             ++vr_frames[eye + 1];
             if (eye >= 0 && !vr_first) vr_first = (unsigned)i + 1;
             if (eye != vr_last && vr_last >= 0 && eye >= 0) ++vr_switches;
@@ -183,6 +185,8 @@ int main(int argc, char **argv) {
     if (vr_s) {
         printf("Sega VR: from frame %u, %u left, %u right, %u without the headset; the eye changed %u times\n", vr_first,
                vr_frames[1], vr_frames[2], vr_frames[0], vr_switches);
+        if (vr_waits)
+            printf("Sega VR: the game waited on it after its reset for %u frames (%u to %u)\n", vr_waits, vr_wait_from, vr_wait_to);
         vr_pass = vr_frames[1] && vr_frames[2];
         if (expect == 0x5EAF) {
             /* the test cartridge's RAM: the handshake's answers, the ID, the last read */

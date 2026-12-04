@@ -927,6 +927,8 @@ static const Row __attribute__((unused)) STATION_CREDITS_FIRST[] = {
 #define CREDITS_EMULATOR_HELP "The Mega Drive / Genesis, Sega CD and 32X emulator, with its libretro core. GNU GPL v3 or later. With zlib (zlib License), libchdr (BSD-3-Clause) and the LZMA SDK (public domain)."
 #elif defined(STATION_SNES)
 #define CREDITS_EMULATOR_HELP "The Super Nintendo emulator (bsnes 115), with its libretro core and libco. GNU GPL v3 or later."
+#elif defined(STATION_STEREO)
+#define CREDITS_EMULATOR_HELP "Gearsystem (Ignacio Sanchez): the Master System emulator, its SegaScope 3-D Glasses support giving each eye. Mesen (Sour): the NES and Famicom emulator, with StereoStation's Famicom 3D System. Each with its libretro core; GNU GPL v3."
 #elif defined(STATION_VB)
 #define CREDITS_EMULATOR_HELP "The Virtual Boy emulator (Mednafen's, as Beetle VB), with its libretro core. GNU GPL v2 or later, used under v3. With SoftFloat (its own permissive licence) and Blip_Buffer (LGPL 2.1 or later)."
 #else
@@ -957,6 +959,8 @@ static const Row CREDITS_PAGE[] = {
     CREDIT(NULL, "Theme fonts", "Exo 2, Titillium Web, Rajdhani, Saira", "Cut and renamed for MegaStation's themes. SIL Open Font License 1.1."),
 #elif defined(STATION_SNES)
     CREDIT(NULL, "Theme fonts", "Rubik, Nunito, Lexend, Barlow", "Cut and renamed for CycleStation's themes. SIL Open Font License 1.1."),
+#elif defined(STATION_STEREO)
+    CREDIT(NULL, "Theme fonts", "Space Grotesk, Outfit, Tomorrow, Jura", "Cut and renamed for StereoStation's themes. SIL Open Font License 1.1."),
 #elif defined(STATION_VB)
     CREDIT(NULL, "Theme fonts", "Chakra Petch, Sora, Oxanium, Red Hat Display", "Cut and renamed for RedStation's themes. SIL Open Font License 1.1."),
 #elif defined(STATION_PCE)
@@ -1392,7 +1396,7 @@ static bool vr_waiting(const Row *r)
  * shows 2D then: app_draw_game) */
 static bool vr_owns(const Row *r)
 {
-#if defined(STATION_VR) && defined(STATION_VB)
+#if defined(STATION_VR) && (defined(STATION_VB) || defined(STATION_STEREO))
     return app.global.vr_enabled && r->offset == (int)offsetof(Settings, vb_view);
 #else
     (void)r;

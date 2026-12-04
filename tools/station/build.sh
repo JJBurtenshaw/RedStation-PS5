@@ -2,7 +2,8 @@
 # Builds every Station app from this checkout, one after another, and lists their release zips at the end.
 #
 #   tools/station/build.sh              # StubStation, YmirStation, TurboStation, MegaStation, CycleStation, RedStation
-#   tools/station/build.sh md snes      # only the systems named (stub, saturn, pce, md, snes, vb)
+#   tools/station/build.sh md snes      # only the systems named (stub, saturn, pce, md, snes, vb; stereo, not yet in the
+#                                         default list)
 #   RC=1 tools/station/build.sh md      # a release candidate: MegaStation X.Y.Z-rc1, to try on the console
 #   BETA=1 tools/station/build.sh md    # a beta the same way: MegaStation X.Y.Z-beta1
 #

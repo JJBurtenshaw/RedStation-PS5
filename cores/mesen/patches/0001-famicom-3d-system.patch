@@ -1,0 +1,63 @@
+diff -ru '--exclude=.git' mesen1/Core/ControlManager.cpp svr/mesen-a/Core/ControlManager.cpp
+--- a/Core/ControlManager.cpp	2026-12-03 16:36:43.111110199 -0500
++++ b/Core/ControlManager.cpp	2026-12-03 16:40:27.040973662 -0500
+@@ -342,8 +342,16 @@
+ 	return value;
+ }
+ 
++//StereoStation: the Famicom 3D System's shutter, OUT1 ($4016 bit 1): 0, the next field of video is the left eye's; 1,
++//the right eye's (nesdev.org/wiki/Famicom_3D_System). Read as each frame is sent (Libretro/LibretroRenderer.h).
++int famicom3d_out1 = 0;
++int famicom3d_frame_eye = -1; //the eye the last frame sent is for (-1: both), set as it's sent
++
+ void ControlManager::WriteRAM(uint16_t addr, uint8_t value)
+ {
++	if(addr == 0x4016) {
++		famicom3d_out1 = (value >> 1) & 0x01;
++	}
+ 	for(shared_ptr<BaseControlDevice> &device : _controlDevices) {
+ 		device->WriteRAM(addr, value);
+ 	}
+diff -ru '--exclude=.git' mesen1/Libretro/LibretroRenderer.h svr/mesen-a/Libretro/LibretroRenderer.h
+--- a/Libretro/LibretroRenderer.h	2026-12-03 16:36:43.316936471 -0500
++++ b/Libretro/LibretroRenderer.h	2026-12-03 16:39:35.665725942 -0500
+@@ -33,6 +33,21 @@
+ 	// Inherited via IRenderingDevice
+ 	virtual void UpdateFrame(void *frameBuffer, uint32_t width, uint32_t height) override
+ 	{
++		//StereoStation: which eye this frame is for, with the Famicom 3D System: the shutter's state while it was drawn
++		//(the game sets it for the next field in its VBlank, after the frame is sent). A game that hasn't switched it
++		//for a few frames isn't using it: the frame is for both eyes (-1).
++		{
++			extern int famicom3d_out1;
++			extern int famicom3d_frame_eye;
++			static int last = -1, active = 0;
++			if(last >= 0 && famicom3d_out1 != last) {
++				active = 8;
++			} else if(active > 0) {
++				active--;
++			}
++			last = famicom3d_out1;
++			famicom3d_frame_eye = active > 0 ? famicom3d_out1 : -1;
++		}
+ 		if(!_skipMode && _sendFrame) {
+ 			//Use Blargg's NTSC filter's max size as a minimum resolution, to prevent changing resolution too often
+ 			int32_t newWidth = std::max<int32_t>(width, NES_NTSC_OUT_WIDTH(256));
+diff -ru '--exclude=.git' mesen1/Libretro/libretro.cpp svr/mesen-a/Libretro/libretro.cpp
+--- a/Libretro/libretro.cpp	2026-12-03 16:36:43.318777793 -0500
++++ b/Libretro/libretro.cpp	2026-12-03 16:40:27.040481057 -0500
+@@ -657,6 +657,14 @@
+ 		retroEnv(RETRO_ENVIRONMENT_SET_GEOMETRY, &avInfo);
+ 	}
+ 
++	//StereoStation: the eye the last frame sent is for, with the Famicom 3D System (0 left, 1 right; -1 both: a game not
++	//using it). Not a libretro API call: StereoStation's own, renamed ns_retro_* with the rest.
++	extern "C++" { extern int famicom3d_frame_eye; } //(Core/ControlManager.cpp)
++	RETRO_API int retro_glasses_frame_eye()
++	{
++		return famicom3d_frame_eye;
++	}
++
+ 	RETRO_API void retro_run()
+ 	{
+ 		if(_console->GetSettings()->CheckFlag(EmulationFlags::ForceMaxSpeed)) {

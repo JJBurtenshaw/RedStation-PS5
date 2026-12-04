@@ -244,6 +244,53 @@ static const Theme THEMES[THEME_COUNT] = {
         .font_regular = "fonts/TripodSans-500.ttf", .font_bold = "fonts/TripodSans-700.ttf"},
     STATION_SHARED_THEMES
 };
+#elif defined(STATION_STEREO)
+const char *const THEME_NAMES[THEME_COUNT] = {STATION_THEME_MAIN, STATION_THEME_LIGHT, "SegaScope", "Famicom 3D", STATION_SHARED_THEME_NAMES};
+const char *const THEME_ABOUT[THEME_COUNT] = {
+    "Deep space and the logo's blue: the cases on a dark floor.",
+    "White paper and the glasses' red and cyan: light, the covers in a grid.",
+    "The SegaScope glasses' black and the Master System's red: the cases on a glowing red grid.",
+    "The Famicom's deep red and gold: the cases on stone.", STATION_SHARED_THEME_ABOUT};
+
+/* StereoStation's: Stereo (deep space and the logo's blue, on the dark floor), Anaglyph (white paper, the glasses' red
+ * and cyan), SegaScope (the glasses' black and the Master System's red, on a red grid) and Famicom 3D (the Famicom's
+ * deep red and gold, on stone). Fonts: Space Grotesk, Outfit, Tomorrow and Jura (cut by tools/make-station-fonts.py into
+ * systems/stereo/assets/fonts, with their licences) */
+static const Theme THEMES[THEME_COUNT] = {
+    [THEME_SATURN] = { /* Stereo */
+        .bg = 0xff060a16u, .bg_deep = 0xff03060eu, .card = 0xff0f1730u, .card_soft = 0xe00f1730u,
+        .row_selected = 0xff16336au, .focus = 0xff3d9bffu, .pill = 0xff121c3au, .switch_on = 0xff2a8cffu,
+        .switch_off = 0xff2a3556u, .text = 0xffeef4ffu, .text_dim = 0xff8e9cc0u, .text_soft = 0xffd0dcf6u,
+        .hint = 0xff97a5c8u, .gold = 0xfff2c14eu, .danger = 0xffff8a8au, .good = 0xff5fd38au,
+        .divider = 0xff1c2644u, .cover_outline = 0xff3d9bffu, .backdrop_tint = 0xff7fa8f0u, .backdrop = BACKDROP_FLOOR,
+        .plain_selection = true, .faint_floor_shadow = true,
+        .font_regular = "fonts/StereoSans-500.ttf", .font_bold = "fonts/StereoSans-700.ttf"},
+    [THEME_SATURN_GREY] = { /* Anaglyph */
+        .bg = 0xfff2f4f5u, .bg_deep = 0xffe4e8eau, .card = 0xffffffffu, .card_soft = 0xf0ffffffu,
+        .row_selected = 0xffd6eff5u, .focus = 0xffd21f2bu, .pill = 0xffe0e5e8u, .switch_on = 0xff0088a8u,
+        .switch_off = 0xffb7bec3u, .text = 0xff16191cu, .text_dim = 0xff596168u, .text_soft = 0xff343a40u,
+        .hint = 0xff565e65u, .gold = 0xffb98500u, .danger = 0xffc8102eu, .good = 0xff23864eu,
+        .divider = 0xffd0d6dau, .cover_outline = 0xffd21f2bu, .backdrop_tint = 0xfff2f4f5u, .backdrop = BACKDROP_FLAT,
+        .layout = LAYOUT_GRID, .light = true,
+        .font_regular = "fonts/AnaglyphSans-400.ttf", .font_bold = "fonts/AnaglyphSans-600.ttf"},
+    [THEME_DUSK] = { /* SegaScope */
+        .bg = 0xff09090cu, .bg_deep = 0xff040406u, .card = 0xff16161bu, .card_soft = 0xe016161bu,
+        .row_selected = 0xff3a1418u, .focus = 0xffff3b30u, .pill = 0xff1d1d23u, .switch_on = 0xffe0241cu,
+        .switch_off = 0xff3a3a42u, .text = 0xfff3f3f5u, .text_dim = 0xff9c9ca6u, .text_soft = 0xffd8d8deu,
+        .hint = 0xffa2a2acu, .gold = 0xfff2c14eu, .danger = 0xffffb36au, .good = 0xff6fd39au,
+        .divider = 0xff26262cu, .cover_outline = 0xffff3b30u, .backdrop_tint = 0xffff3b30u, .backdrop = BACKDROP_GRID,
+        .plain_selection = true,
+        .font_regular = "fonts/SegaScopeSans-500.ttf", .font_bold = "fonts/SegaScopeSans-600.ttf"},
+    [THEME_GRANITE] = { /* Famicom 3D */
+        .bg = 0xff181212u, .bg_deep = 0xff100b0bu, .card = 0xff251b1au, .card_soft = 0xe0251b1au,
+        .row_selected = 0xff4a2420u, .focus = 0xffe8c27au, .pill = 0xff2e2322u, .switch_on = 0xffc0392bu,
+        .switch_off = 0xff4c3c3au, .text = 0xfff4ece2u, .text_dim = 0xffa8968cu, .text_soft = 0xffe0d3c6u,
+        .hint = 0xffad9c92u, .gold = 0xffe8c27au, .danger = 0xffff8a80u, .good = 0xff8fcf9au,
+        .divider = 0xff362a28u, .cover_outline = 0xffe8c27au, .backdrop_tint = 0xffd8c8bcu, .backdrop = BACKDROP_GRANITE,
+        .plain_selection = true, .faint_floor_shadow = true,
+        .font_regular = "fonts/Famicom3dSans-600.ttf", .font_bold = "fonts/Famicom3dSans-700.ttf"},
+    STATION_SHARED_THEMES
+};
 #elif SwanStationPS5_STATION
 const char *const THEME_NAMES[THEME_COUNT] = {STATION_THEME_MAIN, STATION_THEME_LIGHT, "Dusk", "Granite", STATION_SHARED_THEME_NAMES};
 const char *const THEME_ABOUT[THEME_COUNT] = {

@@ -347,6 +347,17 @@ mkdir -p "$app/sce_sys" "$app/sce_module"
     --magic "$fself_magic"
 
 cp "$param" "$app/sce_sys/param.json"
+# an app with PS VR2 (STATION_VR in its profile) needs its param.json to say so (attribute 0x62000000, attribute3
+# 0x4080c40, as RedStation's): without them the console never lets it start the headset, and shows the TV's picture
+# in the headset flat instead (its cinematic mode)
+vr_profile="$root/src/profiles/${SYSTEM:-stub}.h"
+if [[ -f $vr_profile ]] && grep -q '^#define STATION_VR 1' "$vr_profile"; then
+    python3 - "$param" <<'PY' || { echo "$param: PS VR2 app without the headset's attributes" >&2; exit 1; }
+import json, sys
+p = json.load(open(sys.argv[1]))
+sys.exit(0 if (p.get("attribute", 0) & 0x62000000) == 0x62000000 and (p.get("attribute3", 0) & 0x4080c40) == 0x4080c40 else 1)
+PY
+fi
 for asset in icon0.png pic0.dds pic1.dds snd0.at9; do
     [[ -f $root/$app_sce_sys/$asset ]] && cp "$root/$app_sce_sys/$asset" "$app/sce_sys/$asset"
 done

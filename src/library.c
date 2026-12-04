@@ -317,6 +317,16 @@ int library_game_region(const Game *g)
     const int by_name = library_name_region(g->disc_name[0] ? g->disc_name : g->title) & 3;
     /* no product number (no-serial systems' games, and discs without one): the region in the file's name, No-Intro's
      * "(USA)", GoodTools' "(U)" or TOSEC's "(JP)" */
+#if defined(STATION_STEREO)
+    /* StereoStation: a name without a region tag (TOSEC's often): a Disk System game is Japan's (the only one it came
+     * out in), and so is a name saying Japan without brackets ("..._Japan_En_...") */
+    if (!serial[0] && !by_name)
+    {
+        const char *name = g->disc_name[0] ? g->disc_name : g->title;
+        if (!str_icmp(path_ext(g->path), "fds") || strstr(name, "Japan") || strstr(g->path, "_Japan"))
+            return 3;
+    }
+#endif
     if (!serial[0])
         return by_name;
 #if defined(SwanStationPS5_CORE_YMIR)

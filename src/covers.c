@@ -74,6 +74,9 @@ typedef struct
     char folder[SwanStationPS5_PATH_MAX];
     char full_name[160]; /* YmirStation: the disc's Redump name, the name of its box art (copied: gamedb isn't the worker's) */
     int media;           /* library_media: the art list it is looked up in */
+#if defined(STATION_STEREO)
+    bool fds;            /* a Disk System game: its cover's blank bottom strip cut off (fds_crop_bottom) */
+#endif
     bool busy;           /* a worker has it */
 } Slot;
 
@@ -84,6 +87,39 @@ static int style;
 static bool download_enabled;
 static bool local_art_enabled = true; /* Settings > Library > Use scraped art beside games (covers_local_art) */
 static int network_failures;
+
+#if defined(STATION_STEREO)
+/* StereoStation: a Disk System game's cover is its case's insert, often scanned with the blank strip along its bottom
+ * (plain paper, white or grey, where the disk's band shows below the insert): that strip cut off, so the case
+ * (src/ui/case3d.c, the Disk System's) shows the insert as it is and the disk's band below it. A row of the strip:
+ * light, and nearly all of it one shade (within 24 of its middle shade, which drifts with the scan's lighting). At most
+ * the bottom quarter; the new height returned. */
+static int fds_crop_bottom(const uint8_t *px, int w, int h)
+{
+    int y = h - 1;
+    for (; y > h * 3 / 4; --y)
+    {
+        const uint8_t *row = px + (size_t)y * w * 4;
+        unsigned hist[64] = {0};
+        int n = 0;
+        for (int x = w / 20; x < w - w / 20; x += 2, ++n)
+        {
+            const uint8_t *p = row + x * 4;
+            hist[(p[0] * 77 + p[1] * 150 + p[2] * 29) >> 10]++; /* luma / 4 */
+        }
+        int mid = 0;
+        for (unsigned seen = 0; mid < 64 && (seen += hist[mid]) * 2 < (unsigned)n; ++mid)
+            ;
+        unsigned near = 0;
+        for (int b = mid - 6; b <= mid + 6; ++b)
+            if (b >= 0 && b < 64)
+                near += hist[b];
+        if (n == 0 || mid * 4 < 140 || near * 100 < (unsigned)n * 95) /* (a row of the picture: the strip ends) */
+            break;
+    }
+    return h - 1 - y < h / 40 ? h : y + 1; /* (a sliver: kept) */
+}
+#endif
 
 static SDL_Thread *workers[COVER_WORKERS];
 static SDL_mutex *lock;
@@ -1170,6 +1206,10 @@ static int worker_main(void *unused)
             slots[index].busy = false;
         if (index < slot_count && slots[index].state == SLOT_QUEUED && px)
         {
+#if defined(STATION_STEREO)
+            if (slots[index].fds)
+                h = fds_crop_bottom(px, w, h); /* (the rows below stay in the buffer, unused) */
+#endif
             slots[index].pixels = px;
             slots[index].w = w;
             slots[index].h = h;
@@ -1243,6 +1283,9 @@ void covers_start(const Library *lib, const Paths *p, const Settings *settings)
         str_copy(slots[i].disc_name, sizeof(slots[i].disc_name), lib->games[i].disc_name);
         str_copy(slots[i].folder, sizeof(slots[i].folder), lib->games[i].folder);
         covers_file_name(&lib->games[i], slots[i].file_name, sizeof(slots[i].file_name));
+#if defined(STATION_STEREO)
+        slots[i].fds = !str_icmp(path_ext(lib->games[i].path), "fds");
+#endif
         const GameInfo *info = gamedb_get(lib->games[i].serial);
         if (info)
             str_copy(slots[i].full_name, sizeof(slots[i].full_name), info->full_name);

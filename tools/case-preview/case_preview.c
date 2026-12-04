@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  *   tools/case-preview/run.sh [cover.png ...]   -> build/case-preview/*.png
+ *   (StereoStation's cases: built with -DSTATION_SYSTEM_STEREO=1, CASE_KIND sms, nes, fc or fds)
  *
  *   case-preview <assets folder> <cover image> <out.ppm> <yaw> <pitch> <open> <case size: 0 by art, 1 square, 2 tall,
  *                3 the DVD case, 4 by the cover's shape (DVD, tall or jewel)>
@@ -41,6 +42,22 @@ void SwanStationPS5_log(const char *fmt, ...)
     vfprintf(stderr, fmt, ap);
     fputc('\n', stderr);
     va_end(ap);
+}
+
+/* the PS VR2 headset's eyes (a VR app's 3D shelf): none here */
+bool plat_draw_eyes(void)
+{
+    return false;
+}
+
+void plat_draw_view(int view)
+{
+    (void)view;
+}
+
+int plat_height(void)
+{
+    return 720; /* the picture's (H) */
 }
 
 void plat_asset_path(char *out, size_t size, const char *relative)
@@ -181,6 +198,12 @@ int main(int argc, char **argv)
         case3d_boxes(true);
         case3d_box(!strcmp(kind, "box") ? 1 : 2);
     }
+    /* StereoStation's (built with -DSTATION_SYSTEM_STEREO=1): sms, a Master System cartridge's snap case; nes, fc, the
+     * NES's and the Famicom's boxes; fds, a Disk System game's case */
+    else if (kind && !strcmp(kind, "sms"))
+        case3d_cartridge(3);
+    else if (kind && (!strcmp(kind, "nes") || !strcmp(kind, "fc") || !strcmp(kind, "fds")))
+        case3d_box(!strcmp(kind, "nes") ? 1 : !strcmp(kind, "fc") ? 2 : 3);
     const char *extra[3] = {getenv("CASE_ART"), getenv("CASE_BACK"), getenv("CASE_SPINE")};
     PlatTexture *back = NULL, *spine = NULL;
     for (int e = 0; e < 3; ++e)

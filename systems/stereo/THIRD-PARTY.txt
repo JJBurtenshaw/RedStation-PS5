@@ -1,0 +1,66 @@
+StereoStation-PS5 by JJBurtenshaw - the 3D games of the Master System and the NES, in 3D, for PS5
+GNU General Public License v3 or later.
+
+StereoStation is Gearsystem and Mesen, with the interface of SwanStationPS5 (by AngelXex,
+https://github.com/darkxex/SwanStationPS5), as YmirStation, TurboStation, MegaStation, CycleStation and RedStation
+share it.
+SwanStationPS5's licence: LICENSE-SwanStationPS5.txt (GPL v3 or later).
+
+StereoStation contains, built into eboot.bin:
+
+Gearsystem (the Master System emulator, by Ignacio Sanchez, with its libretro core), unchanged
+  GNU GPL v3 - LICENSE-Gearsystem.txt - https://github.com/drhelius/Gearsystem
+  with: Blip_Buffer and Sms_Apu (Shay Green, LGPL-2.1-or-later), emu2413 (Mitsutaka Okazaki, MIT License)
+
+Mesen (the NES and Famicom emulator, by Sour, with its libretro core), with StereoStation's changes in
+  cores/mesen/patches: what the game tells the Famicom 3D System, each frame's eye, and building for the PS5
+  GNU GPL v3 - LICENSE-Mesen.txt - https://github.com/SourMesen/Mesen
+  with, each under the licence in its source files: the LZMA SDK (Igor Pavlov, public domain), miniz (public domain),
+  blip_buf and nes_ntsc (Shay Green, LGPL-2.1-or-later), stb_vorbis (Sean Barrett, public domain / MIT), xBRZ (Zenju,
+  GPL-3.0), hqx (Maxim Stepin, LGPL-2.1-or-later), Scale2x (Andrea Mazzoleni, GPL-2.0-or-later), 2xSaI, Super 2xSaI
+  and Super Eagle (as RetroArch's, Hans-Kristian Arntzen and Daniel De Matteis, GNU GPL), and md5 and sha1 (public
+  domain)
+
+hmd2 (PS VR2 output: the headset library), from Photo Splat VR by Papyszoo, unchanged (third_party/hmd2, its
+  NOTICE.md) - GNU GPL v3 or later - https://github.com/Papyszoo/photo-splat-vr
+  In it, as hmd2 credits them, all GNU GPL v3 or later:
+  - the headset's setup and frame submission, from PS5VR (Copyright (C) 2026 Husam Osman,
+    https://github.com/theghostonline/PS5VR)
+  - the frame pacing and the eye texture format, from HLA-PSVR2's PS5XR runtime (Copyright (C) 2026 theghostonline,
+    https://theghostonline.dev/theghostonline/HLA-PSVR2)
+  - the eye buffers' tiled memory layout, from ps5-vulkan's CPU renderer (src/demo_renderer.cpp; mpereiraesaa,
+    https://github.com/mpereiraesaa/ps5-vulkan), which StereoStation's own eye drawing (src/platform/vr/vr.cpp) uses too
+
+RADV, Mesa's Vulkan driver for AMD GPUs (PS5 port by Mihawk-99)
+  MIT License
+  https://gitlab.freedesktop.org/mesa/mesa
+
+libnfs (NFS client, games on NFS servers)
+  LGPL-2.1-or-later (protocol files BSD-2-Clause), used under GPL-3.0: the sources are in third_party/libnfs
+  https://github.com/sahlberg/libnfs - console configuration and fixes from
+  https://github.com/tutifrutas/SwanStationPS5 (from PS5SX2, https://github.com/Swordpdf/PS5SX2)
+
+rcheevos (RetroAchievements)
+  MIT License - LICENSE-rcheevos.txt
+  https://github.com/RetroAchievements/rcheevos
+
+SDL 2 - zlib License - https://www.libsdl.org
+Fonts in assets/fonts - SIL Open Font License 1.1 (notices beside them): Montserrat, Fira Sans, DM Sans,
+  Roboto, Noto Sans JP, IBM Plex Mono;
+  Tabler Icons - MIT License
+The themes' fonts (assets/fonts/LICENSE-stereostation-fonts.txt): Space Grotesk (as StereoStation Stereo), Outfit (as
+  StereoStation Anaglyph), Tomorrow (as StereoStation SegaScope), Jura (as StereoStation Famicom 3D) - SIL Open Font
+  License 1.1
+StereoStation's logo (sce_sys/icon0.png, systems/stereo/art/) and home screen background (pic0.dds, pic1.dds): made with
+  AI image generation (put together by tools/make-station-art.py)
+3D case model: "Hypnagogia Boundless Dreams Jewel Case" by sodaraptor, CC BY 4.0
+  (https://sketchfab.com/3d-models/hypnagogia-boundless-dreams-jewel-case-20e4780167b6441fb364060c79870378),
+  its printing replaced with StereoStation's own art
+dlmalloc (Doug Lea) - public domain (CC0)
+miniz - MIT License - https://github.com/richgel999/miniz
+QR Code generator (Nayuki) - MIT License - https://github.com/nayuki/QR-Code-generator
+stb_image, stb_truetype (Sean Barrett) - public domain / MIT
+Lapy helper - MIT License - Lapy-MIT.txt
+libcurl, OpenSSL, libpsl, zstd, libsamplerate (PacBrew packages) - each under its own permissive licence
+
+No BIOS, game, key or copyrighted data is included.

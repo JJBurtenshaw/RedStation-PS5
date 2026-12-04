@@ -43,6 +43,8 @@
 #include "profiles/snes.h"
 #elif defined(STATION_SYSTEM_VB)
 #include "profiles/vb.h"
+#elif defined(STATION_SYSTEM_STEREO)
+#include "profiles/stereo.h"
 /* NEW-STATION: tools/new-station.py adds a new system's profile here */
 #else
 #include "profiles/saturn.h"

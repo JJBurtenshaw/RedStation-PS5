@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STRING = r'"((?:[^"\\]|\\.)*)"'
 SYSTEMS = {"saturn": None, "pce": "STATION_SYSTEM_PCE", "md": "STATION_SYSTEM_MD", "snes": "STATION_SYSTEM_SNES",
-           "vb": "STATION_SYSTEM_VB", "stub": "STATION_SYSTEM_STUB"}
+           "vb": "STATION_SYSTEM_VB", "stereo": "STATION_SYSTEM_STEREO", "stub": "STATION_SYSTEM_STUB"}
 SOURCES = ["src/ui/settings_screen.c", "src/ui/setup_screen.c", "src/main.c", "src/ui/coverflow.c"]
 
 

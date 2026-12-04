@@ -1,0 +1,14 @@
+The PS5 is little-endian, like Windows: no <endian.h> to ask (its libc has none).
+diff --git a/Utilities/CRC32.cpp b/Utilities/CRC32.cpp
+index ebd9d24..d5fa18d 100644
+--- a/Utilities/CRC32.cpp
++++ b/Utilities/CRC32.cpp
+@@ -16,7 +16,7 @@ extern const uint32_t Crc32Lookup[MaxSlice][256];
+ #endif
+ 
+ // define endianess and some integer data types
+-#if defined(_MSC_VER) || defined(__MINGW32__) || defined(__aarch64__)
++#if defined(_MSC_VER) || defined(__MINGW32__) || defined(__aarch64__) || defined(__PROSPERO__)
+ 	// Windows always little endian
+ 	#define __BYTE_ORDER __LITTLE_ENDIAN
+ #else
