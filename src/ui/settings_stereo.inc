@@ -13,16 +13,26 @@
  * settings_pce.inc and settings_saturn.inc are the two full examples.
  */
 
+#include "../core/stereo_rgb.h" /* STEREO_RGB_MAX_SHIFT */
+
 static const Row STEREO_PADS[] = {
     {NULL, "Left stick as D-pad", "The left stick moves the D-pad too.",
      K_TOGGLE, APPLY_NOW, SP_NONE, false, INT_FIELD(stick_dpad), STATION_STICK, 2, 0, STATION_STICK_ORDER},
 };
 
+static const char *const STEREO_SHIFT[] = {"%+d px"}; /* the slider's label: pixels */
 static const char *const STEREO_VIEWS[] = {"2D", "Red/cyan glasses", "Red/blue glasses", "3D TV", "Cross-eyed"};
 
 static const Row STEREO_DISPLAY[] = {
     {"3D", "3D view", "The 3D games show each eye its own picture: the Master System's made for the SegaScope 3-D Glasses, the Famicom's for the Famicom 3D System. 2D: the left eye's picture, for any TV. Red/cyan or red/blue glasses: both eyes at once, in 3D (anaglyph). 3D TV: both side by side, for a 3D TV or monitor in its side-by-side mode. Cross-eyed: both side by side, the right eye's on the left, to see in 3D by crossing your eyes; not recommended, as it strains the eyes. In a PS VR2 headset each eye always gets its own: with Use PS VR2 on, this is locked and the TV shows 2D.",
      K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(vb_view), STEREO_VIEWS, 5, 0, NULL},
+    {NULL, "Eye alignment", "Moves the two eyes' pictures apart (+) or together (-), a pixel at a time, in the headset and on the TV. When a game's background looks doubled, move it until the background lines up. Set it in the game: each game keeps its own.",
+     K_SLIDER, APPLY_NOW, SP_NONE, false, INT_FIELD(stereo_shift), STEREO_SHIFT, 2 * STEREO_RGB_MAX_SHIFT + 1, -STEREO_RGB_MAX_SHIFT, NULL},
+};
+
+static const Row STEREO_FDS[] = {
+    {NULL, "Fast disk loading", "Disk System games load, and change disk sides, ten times as fast: their loading screens go by in a moment.",
+     K_TOGGLE, APPLY_NOW, SP_NONE, false, BOOL_FIELD(fds_fast_load), OFF_ON, 2, 0, NULL},
 };
 
 static const Row STEREO_LAUNCH[] = {
@@ -85,7 +95,7 @@ static const StationSwap STATION_SWAPS[] = {
     DROP(LIBRARY, "Case size"), /* snap cases, boxes and Disk System cases, each its own size */
     DROP(SYSTEM, "Start BIOS"),
     DROP(SYSTEM, "Region"), /* a new system's emulation rows go in its place: SWAP(SYSTEM, "Region", ...) */
-    DROP(SYSTEM, "Fast CD loading"),
+    SWAP(SYSTEM, "Fast CD loading", STEREO_FDS),
     DROP(SYSTEM, "PS1 startup intro"),
     DROP(SYSTEM, "Known game fixes"),
     DROP(SYSTEM, "Rewind"),

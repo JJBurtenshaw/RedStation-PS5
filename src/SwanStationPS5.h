@@ -261,6 +261,9 @@ typedef struct
                              * 3 the Justifier */
     int vb_view;            /* RedStation: the TV's 3D view (src/core/stereo.h, StereoView): 0 one eye, 1 red/cyan, 2 red/blue,
                              * 3 a 3D TV's side by side, 4 cross-eyed */
+    int stereo_shift;       /* StereoStation: the eyes' pictures moved apart (+) or together (-), in pixels: a game's
+                             * layers lined up (src/core/stereo_rgb.c) */
+    bool fds_fast_load;     /* StereoStation: the Disk System's loading and disk changes run fast (Mesen's 10x) */
     int vb_colour;          /* RedStation: the LEDs' colour on the TV (STEREO_COLOURS): 0 red, 1 white, 2 green, 3 amber, 4 blue */
     int vb_right_dpad;      /* RedStation: the Virtual Boy's right D-pad: 0 the right stick, 1 the face buttons */
     int vb_ab;              /* with the face buttons: A/B/L/R on 0 R2/L2/L1/R1, 1 R1/L1/L2/R2, 2 R1/R2/L1/L2 */

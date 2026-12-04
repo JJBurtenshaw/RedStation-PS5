@@ -4,234 +4,228 @@
 
 # StereoStation-PS5
 
-**The 3D games of the Master System and the NES, in real 3D, for jailbroken PS5**, by JJBurtenshaw.
+**Play the Master System's and NES's 3D games in real 3D on a jailbroken PS5**, by JJBurtenshaw.
 
 [Français](systems/stereo/docs/README.fr.md) · [Português](systems/stereo/docs/README.pt.md) ·
 [Español](systems/stereo/docs/README.es.md) · [日本語](systems/stereo/docs/README.ja.md)
 
-In the late 1980s Sega and Nintendo both sold 3D glasses: the SegaScope 3-D Glasses for the Master System and the
-Famicom 3D System in Japan, shutter glasses that showed each eye its own picture, frame by frame. A handful of games
-were made for them, and a few American NES games did the same with coloured lenses or one dark lens. StereoStation
-runs those games with two accurate emulators, [Gearsystem](https://github.com/drhelius/Gearsystem) (Master System) and
-[Mesen](https://github.com/SourMesen/Mesen) (NES and Famicom), inside the interface of
-[SwanStationPS5](https://github.com/darkxex/SwanStationPS5) by AngelXex, and keeps the two eyes apart all the way to the
-screen: in a PS VR2 headset, on a 3D TV, with anaglyph glasses, or in 2D on any TV. Every other Master System and NES
-game runs too, in 2D.
+- **The games:** in the late 1980s, Sega sold the SegaScope 3-D Glasses for the Master System, and Nintendo sold the
+  Famicom 3D System in Japan. A few American NES games used red and blue glasses, or one dark lens, instead.
+- **Where you see the 3D:** in a PS VR2 headset, on a 3D TV, or with red/cyan or red/blue glasses. On a normal TV the
+  games play in 2D.
+- **The emulators:** [Gearsystem](https://github.com/drhelius/Gearsystem) (Master System) and
+  [Mesen](https://github.com/SourMesen/Mesen) (NES, Famicom and Famicom Disk System), both accurate.
+- **The interface:** [SwanStationPS5](https://github.com/darkxex/SwanStationPS5) by AngelXex.
+- **Other games:** every other Master System and NES game works too, in 2D.
 
-> **Version 0.1: a first look.** The 3D games below are tested on a PC; testing on the PS5 and in a PS VR2 headset is
-> under way.
+> **Version 0.1: early release.** The 3D games below are tested on a PC. Testing on the PS5 and on PS VR2 is ongoing.
 
 ## Accuracy first
 
-- **The games' own 3D**: nothing is guessed, drawn twice or added. Each picture an eye sees is one the game drew for
-  that eye, at the moment it drew it.
-- **Every frame for its own eye**: the glasses flicked from one eye to the other 60 times a second, so each eye saw 30.
-  StereoStation shows each eye every picture drawn for it, and never one meant for the other eye.
-- **Two emulators known for accuracy**: Gearsystem (Ignacio Sanchez) for the Master System and Mesen (Sour) for the NES,
-  the Famicom and the Famicom Disk System, each as a libretro core, chosen by the game's file.
-- **The emulators left as they are**: Gearsystem's own SegaScope support is used unchanged. Mesen is changed in one
-  place only, to note what the Famicom 3D System games tell their glasses (`tools/build-mesen.sh`,
-  `cores/mesen/patches/`).
+- **The 3D is the game's own.** StereoStation doesn't add depth or guess it. The left eye sees exactly what the game drew
+  for the left eye, and the right eye what it drew for the right.
+- **No frames lost.** The original glasses switched eyes 60 times a second. StereoStation shows every frame to the eye it
+  was meant for.
+- **Accurate emulators, barely changed.** Gearsystem's own SegaScope support is used as it is. Mesen has one small
+  addition so it can report which eye each Famicom 3D frame is for (`cores/mesen/patches/`).
 
-## The games, one by one
+## Supported 3D games
 
-These are all the stereoscopic games made for the two consoles' 3D glasses up to 1991. The game is recognised by its
-file's name (as the shelf shows it), so keep the title in it: `Rad Racer (USA).nes`, `Highway Star (Japan).nes`.
+These are all the 3D games made for these consoles up to 1991.
 
-### Master System: the SegaScope 3-D Glasses
+- StereoStation recognises them by file name, so keep the game's title in the name, for example `Rad Racer (USA).nes`
+  or `Highway Star (Japan).nes`.
+- Some games start in 2D and expect you to switch 3D on with a button. StereoStation switches it on for you, so they all
+  play in 3D straight away.
 
-Before drawing each frame, a SegaScope game writes to the glasses' port (address `$FFF8`) which shutter to open.
-Gearsystem watches that write and hands each frame to its eye; StereoStation keeps each eye's latest picture and shows
-both together. Every Master System game also has the blank column most games leave at the left of the screen hidden,
-and is shown at a TV's 4:3 shape.
+### Master System (SegaScope 3-D Glasses)
 
 | Game | What StereoStation does |
 |---|---|
-| Blade Eagle 3-D | nothing more: in 3D from the start |
-| Maze Hunter 3-D | nothing more: in 3D from the start |
-| Out Run 3-D | nothing more: in 3D from the start |
-| Poseidon Wars 3-D | nothing more: in 3D from the start |
-| Space Harrier 3-D | nothing more: in 3D from the start |
-| Zaxxon 3-D | nothing more: in 3D from the start |
-| Missile Defense 3-D | in 3D from the start; it's aimed with the Light Phaser gun, which StereoStation doesn't have yet, so it can be watched in 3D but not played |
-| Line of Fire | has a hidden 3D mode, chosen by holding buttons 1 and 2 as the console starts: StereoStation holds them for you for the first second and a half (90 frames), so don't press anything until the title appears |
+| Blade Eagle 3-D | Nothing extra: it's 3D from the start |
+| Maze Hunter 3-D | Nothing extra: it's 3D from the start |
+| Out Run 3-D | Nothing extra: it's 3D from the start |
+| Poseidon Wars 3-D | Nothing extra: it's 3D from the start |
+| Space Harrier 3-D | Nothing extra: it's 3D from the start |
+| Zaxxon 3-D | Nothing extra: it's 3D from the start |
+| Missile Defense 3-D | It's 3D from the start, but it needs the Light Phaser gun, which isn't supported yet. You can watch it but not play it |
+| Line of Fire | Its 3D mode is hidden: you hold buttons 1 and 2 while the console starts. StereoStation does this for you, so don't press anything until the title screen appears |
 
-### Famicom: the Famicom 3D System
+- All Master System games also have the blank strip on the left of the screen hidden, and are shown in 4:3.
 
-A Famicom 3D System game switches the glasses' shutters through the controller port's OUT1 line (bit 1 of each write to
-`$4016`). The patched Mesen notes the line for each frame it draws, so StereoStation knows which eye the frame is for
-and gives it to that eye. Several of these games start in 2D and only switch their 3D on with a button. StereoStation
-switches it on for you, by keeping the game's own 3D setting set in its memory, so every one plays in 3D.
+### Famicom (Famicom 3D System)
 
 | Game | System | What StereoStation does |
 |---|---|---|
-| Attack Animal Gakuen | Famicom | nothing more: in 3D from the start |
-| Cosmic Epsilon | Famicom | nothing more: in 3D from the start |
-| Falsion | Famicom Disk System | nothing more: "3 Dimension Play" is already chosen on its title screen |
-| Highway Star (Japan's Rad Racer) | Famicom | the game's 3D is switched with Select during a race: StereoStation keeps its 3D setting (`$E0`) on while a race runs (`$33` is 1) and off between races, where the menus and the course map would draw garbage with it on |
-| JJ (Tobidase Daisakusen Part II) | Famicom | the game's 3D is switched with Select: StereoStation keeps its 3D setting (`$2A`) on from the start; the title and the demo are unaffected |
-| Famicom Grand Prix II: 3D Hot Rally | Famicom Disk System | the game's 3D is switched with Select during a race: StereoStation keeps both its 3D settings (`$32`, `$33`) on |
-| Fuuun Shourin Ken: Ankoku no Maou | Famicom Disk System | its 3D is chosen by holding A while pressing Start on the title screen: StereoStation keeps its 3D setting (`$C6`) on from the start; the intro, title and story screens are unaffected |
+| Attack Animal Gakuen | Famicom | Nothing extra: it's 3D from the start |
+| Cosmic Epsilon | Famicom | Nothing extra: it's 3D from the start |
+| Falsion | Disk System | Nothing extra: 3D is already selected on the title screen |
+| Highway Star (Japan's Rad Racer) | Famicom | Turns the game's 3D on during races. It's left off on the menus and the course map, which look wrong in 3D |
+| JJ (Tobidase Daisakusen Part II) | Famicom | Turns the game's 3D on from the start |
+| Famicom Grand Prix II: 3D Hot Rally | Disk System | Turns the game's 3D on. The game only draws its status bar for the right eye, so StereoStation copies it to the left eye too |
+| Fuuun Shourin Ken: Ankoku no Maou | Disk System | Turns the game's 3D on from the start (normally you hold A while pressing Start on the title screen) |
 
-### NES and Disk System: red and blue by turns
+### NES and Disk System (red and blue glasses)
 
-The American 3-D WorldRunner and Rad Racer came with red and blue paper glasses instead of shutter glasses. In their
-3D mode they draw a red picture for the left eye, then a cyan (green and blue) one for the right, by turns, 60 times
-a second, and the glasses and the screen's afterglow did the rest. The Japanese Tobidase Daisakusen, on the Disk System,
-does the same.
-
-StereoStation watches how red each frame is. When the redness rises and falls frame after frame (six turns in a row),
-it knows the game is in its 3D mode, and gives the red frame to the left eye and the cyan one to the right, each in grey
-(made from its brightest colour, so the lens's colour is taken out and both eyes are equally bright). The 3D then works
-without the flicker or the coloured lenses: in the headset, on a 3D TV, or with the anaglyph views. A few frames
-after the game leaves its 3D mode, the picture goes back to both eyes, in colour.
+- These games show a red picture for the left eye and a blue one for the right, one after the other.
+- StereoStation spots this and sends the red frames to the left eye and the blue frames to the right, both in grey.
+- You get the 3D without the flicker or the coloured glasses.
+- When the game leaves its 3D mode, the picture goes back to normal colour.
 
 | Game | System | What StereoStation does |
 |---|---|---|
-| 3-D WorldRunner | NES | the game's 3D is switched with Select: StereoStation keeps its 3D setting (`$2A`) on from the start; the red and blue frames go to each eye, in grey |
-| Rad Racer | NES | the game's 3D is switched with Select during a race: StereoStation keeps it on during races (`$E0` while `$33` is 1), as for Highway Star; the red and blue frames go to each eye, in grey. Rad Racer II has no 3D and is left alone |
-| Tobidase Daisakusen | Famicom Disk System | as 3-D WorldRunner, which it is: `$2A` kept on, the red and blue frames to each eye, in grey |
+| 3-D WorldRunner | NES | Turns the game's 3D on from the start, and splits the red and blue frames |
+| Rad Racer | NES | Turns the game's 3D on during races (as for Highway Star), and splits the red and blue frames. Rad Racer II has no 3D and is left alone |
+| Tobidase Daisakusen | Disk System | The Japanese 3-D WorldRunner: the same as above |
 
-### Orb-3D: the Pulfrich effect
+### Orb-3D (NES): the Pulfrich effect
 
-Orb-3D (NES) came with glasses that have a clear left lens and a dark right one, and nothing in the game is drawn twice.
-It relies on the Pulfrich effect: the eye behind a dark lens gets less light, and the brain takes a little longer to see
-a dim picture than a bright one, so the right eye sees everything a moment later than the left. Anything that moves
-sideways is then in a slightly different place for each eye, and that difference reads as depth: moving one way it
-stands out of the screen, moving the other way it sinks in. Orb-3D keeps its Orb swinging back and forth so that its
-depth keeps changing.
-
-StereoStation does in time what the lens did with light: the left eye sees the frame the game has just drawn and the
-right eye the frame from two frames before (1/30 of a second), both at full brightness and in full colour. No dark lens
-is needed, the delay is the same for every player (with real glasses it depends on the lens and the room's light), and
-it works in the headset, on a 3D TV and with the anaglyph views.
+- Orb-3D came with glasses that had one clear lens and one dark lens. The game itself is flat.
+- The dark lens makes that eye see everything a split second late, so anything moving sideways seems to be at a
+  different depth.
+- StereoStation creates the same effect without the dark lens: the right eye sees the picture from two frames earlier
+  (1/30 of a second).
+- Both eyes get the full, bright picture.
 
 ### Every other game
 
-Every other Master System, NES, Famicom and Famicom Disk System game runs as it always did, in 2D (the same picture in
-both eyes in the headset). Disk System games ask for a disk side now and then: Mesen puts in the side the game asks for.
+- All other Master System, NES, Famicom and Disk System games play normally, in 2D.
 
-## The 3D views
+## Watching in 3D
 
-Settings > Display > 3D view chooses how both eyes reach you:
+Choose how you see the 3D in **Settings > Display > 3D view**:
 
-| View | For | What you see |
+| 3D view | Use it with | What you see |
 |---|---|---|
-| **PS VR2** (Settings > PS VR2) | a PS VR2 headset | each eye its own picture, on a screen floating in the dark |
-| **2D** | any TV | the left eye's picture, flat |
-| **Red/cyan glasses**, **Red/blue glasses** | anaglyph glasses | both eyes at once, in 3D |
-| **3D TV** | a 3D TV or monitor in its side-by-side mode | both eyes side by side, each in its half of the screen |
-| **Cross-eyed** | your own eyes | both side by side, the right eye's on the left: cross your eyes until they meet. Not recommended, as it strains the eyes |
+| **PS VR2** (Settings > PS VR2) | a PS VR2 headset | the game in 3D on a big screen in front of you |
+| **2D** | any TV | the game, flat |
+| **Red/cyan glasses**, **Red/blue glasses** | anaglyph glasses | the game in 3D |
+| **3D TV** | a 3D TV or monitor in side-by-side mode | the game in 3D |
+| **Cross-eyed** | no glasses | two pictures side by side: cross your eyes until they overlap. Not recommended, as it strains your eyes |
 
-With Use PS VR2 on, the 3D is the headset's: 3D view is locked and the TV shows the 2D picture. Turn Use PS VR2 off to
-choose a TV view again.
+### Using PS VR2
 
-**PS VR2**: turn on Settings > PS VR2 > Use PS VR2 (or on the first start's PS VR2 page). Whenever a headset is plugged
-in and switched on, the game is in it, each eye on its own screen in the dark; the TV keeps showing the game. The screen
-stays put in the room, in front of where you faced when the headset came on, so you can turn your head and look around
-it; hold Options for a second to bring it in front of you again. Screen size (36 to 72 degrees wide), Distance (the
-games' own 3D sits in front of and behind the screen) and Screen (Fixed in the room, or Follows your head) are beside
-it. The shelf and the menus are in the headset too, the shelf's cases in 3D on black (Settings > PS VR2 > 3D shelf,
-Background). Switch the headset off and the game carries on on the TV.
+- **Turn it on:** Settings > PS VR2 > Use PS VR2 (or on the PS VR2 page the first time you start the app).
+- **Then:** whenever the headset is plugged in and switched on, the game shows in it.
+- **The TV** keeps showing the game in 2D. The 3D view setting is locked until you turn Use PS VR2 off.
+- **The screen** stays in place in the room, so you can look around it. Hold **Options** for a second to bring it back
+  in front of you.
+- **Screen size, Distance and Screen** (fixed in the room, or following your head) are in the same settings.
+- **The shelf and the menus** show in the headset too, with the game cases in 3D.
+- **Switch the headset off** and the game carries on on the TV.
+- **Firmware:** the headset works on firmware 5.50 to 13.60 (tested on 13.40). On other firmware, the game shows on the
+  TV as usual.
+
+### If the background looks doubled
+
+- Open the game menu while playing and go to **Settings > Display > Eye alignment**.
+- Move the slider until the background lines up.
+- Each game remembers its own setting.
 
 ## What you need
 
 - **A jailbroken PS5** with [etaHEN](https://github.com/etaHEN/etaHEN) and kstuff loaded.
-- **[ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus)**, loaded at every boot: it puts StereoStation on the
-  home screen from `/data/homebrew/PPSA98648/`.
-- **An FTP client**, such as etaHEN's FTP server on port 2121 with FileZilla.
-- **Your own games**, dumped from cartridges and disks you own: `.sms` (or `.bin`), `.nes` (or `.unf`), `.fds`, zipped
-  or not.
-- **For Famicom Disk System games only**: its BIOS, `disksys.rom`, in `/data/StereoStation/bios/`.
-- **For the 3D**: a PS VR2 headset, a 3D TV or monitor with a side-by-side mode, or red/cyan or red/blue glasses.
+- **[ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus)**, loaded at every boot. It puts StereoStation on the
+  home screen.
+- **An FTP client**, such as FileZilla, connected to etaHEN's FTP server (port 2121).
+- **Your own games**, dumped from cartridges and disks you own: `.sms` or `.bin` (Master System), `.nes` or `.unf` (NES
+  and Famicom), `.fds` (Disk System). Zipped or not.
+- **For Disk System games only**: the Disk System BIOS, `disksys.rom`.
+- **For 3D**: a PS VR2 headset, a 3D TV or monitor with side-by-side mode, or red/cyan or red/blue glasses.
 
-> **No games, BIOS or other copyrighted data are included with StereoStation, and none will be provided.**
+> **No games, BIOS or other copyrighted files come with StereoStation, and none will be provided.**
 
-## Getting started
+## Installing
 
-1. **Download** `StereoStation-PS5-v<version>.zip` from the [latest release](../../releases/latest) and extract it: it
-   holds the `PPSA98648` folder.
-2. **Install the app**: copy the `PPSA98648` folder to `/data/homebrew/` over FTP, then set its permissions to `777`
-   (in FileZilla: right-click the folder → *File permissions* → `777`, recurse into subdirectories).
-3. **Restart ShadowMountPlus** (or the console). StereoStation appears on the home screen.
-4. **Start StereoStation once.** It creates its folders in `/data/StereoStation/` and opens a short setup, with its
-   PS VR2 page.
-5. **Add your games** to `/data/StereoStation/games/`, all together or in folders of your own, and `disksys.rom` to
-   `/data/StereoStation/bios/` for Disk System games.
-6. **Restart StereoStation.** The shelf opens with your games.
+1. **Download** `StereoStation-PS5-v<version>.zip` from the [latest release](../../releases/latest) and unzip it. Inside
+   is a folder called `PPSA98648`.
+2. **Copy the `PPSA98648` folder** to `/data/homebrew/` on the PS5 over FTP.
+3. **Set the folder's permissions to `777`.** In FileZilla: right-click the folder, choose *File permissions*, enter
+   `777`, and tick the option to apply it to subfolders.
+4. **Restart ShadowMountPlus** (or the console). StereoStation appears on the home screen.
+5. **Start StereoStation once.** It creates its folders in `/data/StereoStation/` and walks you through a short setup.
+6. **Copy your games** into `/data/StereoStation/games/`. You can use subfolders. For Disk System games, also copy
+   `disksys.rom` into `/data/StereoStation/bios/`.
+7. **Restart StereoStation.** Your games are on the shelf.
+
+- **Other places for games:** a USB drive or extended storage, in a folder called `StereoStation` or `stereo`, or a
+  network share (Settings > System > NFS shares).
 
 ### Folders
 
 ```text
 /data/homebrew/PPSA98648/     the app
 /data/StereoStation/
-├── games/                    your games, all together or in folders of your own
-├── bios/                     disksys.rom, for Famicom Disk System games
-├── saves/                    battery saves: <game>.sav
-├── saves-export/             saves exported from the Saves screen (.sav)
-├── import/                   .sav saves to import
+├── games/                    your games
+├── bios/                     disksys.rom, for Disk System games
+├── saves/                    save files
+├── saves-export/             saves exported from the Saves screen
+├── import/                   .sav files to import
 ├── states/                   save states
-├── covers/                   your own cover images
-├── logs/                     the session log (send it with bug reports)
+├── covers/                   your own cover pictures
+├── logs/                     the log (send it with bug reports)
 └── StereoStation.ini         settings
 ```
-
-Also read: on USB drives and extended storage (`/mnt/usb0` to `/mnt/usb7`, `/mnt/ext0`, `/mnt/ext1`) a `stereo/` or
-`StereoStation/` folder (Settings > System > Games folder on drives), and the NFS shares of Settings > System > NFS
-shares.
-
-## The shelf
-
-- **Each game in its own case, at its real size**: a Master System game in its snap case, an NES game in its cardboard
-  box, a Famicom game in its smaller Japanese box, and a Disk System game in its clear case, the cover behind its
-  front and the yellow disk at the bottom. When a game starts its cartridge comes out of its case or box; a Disk System
-  case's front flips down to the disk inside.
-- **Tabs**: All games, Recently played, Favorites, **Sega** (the Master System games), **Nintendo** (the NES, Famicom
-  and Disk System games), and by region. L1 and R1 move between them.
-- **Tidy names**: names in the TOSEC style, such as `Rad Racer (1987-10)(Nintendo)(US)`, show as `Rad Racer (US)`; a
-  Disk System game counts as Japanese. Each game's tags say what it comes on: Master System cartridge, NES cartridge,
-  Famicom cartridge or Disk System disk.
-- **Your scraped art**: covers, box backs, screenshots, title screens and logos already scraped with
-  [Skraper](https://www.skraper.net/), Skyscraper, ES-DE or RetroArch and kept beside your games are used on the cases
-  and in each game's details (Settings > Library > Use scraped art beside games). StereoStation doesn't download art
-  yet: scrape your games for their covers. The game's logo shows beside its name (Settings > Library > Game logos).
-
-## Themes
-
-Four of its own, and four shared ones:
-
-| Theme | Look |
-|---|---|
-| **Stereo** (the default) | deep space and the logo's blue: the cases on a dark floor |
-| **Anaglyph** | white paper and the glasses' red and cyan: light, the covers in a grid |
-| **SegaScope** | the SegaScope glasses' black and the Master System's red: the cases on a glowing red grid |
-| **Famicom 3D** | the Famicom's deep red and gold: the cases on stone |
-| Arcade, Bubblegum, Midnight, Terminal | synthwave; candy colours; true black for OLED screens; green phosphor |
-
-Each has its own font: Space Grotesk, Outfit, Tomorrow and Jura.
 
 ## Controls
 
 | DualSense | Master System | NES and Famicom |
 |---|---|---|
-| D-pad (or the left stick) | D-pad | D-pad |
+| D-pad (or left stick) | D-pad | D-pad |
 | Cross, Circle | 1, 2 | B, A |
-| Create | | Select |
-| Options | Pause (on the console) | Start |
+| Create | Pause | Select |
+| Options | 1 (to start a game) | Start |
 
-**During a game**, hold the touchpad and press: R2 fast forward, Square screenshot, Triangle start/pause the timer,
-Circle reset it. The game menu (save states, settings) opens with the buttons chosen in Settings > Controls > Game menu.
-In the headset, hold Options for a second to bring the screen in front of you.
+- **During a game**, hold the touchpad and press:
+  - R2: fast forward
+  - Square: screenshot
+  - Triangle: start or pause the speedrun timer; Circle: reset it
+- **The game menu** (save states, settings) opens with the buttons set in Settings > Controls > Game menu.
+- **In the headset**, hold Options for a second to bring the screen back in front of you.
+
+## Useful settings
+
+- **Eye alignment** (Settings > Display): fixes a doubled-looking background. Set it per game from the game menu.
+- **Fast disk loading** (Settings > System, on by default): Disk System loading screens and disk changes go by about ten
+  times faster.
+- **Game logos** (Settings > Library): shows the game's logo next to its name.
+
+## The shelf
+
+- **Every game in its real case, at its real size**: Master System games in snap cases, NES games in cardboard boxes,
+  Famicom games in the smaller Japanese boxes, and Disk System games in clear cases with the yellow disk inside. When you
+  start a game, the cartridge slides out (or the Disk System case flips open).
+- **Tabs**: All games, Recently played, Favorites, **Sega**, **Nintendo**, and one per region. Switch with L1 and R1.
+- **Clean names**: long file names like `Rad Racer (1987-10)(Nintendo)(US)` show as `Rad Racer (US)`.
+- **Box art**: StereoStation doesn't download covers yet. If you scrape your games with
+  [Skraper](https://www.skraper.net/) (or Skyscraper, ES-DE or RetroArch) and keep the pictures next to your games, it
+  uses the covers, box backs, screenshots, title screens and logos.
+
+## Themes
+
+| Theme | Look |
+|---|---|
+| **Stereo** (default) | dark blue space, the cases on a dark floor |
+| **Anaglyph** | light: white with red and cyan, covers in a grid |
+| **SegaScope** | black and red, the cases on a glowing red grid |
+| **Famicom 3D** | deep red and gold, the cases on stone |
+| Arcade, Bubblegum, Midnight, Terminal | synthwave, candy colours, pure black for OLED screens, green-screen terminal |
+
+## Saves
+
+- **None of the 3D games** uses a save battery.
+- **Disk System games** can save to their own disk, and some keep high scores or best times that way. These are kept in
+  the `saves` folder as `<game>.ips`, and put back on the disk the next time you play.
+- **Save states** work in every game.
+- **Other games** with a save battery save to `<game>.sav` in the `saves` folder. The Saves screen can export, import
+  and delete them.
 
 ## Also in the app
 
-- **Saves**: each game's battery save, written only when the game changes it, on a thread of its own so the game never
-  waits on the storage. The Saves screen lists them, exports and imports them, and deletes them.
-- **Save states**, fast forward, screenshots, a speedrun timer, per-game settings, profiles and play time.
-- **Games on NFS servers**, on USB drives and extended storage, as well as on the console.
-- **Settings from your phone**: every setting is also on a page in your phone's or computer's browser, on the same
-  network (Settings > System > Settings from your phone).
-- In English, French, Portuguese, Spanish and Japanese.
+- Save states, fast forward, screenshots, a speedrun timer, per-game settings, profiles, and play time.
+- Games on network shares, USB drives and extended storage, as well as on the console.
+- Change any setting from your phone's or computer's browser (Settings > System > Settings from your phone).
+- English, French, Portuguese, Spanish and Japanese.
 
 ## Building from source
 
@@ -244,22 +238,20 @@ git clone <this repository> StereoStation && cd StereoStation
 SYSTEM=stereo tools/station/build-one.sh                 # -> dist/PPSA98648/ and StereoStation-PS5-v<version>.zip
 ```
 
-The build clones Gearsystem (`~/Gearsystem`) and Mesen (`~/Mesen`) beside the repository, at the commits this release
-was tested on. `tests/stereo_cores_test.c` runs both emulators on a PC and counts each eye's frames
-(`tools/make-stereo-test-roms.py` makes two small test cartridges that flash a different colour in each eye).
-[docs/STEREOSTATION-3D.md](docs/STEREOSTATION-3D.md) tells how each kind of 3D is found and where the code is.
+- The build downloads Gearsystem (`~/Gearsystem`) and Mesen (`~/Mesen`) at the versions this release was tested with.
+- `tests/stereo_cores_test.c` runs both emulators on a PC.
+- [docs/STEREOSTATION-3D.md](docs/STEREOSTATION-3D.md) explains how each kind of 3D works in the code.
 
 ## Credits
 
 - **StereoStation-PS5**: JJBurtenshaw.
-- **[Gearsystem](https://github.com/drhelius/Gearsystem)**, the Master System emulator, with its SegaScope 3-D Glasses
+- **[Gearsystem](https://github.com/drhelius/Gearsystem)**, the Master System emulator, including its SegaScope
   support: Ignacio Sanchez (drhelius).
 - **[Mesen](https://github.com/SourMesen/Mesen)**, the NES and Famicom emulator: Sour.
 - **[SwanStationPS5](https://github.com/darkxex/SwanStationPS5)**, the interface: AngelXex.
-- **PS VR2**: the headset library, hmd2, from [Photo Splat VR](https://github.com/Papyszoo/photo-splat-vr) by Papyszoo.
-  In it: the headset's setup and frame submission from [PS5VR](https://github.com/theghostonline/PS5VR) (Husam Osman);
-  the frame pacing from [HLA-PSVR2](https://theghostonline.dev/theghostonline/HLA-PSVR2) (theghostonline); and the eye
-  buffers' tiled memory layout from [ps5-vulkan](https://github.com/mpereiraesaa/ps5-vulkan)'s CPU renderer
-  (mpereiraesaa), which StereoStation's own eye drawing uses too.
-- **Theme fonts**: Space Grotesk, Outfit, Tomorrow and Jura, SIL Open Font License 1.1.
+- **PS VR2 support**: hmd2, the headset library from [Photo Splat VR](https://github.com/Papyszoo/photo-splat-vr) by
+  Papyszoo, which builds on [PS5VR](https://github.com/theghostonline/PS5VR) (Husam Osman),
+  [HLA-PSVR2](https://theghostonline.dev/theghostonline/HLA-PSVR2) (theghostonline) and
+  [ps5-vulkan](https://github.com/mpereiraesaa/ps5-vulkan) (mpereiraesaa).
+- **Theme fonts**: Space Grotesk, Outfit, Tomorrow and Jura (SIL Open Font License 1.1).
 - Third-party licences: [THIRD-PARTY.txt](systems/stereo/THIRD-PARTY.txt).

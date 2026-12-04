@@ -535,11 +535,12 @@ static const CoreApi *stereo_core_for(const char *path)
 /* The 3D games that start in 2D, put in 3D as soon as they can be (Settings has no switch: StereoStation is for their
  * 3D). Found by the game's file name, as the shelf shows it; each game's RAM flag found on the PC
  * (tests/stereo_cores_test.c: STEREO_RAM before and after the game's own switch, STEREO_POKE to check it):
- *  - Rad Racer and Highway Star: Select during a race; $E0 ($FF: 3D), only while $33 is 1 (a race: the menus and the
- *    course map draw garbage with it set)
+ *  - Rad Racer and Highway Star: Select during a race; $E0 ($FF: 3D), only while $33 isn't 0 (a race: 1 as it starts,
+ *    2 while driving; 0 for the menus and the course map, which draw garbage with it set)
  *  - 3-D WorldRunner, Tobidase Daisakusen and JJ (Tobidase Daisakusen Part II): Select during play; $2A 1 (the title
  *    and the demo are unaffected)
- *  - Famicom Grand Prix II: 3D Hot Rally: Select during a race; $32 and $33 1
+ *  - Famicom Grand Prix II: 3D Hot Rally: Select during a race; $32 and $33 1. Its status bar (rows 184 on) is drawn
+ *    in the right eye's frames only, the left eye's black there: the left eye gets the right's
  *  - Line of Fire: 1 and 2 held as the console starts (its hidden 3D mode)
  *  - Fuuun Shourin Ken: Ankoku no Maou: A held while Start is pressed on its title screen; $C6 1 (from the start: its
  *    intro, title and story screens unaffected)
@@ -548,21 +549,24 @@ typedef struct
 {
     const char *name, *except; /* in the file's name (lower case, '_' as ' '), and not with `except` */
     int addr, value, addr2;    /* the RAM kept at `value` (and addr2 too, if not -1); addr -1: none */
-    int if_addr, if_value;     /* only while the RAM at if_addr is if_value (else 0); -1: always */
+    int if_addr, if_value;     /* only while the RAM at if_addr is if_value, or isn't 0 if if_value is -1 (else 0);
+                                * if_addr -1: always */
     int hold_frames;           /* buttons 1 and 2 held this many frames from the start */
     int delay;                 /* Pulfrich: the right eye this many frames behind */
+    int shared_from;           /* the rows from here down drawn in the right eye's frames only: the left eye gets them
+                                * too (0: none) */
 } StereoGame;
 static const StereoGame STEREO_GAMES[] = {
-    {"rad racer", " ii", 0xE0, 0xFF, -1, 0x33, 1, 0, 0},
-    {"highway star", NULL, 0xE0, 0xFF, -1, 0x33, 1, 0, 0},
-    {"worldrunner", NULL, 0x2A, 1, -1, -1, 0, 0, 0},
-    {"world runner", NULL, 0x2A, 1, -1, -1, 0, 0, 0},
-    {"tobidase daisakusen", NULL, 0x2A, 1, -1, -1, 0, 0, 0}, /* (Part II, JJ, too) */
-    {"hot rally", NULL, 0x32, 1, 0x33, -1, 0, 0, 0},
-    {"line of fire", NULL, -1, 0, -1, -1, 0, 90, 0},
-    {"ankoku no maou", NULL, 0xC6, 1, -1, -1, 0, 0, 0},
-    {"orb-3d", NULL, -1, 0, -1, -1, 0, 0, 2},
-    {"orb 3d", NULL, -1, 0, -1, -1, 0, 0, 2},
+    {"rad racer", " ii", 0xE0, 0xFF, -1, 0x33, -1, 0, 0, 0},
+    {"highway star", NULL, 0xE0, 0xFF, -1, 0x33, -1, 0, 0, 0},
+    {"worldrunner", NULL, 0x2A, 1, -1, -1, 0, 0, 0, 0},
+    {"world runner", NULL, 0x2A, 1, -1, -1, 0, 0, 0, 0},
+    {"tobidase daisakusen", NULL, 0x2A, 1, -1, -1, 0, 0, 0, 0}, /* (Part II, JJ, too) */
+    {"hot rally", NULL, 0x32, 1, 0x33, -1, 0, 0, 0, 184}, /* its status bar, in the right eye's frames only */
+    {"line of fire", NULL, -1, 0, -1, -1, 0, 90, 0, 0},
+    {"ankoku no maou", NULL, 0xC6, 1, -1, -1, 0, 0, 0, 0},
+    {"orb-3d", NULL, -1, 0, -1, -1, 0, 0, 2, 0},
+    {"orb 3d", NULL, -1, 0, -1, -1, 0, 0, 2, 0},
 };
 static const StereoGame *stereo_game; /* the game running's, or NULL */
 static int stereo_frames;             /* frames since it started */
@@ -628,7 +632,8 @@ static void stereo_game_frame(void)
     if (!ram || (size_t)g->addr >= size || (g->addr2 >= 0 && (size_t)g->addr2 >= size) ||
         (g->if_addr >= 0 && (size_t)g->if_addr >= size))
         return;
-    const uint8_t v = g->if_addr >= 0 && ram[g->if_addr] != g->if_value ? 0 : (uint8_t)g->value;
+    const bool off = g->if_addr >= 0 && (g->if_value < 0 ? !ram[g->if_addr] : ram[g->if_addr] != g->if_value);
+    const uint8_t v = off ? 0 : (uint8_t)g->value;
     ram[g->addr] = v;
     if (g->addr2 >= 0)
         ram[g->addr2] = v;
@@ -1735,6 +1740,7 @@ static bool md_prepare_bios(const char *game_path, char *error, size_t error_siz
 static int gun_device; /* (below: host_set_gun) */
 #if defined(STATION_VR)
 static bool segavr; /* the Sega VR headset in port 2 (host_set_segavr) */
+static void segavr_set_shift(int pixels); /* Settings > PS VR2 > Eye alignment (Nuclear Rush) */
 #endif
 
 /* MegaStation: BlastEm's options (libblastem.c); the rest stay its defaults (the model, the region from the game) */
@@ -1745,6 +1751,7 @@ static void apply_md_options(const Settings *s)
      * port 2 instead of the second pad (cores/blastem/patches: the Menacer and the Justifier), aimed by player 1 */
     set_option("blastem_io_1", "gamepad6.1");
 #if defined(STATION_VR)
+    segavr_set_shift(s->stereo_shift);
     /* the Sega VR headset in port 2 instead, for a game made for it played with PS VR2 on (host_set_segavr) */
     if (segavr)
     {
@@ -1789,15 +1796,23 @@ static void apply_snes_options(const Settings *s)
 #elif defined(STATION_STEREO)
 /* StereoStation: Gearsystem's SegaScope 3-D Glasses always give both eyes, side by side, untouched (the TV's view and
  * the headset are src/core/stereo_rgb.c's); Mesen's own defaults (its Famicom 3D System's eye: cores/mesen/patches) */
+static void stereo_refresh(void);
+static const char *stereo_log_name(void);
 static void apply_stereo_options(const Settings *s)
 {
-    (void)s;
     set_option("gearsystem_glasses", "Side by Side (Full)");
     set_option("gearsystem_glasses_swap", "Disabled");
     set_option("gearsystem_aspect_ratio", "4:3 DAR"); /* each eye's picture as on a TV, whatever the game's width */
     set_option("gearsystem_hide_left_bar", "Auto"); /* the blank column a game keeps at its left (to hide its
                                                     * scrolling) cut off: the picture clean to its edges, in 3D */
     set_option("mesen_fdsautoinsertdisk", "enabled"); /* Disk System games: the side the game asks for, put in for you */
+    /* their loading and disk changes at ten times the speed (Mesen runs 10 frames for each one shown meanwhile) */
+    set_option("mesen_fdsfastforwardload", s->fds_fast_load ? "enabled" : "disabled");
+    if (stereo_rgb_set_shift(s->stereo_shift))
+    {
+        stereo_refresh(); /* the eyes moved: shown at once, paused too */
+        SwanStationPS5_log("3D: eye alignment %+d px (%s)", s->stereo_shift, stereo_log_name());
+    }
 }
 #elif defined(STATION_VB)
 /* RedStation: Beetle VB's options (libretro.cpp, check_variables). The accurate CPU (its pipeline timed instruction by
@@ -2680,6 +2695,46 @@ void host_segavr_head(float right, float up)
     segavr_right = right, segavr_up = up;
 }
 
+/* Eye alignment, with the Sega VR headset: each eye's picture moved sideways, the left eye's left by half the shift and
+ * the right eye's right by the rest (+: apart), the uncovered edge black; each eye's last frame kept, to move it again
+ * while paused */
+#define SEGAVR_MAX_W 512
+#define SEGAVR_MAX_H 512
+static int segavr_shift;
+static uint32_t segavr_last[2][SEGAVR_MAX_W * SEGAVR_MAX_H], segavr_moved[SEGAVR_MAX_W * SEGAVR_MAX_H];
+static unsigned segavr_w[2], segavr_h[2];
+
+static void segavr_put(int eye)
+{
+    const unsigned w = segavr_w[eye], h = segavr_h[eye];
+    if (!w || !h)
+        return;
+    const int a = segavr_shift / 2, dx = eye == 0 ? -a : segavr_shift - a;
+    for (unsigned y = 0; y < h; ++y)
+        for (unsigned x = 0; x < w; ++x)
+        {
+            const int from = (int)x - dx;
+            segavr_moved[y * w + x] = from >= 0 && from < (int)w ? segavr_last[eye][y * w + (unsigned)from] : 0;
+        }
+    vr_eyes_put(eye, segavr_moved, w, h, w * 4u);
+}
+
+static void segavr_set_shift(int pixels)
+{
+    pixels = pixels < -24 ? -24 : pixels > 24 ? 24 : pixels;
+    if (pixels == segavr_shift)
+        return;
+    segavr_shift = pixels;
+    {
+        const char *slash = strrchr(loading_path, '/');
+        SwanStationPS5_log("Sega VR: eye alignment %+d px (%s)", pixels,
+                           loading_path[0] ? (slash ? slash + 1 : loading_path) : "no game");
+    }
+    if (segavr && vr_feed)
+        for (int e = 0; e < 2; ++e)
+            segavr_put(e); /* shown at once, paused too */
+}
+
 /* a frame of the game: into the headset; the right eye's kept off the TV, which shows the left eye's (the Sega VR's
  * eyes alternate, so the TV would flicker between them) */
 static const void *vr_frame(const void *data, unsigned width, unsigned height, size_t pitch)
@@ -2687,7 +2742,17 @@ static const void *vr_frame(const void *data, unsigned width, unsigned height, s
     if (!data || data == RETRO_HW_FRAME_BUFFER_VALID || pixel_format != RETRO_PIXEL_FORMAT_XRGB8888)
         return data;
     const int eye = segavr ? md_retro_segavr_frame_eye() : -1;
-    if (vr_feed)
+    if (vr_feed && eye >= 0 && width <= SEGAVR_MAX_W && height <= SEGAVR_MAX_H)
+    {
+        for (unsigned y = 0; y < height; ++y)
+            memcpy(&segavr_last[eye][y * width], (const uint8_t *)data + y * pitch, width * 4u);
+        segavr_w[eye] = width, segavr_h[eye] = height;
+        if (segavr_shift)
+            segavr_put(eye);
+        else
+            vr_eyes_put(eye, data, width, height, pitch);
+    }
+    else if (vr_feed)
         vr_eyes_put(eye, data, width, height, pitch);
     return eye == 1 ? NULL : data;
 }
@@ -2709,9 +2774,17 @@ static const void *stereo_frame(const void *data, unsigned *width, unsigned *hei
     return tv;
 }
 
-void host_stereo_view(int view)
+/* the game's file name, for the log's eye alignment lines (to make them a game's default) */
+static const char *stereo_log_name(void)
 {
-    if (!stereo_rgb_set_view(view) || !loaded || !frame_data)
+    const char *slash = strrchr(loading_path, '/');
+    return loading_path[0] ? (slash ? slash + 1 : loading_path) : "no game";
+}
+
+/* the TV's picture made again from the eyes (a new view, or the eyes moved), paused or not */
+static void stereo_refresh(void)
+{
+    if (!loaded || !frame_data)
         return;
     unsigned w, h;
     size_t p;
@@ -2723,6 +2796,12 @@ void host_stereo_view(int view)
     frame_h = h;
     frame_pitch = p;
     frame_fresh = true;
+}
+
+void host_stereo_view(int view)
+{
+    if (stereo_rgb_set_view(view))
+        stereo_refresh();
 }
 
 #if defined(STATION_VR)
@@ -3000,6 +3079,23 @@ static int16_t RETRO_CALLCONV input_state_cb(unsigned port, unsigned device, uns
             return (int16_t)(b & 0xffff);
         return id < 16 ? (int16_t)((b >> id) & 1) : 0;
     }
+#endif
+#if defined(STATION_STEREO)
+        if (core == &GEARSYSTEM)
+        {
+            /* The Master System's pad has no Start: its games start with button 1. Options is button 1, Create the
+             * console's Pause button (Gearsystem's Start). Gearsystem's Select is the console's Reset: never sent */
+            const uint32_t start = 1u << RETRO_DEVICE_ID_JOYPAD_START, select = 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
+            const uint32_t in = p->buttons & 0xffff;
+            uint32_t b = in & ~(start | select);
+            if (in & start)
+                b |= 1u << RETRO_DEVICE_ID_JOYPAD_B;
+            if (in & select)
+                b |= start;
+            if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
+                return (int16_t)b;
+            return id < 16 ? (int16_t)((b >> id) & 1) : 0;
+        }
 #endif
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
             return (int16_t)(p->buttons & 0xffff);
@@ -3488,8 +3584,14 @@ bool host_load(const char *game_path, const char *serial, const Paths *paths, co
     stereo_game = stereo_game_for(loading_path);
     stereo_frames = 0;
     stereo_rgb_set_delay(stereo_game ? stereo_game->delay : 0);
+    stereo_rgb_set_shared_rows(stereo_game ? (unsigned)stereo_game->shared_from : 0);
     if (stereo_game)
         SwanStationPS5_log("host: %s: its 3D switched on", stereo_game->name);
+    SwanStationPS5_log("3D: eye alignment %+d px (%s)", settings->stereo_shift, stereo_log_name());
+#endif
+#if defined(STATION_MD) && defined(STATION_VR)
+    if (segavr)
+        SwanStationPS5_log("Sega VR: eye alignment %+d px", settings->stereo_shift);
 #endif
     SwanStationPS5_log("host: emulator %s", core->name);
     card_prepare(serial ? serial : "", game_path);
@@ -4103,6 +4205,14 @@ static void apply_devices_for(bool analog)
                                gun_device == 2 ? "Justifier" : "Menacer");
         return;
     }
+#elif defined(STATION_STEREO)
+    /* the console's own pad in both ports, for both cores: Gearsystem's Master System pad (its joypad subclass 0) and
+     * Mesen's standard controller (the same number). Not the analog default below: to Gearsystem, analog subclass 1 is
+     * the Sports Pad, a trackball (the D-pad did nothing) */
+    (void)analog;
+    for (unsigned port = 0; port < 2u; ++port)
+        core->set_controller_port_device(port, RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 0));
+    return;
 #elif defined(STATION_VB)
     if (core == &BEETLE_VB)
     {

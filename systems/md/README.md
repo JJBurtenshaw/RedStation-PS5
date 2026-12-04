@@ -205,6 +205,8 @@ looks around, as it was meant to be played.
    through that wait fast, so it takes under a second.
 3. Straight ahead is where the screen is: hold Options for a second to bring the screen, and straight ahead, to where
    you face.
+4. If the background looks doubled, open the game menu and move Settings > PS VR2 > Eye alignment: it moves the two
+   eyes' pictures apart (+) or together (−), a pixel at a time, until the background lines up.
 
 The game runs at 15 frames a second in 3D, as it did on the Genesis, and the screen stays fixed in the room, so moving
 your head doesn't move the picture. Take a break if it's uncomfortable.

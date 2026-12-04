@@ -23,6 +23,10 @@ static uint32_t frame[MAX_W * MAX_H]; /* the core's frame, as XRGB8888 */
 static uint32_t past[STEREO_RGB_MAX_DELAY][MAX_W * MAX_H]; /* Pulfrich: the last frames, a ring */
 static unsigned past_next, past_count;
 static int delay;
+static unsigned shared_from; /* the rows from here down: the left eye's the right eye's (0: none) */
+static int shift;                          /* the eyes moved apart (+) or together (-), in pixels */
+static uint32_t moved[2][MAX_W * MAX_H];   /* the eyes as shown, moved by shift */
+static const uint32_t *shown[2];           /* eyes[] or moved[] */
 
 /* colour by turns: the last frame's redness, which way it went last, for how many frames in a row it turned */
 static long long last_red;
@@ -116,10 +120,52 @@ void stereo_rgb_set_delay(int frames)
     delay = frames;
 }
 
+/* the eyes as shown: each moved sideways by half the shift (the left eye left, the right eye right, for +), the edge
+ * uncovered black */
+static void place_eyes(void)
+{
+    const int a = shift / 2, b = shift - a; /* the left eye's move (to the left), the right eye's (to the right) */
+    const int dx[2] = {-a, b};
+    for (int e = 0; e < 2; ++e)
+    {
+        if (!dx[e])
+        {
+            shown[e] = eyes[e];
+            continue;
+        }
+        for (unsigned y = 0; y < eye_h; ++y)
+        {
+            const uint32_t *src = &eyes[e][y * eye_w];
+            uint32_t *o = &moved[e][y * eye_w];
+            for (unsigned x = 0; x < eye_w; ++x)
+            {
+                const int from = (int)x - dx[e];
+                o[x] = from >= 0 && from < (int)eye_w ? src[from] : 0;
+            }
+        }
+        shown[e] = moved[e];
+    }
+}
+
+void stereo_rgb_set_shared_rows(unsigned from_row)
+{
+    shared_from = from_row;
+}
+
+bool stereo_rgb_set_shift(int pixels)
+{
+    pixels = pixels < -STEREO_RGB_MAX_SHIFT ? -STEREO_RGB_MAX_SHIFT
+             : pixels > STEREO_RGB_MAX_SHIFT ? STEREO_RGB_MAX_SHIFT : pixels;
+    if (pixels == shift)
+        return false;
+    shift = pixels;
+    return true;
+}
+
 /* the TV's picture from the eyes, in the view chosen */
 static void compose(void)
 {
-    const uint32_t *l = eyes[0], *r = eyes[1];
+    const uint32_t *l = shown[0], *r = shown[1];
     const unsigned w = eye_w, h = eye_h;
     switch (view)
     {
@@ -138,7 +184,7 @@ static void compose(void)
         for (unsigned y = 0; y < h; ++y)
             for (unsigned e = 0; e < 2; ++e)
             {
-                const uint32_t *src = &eyes[e][y * w];
+                const uint32_t *src = &shown[e][y * w];
                 uint32_t *o = &tv[y * w + e * (w / 2)];
                 for (unsigned x = 0; x < w / 2; ++x)
                 {
@@ -219,11 +265,14 @@ const uint32_t *stereo_rgb_frame(const void *pixels, unsigned width, unsigned he
     }
     else
         copy_eye(eye, pixels, 0, pitch, format);
+    if (shared_from && shared_from < height && eye >= 0)
+        memcpy(&eyes[0][shared_from * w], &eyes[1][shared_from * w], (size_t)w * (height - shared_from) * 4u);
     have = true;
+    place_eyes();
     if (vr)
     {
-        vr_eyes_put(0, eyes[0], w, height, w * 4u);
-        vr_eyes_put(1, eyes[1], w, height, w * 4u);
+        vr_eyes_put(0, shown[0], w, height, w * 4u);
+        vr_eyes_put(1, shown[1], w, height, w * 4u);
     }
     /* in 2D, a frame for the right eye alone changes nothing the TV shows (the left eye's picture stays: no flicker) */
     if (view == 0 && eye == 1 && !resized)
@@ -251,6 +300,12 @@ const uint32_t *stereo_rgb_picture(unsigned *out_w, unsigned *out_h, size_t *out
 {
     if (!have)
         return NULL;
+    place_eyes();
+    if (vr)
+    {
+        vr_eyes_put(0, shown[0], eye_w, eye_h, eye_w * 4u);
+        vr_eyes_put(1, shown[1], eye_w, eye_h, eye_w * 4u);
+    }
     compose();
     *out_w = tv_w, *out_h = tv_h, *out_pitch = tv_w * 4u;
     return tv;

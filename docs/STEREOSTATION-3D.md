@@ -20,8 +20,15 @@ callbacks are set (it crashed on load otherwise). Options (`apply_stereo_options
   side by side, each at full width; any other game comes out once.
 - `gearsystem_aspect_ratio` "4:3 DAR" and `gearsystem_hide_left_bar` "Auto": a TV's shape, the blank column at the
   left most games keep hidden (`host_aspect` halves the side-by-side picture's width to one eye's).
-- `mesen_fdsautoinsertdisk` "enabled": the disk side a Disk System game asks for is put in. Its BIOS, `disksys.rom`,
+- `mesen_fdsautoinsertdisk` "enabled": the disk side a Disk System game asks for is put in;
+  `mesen_fdsfastforwardload` (Settings > System > Fast disk loading, on by default): Mesen runs 10 frames for each one
+  shown while the disk is read or changed. Its BIOS, `disksys.rom`,
   is read from `/data/StereoStation/bios/`.
+
+Both cores get the console's own pad in both ports, `RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 0)`
+(`apply_devices_for`, src/core/host.c): the app's analog default, analog subclass 1, is Gearsystem's Sports Pad, a trackball. For
+Gearsystem `input_state_cb` sends Options as button 1 (the Master System's games start with it), Create as the
+console's Pause (Gearsystem's Start), and never Select (Gearsystem's Reset).
 
 ## The four kinds
 
@@ -45,6 +52,10 @@ counting up.
 **Pulfrich (a delay).** `stereo_rgb_set_delay(2)`: the left eye is the frame just drawn, the right eye the one two
 frames before, from a ring of `STEREO_RGB_MAX_DELAY` (4) frames.
 
+**Eye alignment.** `stereo_rgb_set_shift` (Settings > Display > Eye alignment, per game, −24 to +24): the left eye's
+picture moved left by half, the right eye's right by the rest (+), the uncovered edge black, before the headset and
+the TV views get them.
+
 ## Games that start in 2D
 
 `STEREO_GAMES` (`src/core/host.c`) finds a game by its file name (lower case, `_` read as a space) and, before every
@@ -53,9 +64,9 @@ the game is in the right place, or holds buttons for its first frames:
 
 | Name in the file | RAM | Only while | Other |
 |---|---|---|---|
-| `rad racer` (not ` ii`), `highway star` | `$E0` = `$FF` | `$33` = 1 (a race), else `$E0` = 0 | |
+| `rad racer` (not ` ii`), `highway star` | `$E0` = `$FF` | `$33` isn't 0 (a race: 1 at the start, 2 driving), else `$E0` = 0 | |
 | `worldrunner`, `world runner`, `tobidase daisakusen` (JJ too) | `$2A` = 1 | | |
-| `hot rally` | `$32` = `$33` = 1 | | |
+| `hot rally` | `$32` = `$33` = 1 | | its status bar (rows 184 on, drawn in the right eye's frames only) to the left eye too |
 | `ankoku no maou` | `$C6` = 1 | | |
 | `line of fire` | | | 1 and 2 held for 90 frames |
 | `orb-3d`, `orb 3d` | | | right eye 2 frames behind |

@@ -12,3 +12,11 @@
   case whose front flips down to the disk; Sega and Nintendo tabs; tidy TOSEC names
 - Its own logo, background and four themes: Stereo, Anaglyph, SegaScope and Famicom 3D
 - The README in English, French, Portuguese, Spanish and Japanese
+- Master System games: the D-pad works (the app had given Gearsystem a Sports Pad); Options is button 1, Create the
+  console's Pause
+- Highway Star and Rad Racer stay in 3D for the whole race
+- Eye alignment (Settings > Display): the two eyes' pictures moved apart or together, a pixel at a time, kept for each
+  game, to line a game's layers up
+- Fast disk loading (Settings > System, on): the Disk System's loading screens and disk changes ten times as fast
+- The 3D view kept between sessions
+- 3D Hot Rally: its status bar in both eyes (the game draws it in the right eye's frames only)

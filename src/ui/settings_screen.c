@@ -1415,6 +1415,13 @@ static void write_value(const Row *r, int v)
         app_toast("Turn on Use PS VR2 first");
         return;
     }
+#if defined(STATION_MD) && defined(STATION_VR)
+    if (r->offset == (int)offsetof(Settings, stereo_shift) && !host_segavr() && !bulk_reset)
+    {
+        app_toast("For Nuclear Rush only: set it from the game menu while it runs, with Use PS VR2 on");
+        return;
+    }
+#endif
     if (vr_owns(r) && !bulk_reset)
     {
         app_toast("PS VR2 is on: the 3D is in the headset, the TV shows 2D. Turn off Use PS VR2 to choose a 3D view.");

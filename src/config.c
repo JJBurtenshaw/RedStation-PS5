@@ -19,6 +19,7 @@ void config_defaults(Settings *s)
     s->smooth = false; /* sharp pixels; "Smooth final scaling" is opt-in */
     s->internal_res = 9; /* 9x (4K) */
     s->cd_speed = 1;
+    s->fds_fast_load = true;
     s->nfs_timeout = 2;
     s->nfs_whole_disc = true;
     s->nfs_disc_copies = 0;
@@ -442,6 +443,10 @@ static bool config_apply(Settings *s, const char *path)
             s->md_gun = clamp_int(atoi(value), 0, 3);
         else if (strcmp(key, "vb_view") == 0)
             s->vb_view = clamp_int(atoi(value), 0, 4);
+        else if (strcmp(key, "stereo_shift") == 0)
+            s->stereo_shift = clamp_int(atoi(value), -24, 24);
+        else if (strcmp(key, "fds_fast_load") == 0)
+            s->fds_fast_load = as_bool(value);
         else if (strcmp(key, "vb_colour") == 0)
             s->vb_colour = clamp_int(atoi(value), 0, 4);
         else if (strcmp(key, "vb_right_dpad") == 0)
@@ -742,11 +747,14 @@ bool config_save(const Settings *s, const char *path)
     fprintf(f, "snes_scope=%d\n", s->snes_scope);
 #endif
 #if defined(STATION_MD)
-    fprintf(f, "md_gun=%d\n", s->md_gun);
+    fprintf(f, "md_gun=%d\nstereo_shift=%d\n", s->md_gun, s->stereo_shift);
 #endif
 #if defined(STATION_VB)
     fprintf(f, "vb_view=%d\nvb_colour=%d\nvb_right_dpad=%d\nvb_ab=%d\n", s->vb_view, s->vb_colour, s->vb_right_dpad,
             s->vb_ab);
+#endif
+#if defined(STATION_STEREO)
+    fprintf(f, "vb_view=%d\nstereo_shift=%d\nfds_fast_load=%d\n", s->vb_view, s->stereo_shift, s->fds_fast_load);
 #endif
 #if defined(STATION_VR_UI)
     fprintf(f, "vr_enabled=%d\nvr_size=%d\nvr_distance=%d\nvr_follow=%d\nvr_shelf3d=%d\nvr_theme_bg=%d\n", s->vr_enabled,

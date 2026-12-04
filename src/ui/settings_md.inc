@@ -144,7 +144,18 @@ static const StationSwap STATION_SWAPS[] = {
     DROP(ABOUT, "Check when " SwanStationPS5_TITLE " starts"),
 };
 
+#if defined(STATION_VR)
+static const char *const MD_SEGAVR_SHIFT[] = {"%+d px"}; /* the slider's label: pixels */
+static const Row MD_SEGAVR[] = {
+    {"Sega VR", "Eye alignment", "Nuclear Rush only, in the headset: moves the two eyes' pictures apart (+) or together (-), a pixel at a time. When the background looks doubled, move it until it lines up. Set it from the game menu while Nuclear Rush is running.",
+     K_SLIDER, APPLY_NOW, SP_NONE, false, INT_FIELD(stereo_shift), MD_SEGAVR_SHIFT, 49, -24, NULL},
+};
+#endif
+
 static const StationAdd STATION_ADDS[] = {
+#if defined(STATION_VR)
+    ADD(VR_ROWS, false, MD_SEGAVR),
+#endif
     ADD(SYSTEM, true, MD_BIOS_ROW),
     ADD(ABOUT, true, STATION_CREDITS_FIRST),
     ADD(DISPLAY, true, STATION_PICTURE),

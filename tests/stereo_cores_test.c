@@ -55,6 +55,7 @@ static bool env(unsigned cmd, void *data)
         struct retro_variable *v = data;
         v->value = !strcmp(v->key, "gearsystem_glasses") ? (getenv("STEREO_GLASSES") ? getenv("STEREO_GLASSES") : "Side by Side (Full)")
                    : !strcmp(v->key, "mesen_fdsautoinsertdisk") ? "enabled"
+                   : !strcmp(v->key, "mesen_fdsfastforwardload") ? (getenv("STEREO_FAST_FDS") ? "enabled" : "disabled")
                    : !strcmp(v->key, "gearsystem_hide_left_bar") ? "Auto" : NULL;
         return v->value != NULL;
     }
@@ -154,12 +155,12 @@ int main(int argc, char **argv)
         frame_no = i;
         /* STEREO_POKE=F:ADDR=V,...: from frame F on, the console's RAM at ADDR (hex) kept at V (hex) */
         for (const char *q = getenv("STEREO_POKE"); q && *q; q = strchr(q, ',') ? strchr(q, ',') + 1 : NULL) {
-            /* (F:ADDR=V?IF=W: only while the RAM at IF is W; else V's opposite, 0) */
+            /* (F:ADDR=V?IF=W: only while the RAM at IF is W (W 100: isn't 0); else V's opposite, 0) */
             unsigned from = 0, addr = 0, value = 0, cond = 0, want = 0;
             const int got = sscanf(q, "%u:%x=%x?%x=%x", &from, &addr, &value, &cond, &want);
             if (got >= 3 && (unsigned)i >= from) {
                 uint8_t *ram = nes ? ns_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM) : sm_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
-                if (ram) ram[addr] = got == 5 && ram[cond] != want ? 0 : (uint8_t)value;
+                if (ram) ram[addr] = got == 5 && (want > 0xff ? !ram[cond] : ram[cond] != want) ? 0 : (uint8_t)value;
             }
         }
         if (nes) ns_retro_run(); else sm_retro_run();
