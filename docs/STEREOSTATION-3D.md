@@ -30,6 +30,13 @@ Both cores get the console's own pad in both ports, `RETRO_DEVICE_SUBCLASS(RETRO
 Gearsystem `input_state_cb` sends Options as button 1 (the Master System's games start with it), Create as the
 console's Pause (Gearsystem's Start), and never Select (Gearsystem's Reset).
 
+The Light Phaser (`controls_gun_for`: Missile Defense 3-D and the Master System's other gun-only games, or Settings >
+Controls > Light gun) goes in Gearsystem's port 1 as `RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0)`, aimed by the
+controller's motion sensor (`controls.c`). Gearsystem scales the aim to its frame's width, which holds both eyes in a
+3D game, so `input_state_cb` halves it then (`stereo_sbs`). Its crosshair is Gearsystem's own
+(`gearsystem_lightgun_crosshair`), drawn into each eye's picture so it shows in the headset; the app's isn't drawn.
+Checked on the PC: Missile Defense 3-D scores hits where it's aimed (`STEREO_GUN` in `tests/stereo_cores_test.c`).
+
 ## The four kinds
 
 **SegaScope (Gearsystem, unchanged).** A game writes which shutter to open to `$FFF8` before each frame. Gearsystem's

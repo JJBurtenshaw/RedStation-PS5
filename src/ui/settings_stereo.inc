@@ -20,6 +20,16 @@ static const Row STEREO_PADS[] = {
      K_TOGGLE, APPLY_NOW, SP_NONE, false, INT_FIELD(stick_dpad), STATION_STICK, 2, 0, STATION_STICK_ORDER},
 };
 
+static const char *const STEREO_GUNS[] = {"Automatic", "Light Phaser", "Off"};
+static const Row STEREO_GUN[] = {
+    {"Accessories", "Light gun", "Sega's Light Phaser in the Master System's port 1, aimed by tilting the controller (its motion sensor; {R3} centres it); {R2} fires; hold {L2} or {Square} to aim off the screen. Automatic: for the games made for it (Missile Defense 3-D, Marksman Shooting, Safari Hunt, Shooting Gallery, Gangster Town, Rambo III, Wanted, Rescue Mission, Space Gun). Its crosshair is drawn into the game's picture, so it shows in the headset too.",
+     K_CHOICE, APPLY_NEXT_GAME, SP_NONE, false, INT_FIELD(md_gun), STEREO_GUNS, 3, 0, NULL},
+    {NULL, "Crosshair", "With the Light Phaser: a mark where the controller aims. Off: aim by the game's own sights, as with the real gun.",
+     K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(crosshair), CROSSHAIR_STYLES, 6, 0, NULL},
+    {NULL, "Crosshair colour", "The crosshair's colour.",
+     K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(crosshair_colour), CROSSHAIR_COLOURS, 6, 0, NULL},
+};
+
 static const char *const STEREO_SHIFT[] = {"%+d px"}; /* the slider's label: pixels */
 static const char *const STEREO_VIEWS[] = {"2D", "Red/cyan glasses", "Red/blue glasses", "3D TV", "Cross-eyed"};
 
@@ -87,7 +97,7 @@ static const StationSwap STATION_SWAPS[] = {
     DROP(CONTROLS, "Swap {R2} / {L2} with {Cross} / {Square}"),
     DROP(CONTROLS, "NeGcon in compatible games"),
     DROP(CONTROLS, "Touchpad as a mouse"),
-    DROP(CONTROLS, "Light gun"),
+    SWAP(CONTROLS, "Light gun", STEREO_GUN),
     DROP(CONTROLS, "Stick response"),
     SWAP(CONTROLS, "Touchpad shortcuts", STATION_HOTKEYS),
     SWAP(LIBRARY, "Memory cards", STEREO_SAVES),

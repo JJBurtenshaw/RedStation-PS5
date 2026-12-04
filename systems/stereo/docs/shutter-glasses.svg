@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" font-family="Helvetica, Arial, sans-serif">
+  <title>How LCD shutter glasses work: the TV shows the left eye's picture while the right lens is dark, then the right eye's picture while the left lens is dark, 60 times a second</title>
+  <rect width="960" height="460" rx="16" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+  </defs>
+
+  <!-- Frame 1: the left eye's picture -->
+  <g transform="translate(60,40)">
+    <text x="170" y="0" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">Frame 1 (1/60 s)</text>
+    <!-- TV -->
+    <rect x="70" y="20" width="200" height="140" rx="10" fill="#222"/>
+    <rect x="82" y="32" width="176" height="116" rx="4" fill="#2a8cff"/>
+    <polygon points="150,120 170,60 190,120" fill="#ffffff"/>
+    <circle cx="128" cy="70" r="12" fill="#ffd24a"/>
+    <text x="170" y="185" text-anchor="middle" font-size="16" fill="#222">The TV shows the <tspan font-weight="bold">left</tspan> eye's picture</text>
+    <!-- glasses -->
+    <g transform="translate(70,215)">
+      <rect x="0" y="10" width="88" height="56" rx="18" fill="#e8f3ff" stroke="#222" stroke-width="5"/>
+      <rect x="112" y="10" width="88" height="56" rx="18" fill="#111" stroke="#222" stroke-width="5"/>
+      <path d="M88,30 Q100,18 112,30" fill="none" stroke="#222" stroke-width="5"/>
+      <text x="44" y="98" text-anchor="middle" font-size="15" fill="#222">Left: clear</text>
+      <text x="156" y="98" text-anchor="middle" font-size="15" fill="#222">Right: dark</text>
+    </g>
+    <text x="170" y="350" text-anchor="middle" font-size="16" fill="#222">Only the left eye sees it</text>
+  </g>
+
+  <!-- arrow between frames -->
+  <line x1="420" y1="130" x2="540" y2="130" stroke="#444" stroke-width="4" marker-end="url(#arrow)"/>
+  <text x="480" y="115" text-anchor="middle" font-size="14" fill="#444">next frame</text>
+  <line x1="540" y1="300" x2="420" y2="300" stroke="#444" stroke-width="4" marker-end="url(#arrow)"/>
+  <text x="480" y="325" text-anchor="middle" font-size="14" fill="#444">and back again</text>
+
+  <!-- Frame 2: the right eye's picture -->
+  <g transform="translate(560,40)">
+    <text x="170" y="0" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">Frame 2 (1/60 s)</text>
+    <rect x="70" y="20" width="200" height="140" rx="10" fill="#222"/>
+    <rect x="82" y="32" width="176" height="116" rx="4" fill="#2a8cff"/>
+    <polygon points="134,120 154,60 174,120" fill="#ffffff"/>
+    <circle cx="128" cy="70" r="12" fill="#ffd24a"/>
+    <text x="170" y="185" text-anchor="middle" font-size="16" fill="#222">The TV shows the <tspan font-weight="bold">right</tspan> eye's picture</text>
+    <g transform="translate(70,215)">
+      <rect x="0" y="10" width="88" height="56" rx="18" fill="#111" stroke="#222" stroke-width="5"/>
+      <rect x="112" y="10" width="88" height="56" rx="18" fill="#e8f3ff" stroke="#222" stroke-width="5"/>
+      <path d="M88,30 Q100,18 112,30" fill="none" stroke="#222" stroke-width="5"/>
+      <text x="44" y="98" text-anchor="middle" font-size="15" fill="#222">Left: dark</text>
+      <text x="156" y="98" text-anchor="middle" font-size="15" fill="#222">Right: clear</text>
+    </g>
+    <text x="170" y="350" text-anchor="middle" font-size="16" fill="#222">Only the right eye sees it</text>
+  </g>
+
+  <text x="480" y="440" text-anchor="middle" font-size="15" fill="#555">The mountain is drawn a little to the side in each picture. The brain joins the two into one picture with depth.</text>
+</svg>

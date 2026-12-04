@@ -1743,7 +1743,9 @@ void app_draw_game(uint8_t dim)
     bezel_draw(&view, dim);
     if (app.screen == SCREEN_GAME)
     {
+#if !defined(STATION_STEREO) /* (StereoStation's: Gearsystem draws it into each eye's picture) */
         controls_draw_crosshair(&app.settings, gx, gy, gw, gh); /* the app draws it: every core, every style */
+#endif
         draw_timer();
     }
 }

@@ -569,6 +569,7 @@ static const StereoGame STEREO_GAMES[] = {
     {"orb 3d", NULL, -1, 0, -1, -1, 0, 0, 2, 0},
 };
 static const StereoGame *stereo_game; /* the game running's, or NULL */
+static bool stereo_sbs;               /* Gearsystem's last frame held both eyes side by side */
 static int stereo_frames;             /* frames since it started */
 
 static const StereoGame *stereo_game_for(const char *path)
@@ -1808,6 +1809,13 @@ static void apply_stereo_options(const Settings *s)
     set_option("mesen_fdsautoinsertdisk", "enabled"); /* Disk System games: the side the game asks for, put in for you */
     /* their loading and disk changes at ten times the speed (Mesen runs 10 frames for each one shown meanwhile) */
     set_option("mesen_fdsfastforwardload", s->fds_fast_load ? "enabled" : "disabled");
+    /* the Light Phaser: aimed as a light gun (input_state_cb), and its crosshair drawn by Gearsystem into each eye's
+     * picture, so it shows in the headset too (the app's own is drawn over the TV's picture only) */
+    static const char *const phaser_colours[] = {"White", "Red", "Green", "Yellow", "Cyan", "Magenta"};
+    set_option("gearsystem_lightgun_input", "Light Gun");
+    set_option("gearsystem_lightgun_crosshair", s->crosshair > 0 ? "Enabled" : "Disabled");
+    set_option("gearsystem_lightgun_shape", s->crosshair == 2 || s->crosshair == 4 ? "Square" : "Cross");
+    set_option("gearsystem_lightgun_color", phaser_colours[(unsigned)s->crosshair_colour % 6]);
     if (stereo_rgb_set_shift(s->stereo_shift))
     {
         stereo_refresh(); /* the eyes moved: shown at once, paused too */
@@ -2765,6 +2773,7 @@ static const void *stereo_frame(const void *data, unsigned *width, unsigned *hei
     if (!data || data == RETRO_HW_FRAME_BUFFER_VALID)
         return data;
     const int eye = core == &MESEN ? ns_retro_glasses_frame_eye() : STEREO_RGB_BOTH_SIDE_BY_SIDE;
+    stereo_sbs = core == &GEARSYSTEM && *width > *height * 3 / 2; /* both eyes in the frame (a 3D game) */
     unsigned w, h;
     size_t p;
     const uint32_t *tv = stereo_rgb_frame(data, *width, *height, *pitch, stereo_format, eye, &w, &h, &p);
@@ -3130,7 +3139,13 @@ static int16_t RETRO_CALLCONV input_state_cb(unsigned port, unsigned device, uns
          * L2 or Square reloads (a shot off the screen), Cross / Circle are A / B */
         switch (id)
         {
-        case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X: return p->gun_x;
+        case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X:
+#if defined(STATION_STEREO)
+            /* Gearsystem scales the aim to its frame's width: with both eyes side by side, the left eye's half */
+            if (core == &GEARSYSTEM && stereo_sbs)
+                return (int16_t)(((int)p->gun_x - 0x7fff) / 2);
+#endif
+            return p->gun_x;
         case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y: return p->gun_y;
         case RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN: return p->gun_offscreen;
         case RETRO_DEVICE_ID_LIGHTGUN_TRIGGER: return (p->buttons >> BTN_R2) & 1;
@@ -4212,6 +4227,12 @@ static void apply_devices_for(bool analog)
     (void)analog;
     for (unsigned port = 0; port < 2u; ++port)
         core->set_controller_port_device(port, RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 0));
+    if (gun_device && core == &GEARSYSTEM)
+    {
+        /* Sega's Light Phaser in port 1 (Gearsystem's lightgun subclass 0), aimed by tilting player 1's controller */
+        core->set_controller_port_device(0, RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0));
+        SwanStationPS5_log("host: the Light Phaser in port 1, aimed by player 1's controller");
+    }
     return;
 #elif defined(STATION_VB)
     if (core == &BEETLE_VB)

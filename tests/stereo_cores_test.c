@@ -29,6 +29,10 @@ void vr_eyes_clear(void) {}
 CORE(sm_)
 CORE(ns_)
 int ns_retro_glasses_frame_eye(void);
+void sm_retro_set_controller_port_device(unsigned, unsigned);
+/* STEREO_GUN=X,Y: the Light Phaser in port 1, aimed at X,Y (-1..1 across one eye's picture), fired by STEREO_PRESS's
+ * "fire@N" (as src/core/host.c: the aim halved over Gearsystem's side-by-side frame) */
+static bool frame_sbs;
 
 static enum retro_pixel_format fmt = RETRO_PIXEL_FORMAT_0RGB1555;
 static uint32_t *eye[2];
@@ -56,7 +60,10 @@ static bool env(unsigned cmd, void *data)
         v->value = !strcmp(v->key, "gearsystem_glasses") ? (getenv("STEREO_GLASSES") ? getenv("STEREO_GLASSES") : "Side by Side (Full)")
                    : !strcmp(v->key, "mesen_fdsautoinsertdisk") ? "enabled"
                    : !strcmp(v->key, "mesen_fdsfastforwardload") ? (getenv("STEREO_FAST_FDS") ? "enabled" : "disabled")
-                   : !strcmp(v->key, "gearsystem_hide_left_bar") ? "Auto" : NULL;
+                   : !strcmp(v->key, "gearsystem_hide_left_bar") ? "Auto"
+                   : !strcmp(v->key, "gearsystem_lightgun_input") ? "Light Gun"
+                   : !strcmp(v->key, "gearsystem_lightgun_crosshair") ? "Enabled"
+                   : !strcmp(v->key, "gearsystem_lightgun_color") ? "Red" : NULL;
         return v->value != NULL;
     }
     case RETRO_ENVIRONMENT_GET_CAN_DUPE: *(bool *)data = true; return true;
@@ -76,6 +83,7 @@ static void video(const void *data, unsigned w, unsigned h, size_t pitch)
 {
     if (!data) return;
     const unsigned ew = nes ? w : w / 2;
+    frame_sbs = !nes && w > h * 3 / 2;
     frame_eye = nes ? ns_retro_glasses_frame_eye() : -1;
     if (nes && frame_eye < 0)
     {
@@ -109,6 +117,18 @@ static int16_t input(unsigned p, unsigned d, unsigned i, unsigned id)
     (void)i;
     static const char *const names[] = {"b", "", "select", "start", "up", "down", "left", "right", "a"};
     const char *list = getenv("STEREO_PRESS");
+    const char *gun = getenv("STEREO_GUN");
+    if (gun && !p && (d & RETRO_DEVICE_MASK) == RETRO_DEVICE_LIGHTGUN) {
+        float gx = 0, gy = 0;
+        sscanf(gun, "%f,%f", &gx, &gy);
+        if (id == RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X) { int x = (int)(gx * 32767); return (int16_t)(frame_sbs ? (x - 0x7fff) / 2 : x); }
+        if (id == RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y) return (int16_t)(gy * 32767);
+        if (id == RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) {
+            for (const char *c = list; c && *c; c = strchr(c, ',') ? strchr(c, ',') + 1 : NULL)
+                if (!strncmp(c, "fire@", 5) && frame_no >= atoi(c + 5) && frame_no < atoi(c + 5) + 6) return 1;
+        }
+        return 0;
+    }
     if (p || d != RETRO_DEVICE_JOYPAD || !list || id > 8 || !*names[id]) return 0;
     for (const char *c = list; c && *c; c = strchr(c, ',') ? strchr(c, ',') + 1 : NULL) {
         const size_t n = strlen(names[id]);
@@ -146,6 +166,7 @@ int main(int argc, char **argv)
     p##retro_set_audio_sample(audio); p##retro_set_audio_sample_batch(audio_batch); p##retro_set_input_poll(poll); \
     p##retro_set_input_state(input); if (!p##retro_load_game(&info)) { fprintf(stderr, "the core refused %s\n", path); return 1; }
     if (nes) { START(ns_) } else { START(sm_) }
+    if (!nes && getenv("STEREO_GUN")) sm_retro_set_controller_port_device(0, RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0));
     const int frames = atoi(argv[2]);
     const bool check = argc > 3;
     const char *snaps_s = getenv("STEREO_SNAPS");

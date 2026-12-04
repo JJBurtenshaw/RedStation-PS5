@@ -20,3 +20,5 @@
 - Fast disk loading (Settings > System, on): the Disk System's loading screens and disk changes ten times as fast
 - The 3D view kept between sessions
 - 3D Hot Rally: its status bar in both eyes (the game draws it in the right eye's frames only)
+- Sega's Light Phaser for Missile Defense 3-D and the Master System's other gun games, aimed by tilting the
+  controller, its crosshair in both eyes

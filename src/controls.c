@@ -273,6 +273,21 @@ int controls_gun_for(const Game *g, const Settings *s)
 #elif defined(SwanStationPS5_CORE_YMIR)
     /* player 1 holds the Virtua Gun (Settings > Controls, or Automatic for a gun game) */
     return controls_saturn_pad_for(0, g, s) == SATURN_VIRTUA_GUN ? 1 : 0;
+#elif defined(STATION_STEREO)
+    /* StereoStation: Sega's Light Phaser in the Master System's port 1, aimed by tilting player 1's controller (only the
+     * Master System's games: Gearsystem's); Automatic gives it to the games made for it alone (the ones that also play
+     * with the pad, Operation Wolf, Laser Ghost..., keep the pad unless it's chosen) */
+    if (s->md_gun == 2 || !g)
+        return 0; /* (an NES game given it plays with its pad: host.c gives the Light Phaser to Gearsystem only) */
+    if (s->md_gun == 1)
+        return 1;
+    static const char *const phaser_games[] = {"Missile Defense", "Marksman Shooting", "Shooting Gallery",
+                                               "Safari Hunt", "Gangster Town", "Rambo III", "Wanted",
+                                               "Rescue Mission", "Space Gun"};
+    for (size_t i = 0; i < sizeof(phaser_games) / sizeof(phaser_games[0]); ++i)
+        if (strstr(g->title, phaser_games[i]))
+            return 1;
+    return 0;
 #elif defined(SwanStationPS5_STATION)
     (void)g, (void)s;
     return 0; /* no light gun on this system */

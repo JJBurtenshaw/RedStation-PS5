@@ -754,7 +754,8 @@ bool config_save(const Settings *s, const char *path)
             s->vb_ab);
 #endif
 #if defined(STATION_STEREO)
-    fprintf(f, "vb_view=%d\nstereo_shift=%d\nfds_fast_load=%d\n", s->vb_view, s->stereo_shift, s->fds_fast_load);
+    fprintf(f, "vb_view=%d\nstereo_shift=%d\nfds_fast_load=%d\nmd_gun=%d\n", s->vb_view, s->stereo_shift,
+            s->fds_fast_load, s->md_gun);
 #endif
 #if defined(STATION_VR_UI)
     fprintf(f, "vr_enabled=%d\nvr_size=%d\nvr_distance=%d\nvr_follow=%d\nvr_shelf3d=%d\nvr_theme_bg=%d\n", s->vr_enabled,
