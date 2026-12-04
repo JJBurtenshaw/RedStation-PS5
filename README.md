@@ -164,7 +164,7 @@ The Virtual Boy's controller has two D-pads, one for each thumb.
 | Right stick | right D-pad |
 | Cross, Circle | B, A |
 | L1, R1 | L, R (the triggers on the back) |
-| Create, Options | Select, Start |
+| Touchpad (a tap), Options | Select, Start |
 
 **Face buttons as the right D-pad** (Settings > Controls > Right D-pad): Triangle, Cross, Square and Circle are the
 right D-pad (up, down, left, right), and A, B, L and R move to the shoulder buttons, as Settings > Controls > A and B
