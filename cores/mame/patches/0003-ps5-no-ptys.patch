@@ -1,0 +1,13 @@
+diff --git a/src/osd/modules/file/posixptty.cpp b/src/osd/modules/file/posixptty.cpp
+index 6dd35574..a2fd7aa4 100644
+--- a/src/osd/modules/file/posixptty.cpp
++++ b/src/osd/modules/file/posixptty.cpp
+@@ -106,7 +106,7 @@ bool posix_check_ptty_path(std::string const &path) noexcept
+ 
+ std::error_condition posix_open_ptty(std::uint32_t openflags, osd_file::ptr &file, std::uint64_t &filesize, std::string &name) noexcept
+ {
+-#if defined(__ANDROID__)
++#if defined(__ANDROID__) || defined(__PROSPERO__) // StereoStation: no ptys on the PS5
+ 	return std::errc::not_supported; // TODO: revisit this error code
+ #else // defined(__ANDROID__)
+ 	struct termios tios;

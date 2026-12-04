@@ -7,7 +7,7 @@
   Ankoku no Maou, Line of Fire) switched into 3D for you
 - 3-D WorldRunner, Rad Racer and Tobidase Daisakusen's red and blue 3D, each eye its own, in grey, without the flicker;
   Orb-3D's Pulfrich effect, the right eye two frames behind the left
-- Every other Master System, NES, Famicom and Disk System game, in 2D
+- The 3D games only, listed by their file names (in 2D on any TV too): no other game is listed
 - Each game in its own case at its real size: Master System snap cases, NES and Famicom boxes, the Disk System's clear
   case whose front flips down to the disk; Sega and Nintendo tabs; tidy TOSEC names
 - Its own logo, background and four themes: Stereo, Anaglyph, SegaScope and Famicom 3D
@@ -20,5 +20,5 @@
 - Fast disk loading (Settings > System, on): the Disk System's loading screens and disk changes ten times as fast
 - The 3D view kept between sessions
 - 3D Hot Rally: its status bar in both eyes (the game draws it in the right eye's frames only)
-- Sega's Light Phaser for Missile Defense 3-D and the Master System's other gun games, aimed by tilting the
+- Sega's Light Phaser for Missile Defense 3-D, aimed by tilting the
   controller, its crosshair in both eyes

@@ -472,10 +472,12 @@ void vb_retro_cheat_set(unsigned, bool, const char *);
 static const CoreApi BEETLE_VB = CORE_API("Beetle VB", vb_);
 #define APP_CORE (&BEETLE_VB)
 #elif defined(STATION_STEREO)
-/* StereoStation: two emulators, the game's file choosing (stereo_core_for): Gearsystem, the Master System emulator
- * (tools/build-gearsystem.sh, sm_retro_*: the SegaScope 3-D Glasses, both eyes side by side), and Mesen, the NES one
- * (tools/build-mesen.sh, ns_retro_*: the Famicom 3D System, the eye of each frame: cores/mesen/patches). Both draw in
- * software, through video_cb; the eyes are src/core/stereo_rgb.c's. */
+/* StereoStation: three emulators, the game's file choosing (stereo_core_for): Gearsystem, the Master System emulator
+ * (tools/build-gearsystem.sh, sm_retro_*: the SegaScope 3-D Glasses, both eyes side by side), Mesen, the NES one
+ * (tools/build-mesen.sh, ns_retro_*: the Famicom 3D System, the eye of each frame: cores/mesen/patches), and MAME for
+ * the arcade's four stereoscopic games (tools/build-mame.sh, ma_retro_*: the eye of each frame from their glasses'
+ * shutters, or Wyvern F-0's two monitors side by side: cores/mame/patches). All draw in software, through video_cb;
+ * the eyes are src/core/stereo_rgb.c's. */
 void sm_retro_set_environment(retro_environment_t);
 void sm_retro_set_video_refresh(retro_video_refresh_t);
 void sm_retro_set_audio_sample(retro_audio_sample_t);
@@ -521,13 +523,52 @@ void ns_retro_cheat_reset(void);
 void ns_retro_cheat_set(unsigned, bool, const char *);
 int ns_retro_glasses_frame_eye(void); /* StereoStation's own: the Famicom 3D System's eye for the last frame (-1 both) */
 static const CoreApi MESEN = CORE_API("Mesen", ns_);
+void ma_retro_set_environment(retro_environment_t);
+void ma_retro_set_video_refresh(retro_video_refresh_t);
+void ma_retro_set_audio_sample(retro_audio_sample_t);
+void ma_retro_set_audio_sample_batch(retro_audio_sample_batch_t);
+void ma_retro_set_input_poll(retro_input_poll_t);
+void ma_retro_set_input_state(retro_input_state_t);
+void ma_retro_init(void);
+void ma_retro_deinit(void);
+bool ma_retro_load_game(const struct retro_game_info *);
+void ma_retro_unload_game(void);
+void ma_retro_get_system_av_info(struct retro_system_av_info *);
+void ma_retro_set_controller_port_device(unsigned, unsigned);
+void ma_retro_run(void);
+void ma_retro_reset(void);
+size_t ma_retro_serialize_size(void);
+bool ma_retro_serialize(void *, size_t);
+bool ma_retro_unserialize(const void *, size_t);
+void *ma_retro_get_memory_data(unsigned);
+size_t ma_retro_get_memory_size(unsigned);
+void ma_retro_cheat_reset(void);
+void ma_retro_cheat_set(unsigned, bool, const char *);
+int ma_retro_glasses_frame_eye(void); /* StereoStation's own: the shutter glasses' eye for the last frame (-1 both, -2
+                                       * both side by side: Wyvern F-0's two monitors) */
+static const CoreApi MAME = CORE_API("MAME", ma_);
+#define STEREO_MAME (core == &MAME)
 #define APP_CORE (&GEARSYSTEM)
 #include "stereo_rgb.h"
+#include "stereo_titles.h"
 static int stereo_format = RETRO_PIXEL_FORMAT_0RGB1555; /* the core's own: the frames reach the rest as XRGB8888 */
-/* the core for a game: Mesen for the NES's and the Famicom Disk System's files, Gearsystem for the rest */
+/* how far the core asks its frames turned (RETRO_ENVIRONMENT_SET_ROTATION: quarter turns anticlockwise): MAME for a
+ * vertical arcade game (Wyvern F-0); turned in stereo_frame, before the eyes */
+static unsigned stereo_rotation;
+/* an arcade game's zip, by MAME's name for it (the zip as it is, never unpacked: MAME reads its ROMs and their
+ * parent's, tceptor.zip for 3-D Thunder Ceptor II, from the zips themselves) */
+static bool stereo_arcade(const char *path)
+{
+    return stereo_arcade_set(path) != NULL; /* (src/core/stereo_titles.h) */
+}
+
+/* the core for a game: MAME for the arcade's, Mesen for the NES's and the Famicom Disk System's files, Gearsystem for
+ * the rest */
 static const CoreApi *stereo_core_for(const char *path)
 {
     const char *ext = path_ext(path);
+    if (stereo_arcade(path))
+        return &MAME;
     return !str_icmp(ext, "nes") || !str_icmp(ext, "fds") || !str_icmp(ext, "unf") || !str_icmp(ext, "unif")
                ? &MESEN
                : &GEARSYSTEM;
@@ -570,6 +611,7 @@ static const StereoGame STEREO_GAMES[] = {
 };
 static const StereoGame *stereo_game; /* the game running's, or NULL */
 static bool stereo_sbs;               /* Gearsystem's last frame held both eyes side by side */
+static bool stereo_pair;              /* MAME's last frame held both eyes side by side (Wyvern F-0's two monitors) */
 static int stereo_frames;             /* frames since it started */
 
 static const StereoGame *stereo_game_for(const char *path)
@@ -1809,6 +1851,23 @@ static void apply_stereo_options(const Settings *s)
     set_option("mesen_fdsautoinsertdisk", "enabled"); /* Disk System games: the side the game asks for, put in for you */
     /* their loading and disk changes at ten times the speed (Mesen runs 10 frames for each one shown meanwhile) */
     set_option("mesen_fdsfastforwardload", s->fds_fast_load ? "enabled" : "disabled");
+    /* MAME: the arcade game in the zip, by the zip's name, straight away; nothing of its own on screen, no files of
+     * its own read (its .ini and .cfg); its own threads off (the frame is whole when retro_run returns, its eye with it);
+     * a vertical game turned by the app (RETRO_ENVIRONMENT_SET_ROTATION) */
+    set_option("mame_media_type", "rom");
+    set_option("mame_softlists_enable", "disabled");
+    set_option("mame_softlists_auto_media", "disabled");
+    set_option("mame_boot_to_bios", "disabled");
+    set_option("mame_boot_to_osd", "disabled");
+    set_option("mame_read_config", "disabled");
+    set_option("mame_write_config", "disabled");
+    set_option("mame_mame_paths_enable", "disabled");
+    set_option("mame_cheats_enable", "disabled");
+    set_option("mame_auto_save", "disabled");
+    set_option("mame_throttle", "disabled");
+    set_option("mame_thread_mode", "disabled");
+    set_option("mame_alternate_renderer", "disabled");
+    set_option("mame_rotation_mode", "libretro");
     /* the Light Phaser: aimed as a light gun (input_state_cb), and its crosshair drawn by Gearsystem into each eye's
      * picture, so it shows in the headset too (the app's own is drawn over the TV's picture only) */
     static const char *const phaser_colours[] = {"White", "Red", "Green", "Yellow", "Cyan", "Magenta"};
@@ -2070,7 +2129,7 @@ static void apply_settings_to_options(const Settings *s)
         return;
     }
 #elif defined(STATION_STEREO)
-    if (core == &GEARSYSTEM || core == &MESEN)
+    if (core == &GEARSYSTEM || core == &MESEN || STEREO_MAME)
     {
         apply_stereo_options(s);
         return;
@@ -2455,6 +2514,11 @@ static bool RETRO_CALLCONV environment(unsigned cmd, void *data)
         *(bool *)data = options_dirty;
         options_dirty = false;
         return true;
+#if defined(STATION_STEREO)
+    case RETRO_ENVIRONMENT_SET_ROTATION:
+        stereo_rotation = *(const unsigned *)data & 3u;
+        return true;
+#endif
     case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:
     {
         enum retro_pixel_format fmt = *(const enum retro_pixel_format *)data;
@@ -2767,13 +2831,56 @@ static const void *vr_frame(const void *data, unsigned width, unsigned height, s
 #endif
 
 #if defined(STATION_STEREO)
+/* the core's frame turned as it asked (stereo_rotation, anticlockwise), in its own pixel format */
+static const void *stereo_turn(const void *data, unsigned *width, unsigned *height, size_t *pitch)
+{
+    static uint8_t *turned;
+    static size_t turned_size;
+    const unsigned w = *width, h = *height, r = stereo_rotation;
+    const size_t bpp = stereo_format == RETRO_PIXEL_FORMAT_XRGB8888 ? 4 : 2;
+    if (!r || !w || !h)
+        return data;
+    if (turned_size < (size_t)w * h * bpp)
+    {
+        free(turned);
+        turned_size = (size_t)w * h * bpp;
+        if (!(turned = malloc(turned_size)))
+        {
+            turned_size = 0;
+            return data;
+        }
+    }
+    const unsigned tw = r == 2 ? w : h, th = r == 2 ? h : w;
+    for (unsigned y = 0; y < h; ++y)
+    {
+        const uint8_t *row = (const uint8_t *)data + y * *pitch;
+        for (unsigned x = 0; x < w; ++x)
+        {
+            unsigned dx, dy; /* where (x, y) goes */
+            if (r == 1)
+                dx = y, dy = w - 1 - x; /* a quarter turn anticlockwise */
+            else if (r == 2)
+                dx = w - 1 - x, dy = h - 1 - y;
+            else
+                dx = h - 1 - y, dy = x; /* three quarters (a quarter clockwise) */
+            memcpy(turned + ((size_t)dy * tw + dx) * bpp, row + x * bpp, bpp);
+        }
+    }
+    *width = tw, *height = th, *pitch = (size_t)tw * bpp;
+    return turned;
+}
+
 /* StereoStation: a frame of the game, to the eyes; what the TV shows back (src/core/stereo_rgb.c), XRGB8888 */
 static const void *stereo_frame(const void *data, unsigned *width, unsigned *height, size_t *pitch)
 {
     if (!data || data == RETRO_HW_FRAME_BUFFER_VALID)
         return data;
-    const int eye = core == &MESEN ? ns_retro_glasses_frame_eye() : STEREO_RGB_BOTH_SIDE_BY_SIDE;
+    data = stereo_turn(data, width, height, pitch);
+    const int eye = core == &MESEN  ? ns_retro_glasses_frame_eye()
+                    : core == &MAME ? ma_retro_glasses_frame_eye()
+                                    : STEREO_RGB_BOTH_SIDE_BY_SIDE;
     stereo_sbs = core == &GEARSYSTEM && *width > *height * 3 / 2; /* both eyes in the frame (a 3D game) */
+    stereo_pair = core == &MAME && eye == STEREO_RGB_BOTH_SIDE_BY_SIDE; /* (Wyvern F-0's two monitors) */
     unsigned w, h;
     size_t p;
     const uint32_t *tv = stereo_rgb_frame(data, *width, *height, *pitch, stereo_format, eye, &w, &h, &p);
@@ -3574,18 +3681,46 @@ static bool zip_game_unpack(const char *zip, char *out, size_t out_size, char *e
 }
 #endif
 
+#if defined(STATION_STEREO)
+static char stereo_set_path[SwanStationPS5_PATH_MAX]; /* host_set_arcade_set's, for the next host_load */
+
+void host_set_arcade_set(const char *path)
+{
+    str_copy(stereo_set_path, sizeof(stereo_set_path), path ? path : "");
+}
+#endif
+
 bool host_load(const char *game_path, const char *serial, const Paths *paths, const Settings *settings,
                char *error, size_t error_size)
 {
     host_unload();
     host_paths = paths;
+#if defined(STATION_STEREO)
+    /* an arcade game's other ROM set, chosen as it started: played as its own game (its saves its own); kept for a
+     * restart of the same game, never given to another */
+    if (stereo_set_path[0] && game_path && game_path[0])
+    {
+        const StereoArcadeSet *own = stereo_arcade_set(game_path), *chosen = stereo_arcade_set(stereo_set_path);
+        if (own && chosen && !strcmp(own->key, chosen->key))
+        {
+            static char chosen_set[SwanStationPS5_PATH_MAX];
+            str_copy(chosen_set, sizeof(chosen_set), stereo_set_path);
+            SwanStationPS5_log("host: %s: playing its ROM set %s", game_path, chosen_set);
+            game_path = chosen_set;
+        }
+    }
+#endif
 #if defined(STATION_PCE) || defined(STATION_MD) || defined(SwanStationPS5_CORE_YMIR) || defined(STATION_SNES)
     bios_unzip(paths->bios); /* a BIOS zip added since: the core (Ymir looks itself) finds its files */
 #endif
     str_copy(loading_path, sizeof(loading_path), game_path);
 #if defined(STATION_ROM_EXTENSIONS)
     static char unzipped[SwanStationPS5_PATH_MAX];
+#if defined(STATION_STEREO)
+    if (!str_icmp(path_ext(game_path), "zip") && !stereo_arcade(game_path))
+#else
     if (!str_icmp(path_ext(game_path), "zip"))
+#endif
     {
         if (!zip_game_unpack(game_path, unzipped, sizeof(unzipped), error, error_size))
             return false;
@@ -3595,9 +3730,12 @@ bool host_load(const char *game_path, const char *serial, const Paths *paths, co
     core = APP_CORE;
 #if defined(STATION_STEREO)
     core = stereo_core_for(game_path);
+    SwanStationPS5_log("host: %s with %s", game_path, core->name);
     /* a 3D game that starts in 2D: its 3D switched on (STEREO_GAMES), by the name on the shelf (the zip's, or the file's) */
     stereo_game = stereo_game_for(loading_path);
     stereo_frames = 0;
+    stereo_rotation = 0; /* (until the core asks: MAME, for a vertical game) */
+    stereo_pair = false;
     stereo_rgb_set_delay(stereo_game ? stereo_game->delay : 0);
     stereo_rgb_set_shared_rows(stereo_game ? (unsigned)stereo_game->shared_from : 0);
     if (stereo_game)
@@ -3653,8 +3791,9 @@ bool host_load(const char *game_path, const char *serial, const Paths *paths, co
     core->set_environment(environment);
 #if defined(STATION_STEREO)
     /* Mesen makes its video, sound and input handlers in retro_init and hands the callbacks to them as they're set: it
-     * wants retro_init first, as RetroArch calls them (set before it, they reached nothing: a crash) */
-    const bool init_first = core == &MESEN;
+     * wants retro_init first, as RetroArch calls them (set before it, they reached nothing: a crash). MAME is given
+     * them in the same order, as it was tried on the PC (tests/mame_stereo_test.c) */
+    const bool init_first = core == &MESEN || STEREO_MAME;
     if (init_first)
     {
         STEP("retro_init");
@@ -4225,6 +4364,8 @@ static void apply_devices_for(bool analog)
      * Mesen's standard controller (the same number). Not the analog default below: to Gearsystem, analog subclass 1 is
      * the Sports Pad, a trackball (the D-pad did nothing) */
     (void)analog;
+    /* MAME: its own pad, as it comes (Continental Circus's wheel on the left stick, its pedal on R2, the brake on L2;
+     * Create is the coin slot and Options the start button) */
     for (unsigned port = 0; port < 2u; ++port)
         core->set_controller_port_device(port, RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 0));
     if (gun_device && core == &GEARSYSTEM)
@@ -4316,7 +4457,7 @@ float host_aspect(void)
     /* the TV's view's shape: one eye's (Gearsystem's frame holds both side by side, its aspect ratio theirs), or both
      * side by side for cross-eyed */
     float eye = av_info.geometry.aspect_ratio > 0.0f ? av_info.geometry.aspect_ratio : 4.0f / 3.0f;
-    if (core == &GEARSYSTEM)
+    if (core == &GEARSYSTEM || stereo_pair)
         eye *= 0.5f;
     return stereo_rgb_view() == 4 ? eye * 2.0f : eye;
 #endif

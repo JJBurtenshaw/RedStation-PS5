@@ -71,7 +71,8 @@ MegaStation is built to play games as the consoles do:
   files in it.
 - **Settings from your phone**: every setting is also on a page in your phone's or computer's browser, on the same
   network (turn it on in Settings > System > Settings from your phone, and scan its QR code); the first start's setup
-  can be done from there too.
+  can be done from there too, a page at a time (each ends with Continue, the last with Done). A new NFS share
+  starts with your last one's server and folder, as on the console.
 - **Eight themes**: MegaStation's own four (Genesis, from the Genesis boxes; Mega Drive, from the European boxes; Sega
   CD and 32X) and Arcade, Bubblegum, Midnight and Terminal, each with its own colours, fonts and shelf.
 
@@ -239,6 +240,9 @@ touchpad + R3, L3 + R3 or Options + touchpad.
   crosshair (its style, colour and size), adaptive triggers, the left stick as a D-pad.
 - **Settings > Library**: the case style (jewel cases, DVD cases, or by cover), the disc and cartridge animations.
 - **Per game**: press the left and right triggers at the top of Settings to change a setting for one game only.
+- **Settings > System > Reset to Factory Settings**: every setting back to how it was when MegaStation was installed,
+  and every game's own settings removed (your games, saves and save states stay). It asks first. After an update
+  your settings are kept; this is the way back if something goes wrong.
 
 ## Known limitations
 

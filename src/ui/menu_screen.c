@@ -243,6 +243,26 @@ static void draw_slots(float x, float y, float w, bool active)
     plat_set_clip(0, 0, 0, 0);
 }
 
+/* the game menu's Reset, once confirmed (app_confirm_open) */
+static void menu_reset_confirmed(void)
+{
+    state_save_flush();
+    if (app.md_bios_reload && app.game && app.game_index >= 0)
+    {
+        /* a BIOS is read when a game starts: start it again with the one just chosen */
+        const int index = app.game_index;
+        app.md_bios_reload = false;
+        SwanStationPS5_log("reset: started again for the Sega CD BIOS just chosen");
+        app_stop_game();
+        app_start_game(index, false);
+        return;
+    }
+    host_reset();
+    ra_reset();
+    app_toast("Console reset");
+    app.screen = SCREEN_GAME;
+}
+
 void menu_screen(uint32_t pressed)
 {
     /* ------------------------------------------------ input */
@@ -404,21 +424,11 @@ void menu_screen(uint32_t pressed)
             app_open_settings(SCREEN_MENU);
             return;
         case MI_RESET:
-            state_save_flush();
-            if (app.md_bios_reload && app.game && app.game_index >= 0)
-            {
-                /* a BIOS is read when a game starts: start it again with the one just chosen */
-                const int index = app.game_index;
-                app.md_bios_reload = false;
-                SwanStationPS5_log("reset: started again for the Sega CD BIOS just chosen");
-                app_stop_game();
-                app_start_game(index, false);
-                return;
-            }
-            host_reset();
-            ra_reset();
-            app_toast("Console reset");
-            app.screen = SCREEN_GAME;
+            /* asked first: what isn't saved is lost (menu_reset_confirmed) */
+            app_confirm_open(ICON_REFRESH, "Reset the game?",
+                             "The game starts again from the beginning, as when the console's reset button is pressed. "
+                             "Anything you haven't saved will be lost.",
+                             "Reset", menu_reset_confirmed);
             return;
         case MI_QUIT:
             app_save_settings();

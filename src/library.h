@@ -72,6 +72,16 @@ enum
 int library_media_of_path(const char *path);
 /* ...and from the file's own first bytes, as BlastEm tells them apart: for the game being started (src/core/host.c) */
 int library_media_read(const char *path);
+#elif defined(STATION_STEREO)
+/* StereoStation: a Master System game, an NES or Famicom cartridge, a Disk System disk, an arcade game */
+#define LIBRARY_MEDIA_COUNT 4
+enum
+{
+    LIBRARY_STEREO_SMS,
+    LIBRARY_STEREO_NES,
+    LIBRARY_STEREO_FDS,
+    LIBRARY_STEREO_ARCADE,
+};
 #else
 #define LIBRARY_MEDIA_COUNT 1
 #endif

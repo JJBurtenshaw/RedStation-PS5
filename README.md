@@ -65,7 +65,8 @@ RedStation was designed around the PS VR2 and tested with it (firmware 13.40):
   (Settings > Library > Use scraped art beside games) (see *Covers: scrape your games with Skraper*).
 - **Settings from your phone**: every setting is also on a page in your phone's or computer's browser, on the same
   network (turn it on in Settings > System > Settings from your phone, and scan its QR code); the first start's setup
-  can be done from there too.
+  can be done from there too, a page at a time (each ends with Continue, the last with Done). A new NFS share
+  starts with your last one's server and folder, as on the console.
 - **Eight themes**: RedStation's own four (Virtual Boy, the console's black and red; Booklet, light, like an
   instruction booklet; Mirror Scan, a red glow with the boxes' spines under a lamp; Tripod, matte black and grey, on
   stone) and Arcade, Bubblegum, Midnight and Terminal, each with its own colours, fonts and shelf.
@@ -188,6 +189,9 @@ you.
 - **Settings > Controls**: the right D-pad (the right stick, or the face buttons) and where A and B go.
 - **Settings > Library**: the game logos, box backs and spines, the cartridge animation.
 - **Per game**: press the left and right triggers at the top of Settings to change a setting for one game only.
+- **Settings > System > Reset to Factory Settings**: every setting back to how it was when RedStation was installed,
+  and every game's own settings removed (your games, saves and save states stay). It asks first. After an update
+  your settings are kept; this is the way back if something goes wrong.
 
 ## Known limitations
 

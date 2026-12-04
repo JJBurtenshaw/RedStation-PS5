@@ -62,6 +62,10 @@ typedef struct
 extern App app;
 
 void app_toast(const char *message); /* translated, shown for 2.5 s */
+/* A question over the screen: `title` and `message` (translated), X `yes` runs `action`, Circle leaves it (main.c) */
+void app_confirm_open(int icon, const char *title, const char *message, const char *yes, void (*action)(void));
+/* Settings > System > Reset to Factory Settings: asks first, then every setting the factory's (main.c) */
+void app_factory_reset_ask(void);
 void app_nfs_notify(void); /* the next NFS mount says in a notice how it went */
 void app_toast_for(const char *message, float seconds); /* the same, for a chosen time */
 void app_draw_toast(void);

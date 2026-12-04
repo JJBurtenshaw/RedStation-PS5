@@ -1,0 +1,129 @@
+diff --git a/src/mame/namco/tceptor.cpp b/src/mame/namco/tceptor.cpp
+index 038dc10b..a11fe50d 100644
+--- a/src/mame/namco/tceptor.cpp
++++ b/src/mame/namco/tceptor.cpp
+@@ -234,7 +234,7 @@ static INPUT_PORTS_START( tceptor2 )
+ 	PORT_INCLUDE( tceptor )
+ 
+ 	PORT_MODIFY("DSW2")
+-	PORT_DIPNAME( 0x04, 0x00, "Mode" )
++	PORT_DIPNAME( 0x04, 0x04, "Mode" ) // StereoStation: 3D by default
+ 	PORT_DIPSETTING(    0x00, "2D" )
+ 	PORT_DIPSETTING(    0x04, "3D" )
+ 	PORT_BIT( 0xf8, IP_ACTIVE_LOW, IPT_UNKNOWN )
+diff --git a/src/mame/sega/turbo.cpp b/src/mame/sega/turbo.cpp
+index 61541821..cac59b8b 100644
+--- a/src/mame/sega/turbo.cpp
++++ b/src/mame/sega/turbo.cpp
+@@ -802,7 +802,7 @@ static INPUT_PORTS_START( subroc3d )
+ 	PORT_DIPNAME( 0x20, 0x20, "Motion" )                PORT_DIPLOCATION("SW3:6")
+ 	PORT_DIPSETTING(    0x00, "Stop" )
+ 	PORT_DIPSETTING(    0x20, DEF_STR( Normal ) )
+-	PORT_DIPNAME( 0x40, 0x00, "Screen" )                PORT_DIPLOCATION("SW3:7")
++	PORT_DIPNAME( 0x40, 0x40, "Screen" )                PORT_DIPLOCATION("SW3:7") // StereoStation: Stereo (its 3D) by default
+ 	PORT_DIPSETTING(    0x00, DEF_STR( Mono ) )
+ 	PORT_DIPSETTING(    0x40, DEF_STR( Stereo ) )
+ 	PORT_DIPNAME( 0x80, 0x80, "Game" )                  PORT_DIPLOCATION("SW3:8")
+diff --git a/src/mame/taito/taito_z.cpp b/src/mame/taito/taito_z.cpp
+index 365a33ee..56bbe1c9 100644
+--- a/src/mame/taito/taito_z.cpp
++++ b/src/mame/taito/taito_z.cpp
+@@ -2182,7 +2182,7 @@ static INPUT_PORTS_START( contcirc )
+ 	PORT_DIPNAME( 0x10, 0x00, "Steering Wheel" )            PORT_DIPLOCATION("SW B:5") // no function in Cockpit cabinet?
+ 	PORT_DIPSETTING(    0x10, "Free" )
+ 	PORT_DIPSETTING(    0x00, "Locked" )
+-	PORT_DIPNAME( 0x20, 0x00, "3D Effect" )                 PORT_DIPLOCATION("SW B:6") // unlisted in manual
++	PORT_DIPNAME( 0x20, 0x20, "3D Effect" )                 PORT_DIPLOCATION("SW B:6") // unlisted in manual; StereoStation: On by default
+ 	PORT_DIPSETTING(    0x00, DEF_STR( Off ) )
+ 	PORT_DIPSETTING(    0x20, DEF_STR( On ) )
+ 	PORT_DIPUNUSED_DIPLOC( 0x40, 0x40, "SW B:7" )
+diff --git a/src/osd/libretro/libretro-internal/libretro.cpp b/src/osd/libretro/libretro-internal/libretro.cpp
+index 94d4feca..31a2b107 100644
+--- a/src/osd/libretro/libretro-internal/libretro.cpp
++++ b/src/osd/libretro/libretro-internal/libretro.cpp
+@@ -887,6 +887,49 @@ void retro_reset(void)
+    coin_inserted = 0;
+ }
+ 
++/* StereoStation: the eye the last frame is for, from the game's own 3D glasses line, as MAME's drivers give it (their
++ * "shutter" outputs): 0 left, 1 right, -1 both (2D: no shutter line, or one that stopped switching), -2 both side by
++ * side (Wyvern F-0's two monitors: taito/wyvernf0.cpp). Asked once a frame, after retro_run. */
++extern "C" RETRO_API int retro_glasses_frame_eye(void)
++{
++   static s32 last = -1;
++   static int still = 0;
++   mame_machine_manager *manager = mame_machine_manager::instance();
++   if (!manager || !manager->machine())
++      return -1;
++   running_machine &machine = *manager->machine();
++   const char *name = machine.system().name;
++   /* the outputs' values, by name */
++   s32 shutter = 0, shutter0 = 0, shutter1 = 0;
++   machine.output().notify_all([&] (osd::output_item const &item)
++   {
++      if (item.name() == "shutter")
++         shutter = item.value();
++      else if (item.name() == "shutter0")
++         shutter0 = item.value();
++      else if (item.name() == "shutter1")
++         shutter1 = item.value();
++   });
++   if (!strncmp(name, "wyvernf0", 8))
++      return -2;
++   if (!strncmp(name, "contcirc", 8))
++   {
++      /* Continental Circus: its two shutters, each the other's opposite while the 3D is on, both shut when it's off;
++       * the left eye's frame while shutter0 is shut (shutter1 is the left eye's: MAME's contcirc.lay) */
++      return !shutter0 && !shutter1 ? -1 : shutter0 ? 0 : 1;
++   }
++   if (strcmp(name, "subroc3d") && strcmp(name, "tceptor2"))
++      return -1;
++   /* SubRoc-3D, 3-D Thunder Ceptor II: one line, switching every frame while the 3D is on (held, it's 2D); the left
++    * eye's frame while it's 1 (as MAME's subroc3d.lay and tceptor2.lay show them) */
++   const s32 line = shutter;
++   still = line == last ? still + 1 : 0;
++   last = line;
++   if (still >= 8)
++      return -1;
++   return line ? 0 : 1;
++}
++
+ void retro_run(void)
+ {
+    bool updated = false;
+diff --git a/src/osd/libretro/libretro-internal/retro_init.cpp b/src/osd/libretro/libretro-internal/retro_init.cpp
+index 855bb7d4..aa0dcfe7 100755
+--- a/src/osd/libretro/libretro-internal/retro_init.cpp
++++ b/src/osd/libretro/libretro-internal/retro_init.cpp
+@@ -474,10 +474,12 @@ static void Set_Rotation_Option(int gameRot)
+ 
+    if (norotate)
+    {
+-      if (gameRot & ORIENTATION_FLIP_X)
+-         Add_Option((char*)"-flipx");
+-      else if (gameRot & ORIENTATION_FLIP_Y)
+-         Add_Option((char*)"-flipy");
++      /* StereoStation: each said either way, as MAME's options outlast a game (SubRoc-3D's flip mirrored the game
++       * played after it) */
++      const bool flipx = gameRot & ORIENTATION_FLIP_X;
++      const bool flipy = !flipx && (gameRot & ORIENTATION_FLIP_Y);
++      Add_Option((char*)(flipx ? "-flipx" : "-noflipx"));
++      Add_Option((char*)(flipy ? "-flipy" : "-noflipy"));
+    }
+ }
+ 
+@@ -574,6 +576,14 @@ static void Set_Path_Option(void)
+                slash, CORE_NAME, slash, dir_name[i]);
+       }
+ 
++      /* StereoStation: a game's samples from a samples folder beside its zip first */
++      if (!strcmp(opt_name[i], "-samplepath") && g_rom_dir[0])
++      {
++         char beside[4096];
++         snprintf(beside, sizeof(beside), "%s%csamples;%s", g_rom_dir, slash, tmp_dir);
++         snprintf(tmp_dir, sizeof(tmp_dir), "%s", beside);
++      }
++
+       Add_Option((char*)(tmp_dir));
+    }
+ 

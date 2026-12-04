@@ -53,14 +53,20 @@ TS_DIR=${TS_DIR:-$(dirname "$YS_DIR")/$app-repo}
 TS_REPO=${TS_REPO:-JJBurtenshaw/$app-PS5}
 zip=$YS_DIR/dist/$app-PS5-v$version.zip
 [[ -z ${RC:-}${BETA:-} ]] || die "RC or BETA is set: candidates and betas go on the console (tools/station/upload.sh), not on GitHub"
-[[ -f $zip ]] || die "no $zip: build it first (tools/station/build.sh $SYSTEM)"
+# (the zip only matters for a release: NO_RELEASE=1 pushes the source alone, after a release candidate too)
+[[ ${NO_RELEASE:-0} == 1 || -f $zip ]] || die "no $zip: build it first (tools/station/build.sh $SYSTEM)"
 # the last build must be this one: after a release candidate (RC=N), dist/ still holds an older X.Y.Z zip
 last=$YS_DIR/dist/$title_id.zip
-if [[ -f $last ]] && ! cmp -s <(unzip -p "$zip" "$title_id/eboot.bin") <(unzip -p "$last" "$title_id/eboot.bin"); then
+if [[ ${NO_RELEASE:-0} != 1 && -f $last ]] &&
+    ! cmp -s <(unzip -p "$zip" "$title_id/eboot.bin") <(unzip -p "$last" "$title_id/eboot.bin"); then
     die "$(basename "$zip") isn't the last build (a release candidate came after it?): build it again (tools/station/build.sh $SYSTEM)"
 fi
-unzip -l "$zip" | grep -q "$title_id/eboot.bin" || die "$zip doesn't hold $title_id/eboot.bin"
-echo "$app $version, $(basename "$zip") ($(du -h "$zip" | cut -f1)) -> $TS_REPO"
+if [[ ${NO_RELEASE:-0} == 1 ]]; then
+    echo "$app $version, the source only (NO_RELEASE=1) -> $TS_REPO"
+else
+    unzip -l "$zip" | grep -q "$title_id/eboot.bin" || die "$zip doesn't hold $title_id/eboot.bin"
+    echo "$app $version, $(basename "$zip") ($(du -h "$zip" | cut -f1)) -> $TS_REPO"
+fi
 # a new version's notes (docs/release-notes/<system>.md, "## X.Y.Z" on its first line) must be this version's, so an
 # older version's list never goes out under the new one's name; checked before anything is pushed
 notes_file=docs/release-notes/$SYSTEM.md

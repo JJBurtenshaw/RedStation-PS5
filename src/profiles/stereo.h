@@ -27,6 +27,8 @@
                                           * sets name them), the NES's and the Famicom Disk System's (Mesen) */
 #define STATION_NAME_REGIONS 1         /* no serials: a game's region comes from its file name, "(USA)" or "(JP)" */
 #define STATION_SAV_SAVES 1            /* the Saves screen lists <saves>/<game>.sav (src/ui/sav_saves.inc) */
+#define STATION_NO_SAVES_SCREEN 1      /* ...but it isn't offered: no 3D game keeps a battery-backed save RAM. 3D Hot Rally's
+                                        * records, written to its disk, are kept by Mesen as <saves>/<game>.ips */
 /* no jewel or DVD cases: a Master System game in its snap case, an NES or Famicom game in its cardboard box, a Disk
  * System game in its case (src/ui/coverflow.c, stereo_case_kind) */
 #define STATION_NO_CHD 1               /* the core shares no libchdr (src/ra/chd_reader.c: no .chd hashes) */

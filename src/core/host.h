@@ -126,6 +126,9 @@ bool host_pce_syscard_found(const char *dir, char *out, size_t size);
  * (src/core/stereo_rgb.c), at once; and the eyes to a PS VR2 headset while it's on */
 void host_stereo_view(int view);
 void host_set_vr(bool on);
+/* the next host_load plays this file instead of the game's (an arcade game's other ROM set, chosen as it starts);
+ * NULL or "" for the game's own. Used once. */
+void host_set_arcade_set(const char *path);
 #endif
 
 #if defined(STATION_VB)

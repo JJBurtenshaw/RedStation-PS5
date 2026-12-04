@@ -84,6 +84,20 @@ static const struct
         [ART_TITLE] = {"titles", "32x-titles-index.txt", THUMBS "Sega_-_32X/master/Named_Titles/"},
     },
     MD_CD_LISTS,
+#elif defined(STATION_STEREO)
+    /* StereoStation: one set of lists per media (library_media: Master System, NES and Famicom cartridges, Disk System,
+     * arcade; tools/make-art-index.py --stereo). No bezels: the eyes' pictures fill the view */
+#define THUMBS "https://raw.githubusercontent.com/libretro-thumbnails/"
+#define STEREO_LISTS(prefix, folder)                                                                                   \
+    {                                                                                                                  \
+        [ART_BEZEL] = {"bezels", "stereo-bezels-index.txt", ""}, /* (no such list) */                                 \
+        [ART_SNAP] = {"snaps", prefix "-snaps-index.txt", THUMBS folder "/master/Named_Snaps/"},                       \
+        [ART_TITLE] = {"titles", prefix "-titles-index.txt", THUMBS folder "/master/Named_Titles/"},                   \
+    }
+    STEREO_LISTS("sms", "Sega_-_Master_System_-_Mark_III"),
+    STEREO_LISTS("nes", "Nintendo_-_Nintendo_Entertainment_System"),
+    STEREO_LISTS("fds", "Nintendo_-_Family_Computer_Disk_System"),
+    STEREO_LISTS("fbneo", "FBNeo_-_Arcade_Games"),
 #elif defined(STATION_ART_PREFIX)
     /* another system's: the folders its profile names, the lists tools/make-art-index.py --system writes (a missing
      * list means no pictures: StubStation has none) */

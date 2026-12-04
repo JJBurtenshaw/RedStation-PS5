@@ -91,6 +91,7 @@ enum Special
     SP_CREDITS_PAGE, /* Station: opens the page of credits and licences (CREDITS_PAGE), Circle back */
     SP_DRIVES_PAGE,  /* opens the Drives page: each drive, its free space and size, its games (drives_page_fill) */
     SP_SETUP,        /* the first start's setup again (ui/setup_screen.c) */
+    SP_FACTORY,      /* every setting the factory's, once confirmed (main.c, app_factory_reset_ask) */
     SP_COVERS_ALL,   /* looks for every game's missing cover now, in the background (covers_fetch_all) */
     SP_COVERS_CLEAR, /* deletes the covers kept on the console (covers_clear_local, art_clear_local): {Cross} twice */
     SP_CREDIT,       /* Station: one line of that page: who (its labels[0]); the help says the rest */
@@ -434,6 +435,8 @@ static const Row SYSTEM[] = {
      K_TOGGLE, APPLY_NEXT_LAUNCH, SP_UNLOCK, true, NO_FIELD, OFF_ON, 2, 0},
     {NULL, "Allow " SwanStationPS5_TITLE " in PS5SX2 Helper", "PS5SX2 Helper only unlocks the apps listed in /data/whitelist.txt. This adds " SwanStationPS5_TITLE "; reload the helper (or restart the console) afterwards.",
      K_ACTION, APPLY_NOW, SP_WHITELIST, true, NO_FIELD, NULL, 0, 0},
+    {NULL, "Reset to Factory Settings", "Every setting back to how it was when " SwanStationPS5_TITLE " was first installed, and every game's own settings removed: a fresh start if something goes wrong after an update. Your games, saves and save states are kept. Asks first.",
+     K_ACTION, APPLY_NOW, SP_FACTORY, true, NO_FIELD, NULL, 0, 0},
 };
 
 static const Row ABOUT[] = {
@@ -2126,6 +2129,23 @@ static void nfs_put(int index, const char *text)
     settings_nfs_shares_set(list);
 }
 
+/* What a new share starts as, typed or on the phone page (remote.html): the last share's address up to its last folder
+ * (nfs://server/path/), or with none the Synology NAS's first volume */
+static void nfs_new_start(char *out, size_t size)
+{
+    static char shares[NFS_MAX_SHARES][NFS_PATH_MAX];
+    const int have = nfs_list(shares);
+    str_copy(out, size, have ? shares[have - 1] : "");
+    size_t n = strlen(out);
+    while (n && out[n - 1] == '/')
+        out[--n] = '\0';
+    char *slash = strrchr(out, '/');
+    if (slash && slash - out > 6) /* past nfs:// */
+        slash[1] = '\0';
+    else
+        str_copy(out, size, "nfs://192.168.1.171/volume1/STORAGE/"); /* a Synology NAS's first volume */
+}
+
 static void nfs_edited(const char *text)
 {
     nfs_put(S.nfs_editing, text);
@@ -2160,18 +2180,7 @@ static void nfs_page(uint32_t pressed)
         if (S.nfs_cursor < have)
             str_copy(start, sizeof(start), shares[S.nfs_cursor]);
         else
-        {
-            /* the last share's address up to its last folder: nfs://server/path/ */
-            str_copy(start, sizeof(start), have ? shares[have - 1] : "");
-            size_t n = strlen(start);
-            while (n && start[n - 1] == '/')
-                start[--n] = '\0';
-            char *slash = strrchr(start, '/');
-            if (slash && slash - start > 6) /* past nfs:// */
-                slash[1] = '\0';
-            else
-                str_copy(start, sizeof(start), "nfs://192.168.1.171/volume1/STORAGE/"); /* a Synology NAS's first volume */
-        }
+            nfs_new_start(start, sizeof(start));
         sfx_play(SFX_SELECT);
         textinput_open(SCREEN_SETTINGS, S.nfs_cursor < have ? "NFS shares" : "Add an NFS share",
                        "Type the share's nfs:// address. Example: nfs://192.168.1.85/" STATION_USB_FOLDER, start, nfs_edited);
@@ -2891,6 +2900,9 @@ static void activate(const Row *r)
         S.scroll = 0;
         S.sel_y = -1;
         return;
+    case SP_FACTORY:
+        app_factory_reset_ask();
+        return;
     case SP_SETUP:
         if (app.game)
         {
@@ -3404,9 +3416,20 @@ int settings_json(char *out, size_t size)
     for (int t = 0; t < TAB_COUNT; ++t)
         if (TABS[t].base == SYSTEM)
             nfs_tab = t;
+#if defined(STATION_NO_SAVES_SCREEN)
+    const char *saves_json = "\"saves\":false,"; /* no Saves tab on the phone either */
+#else
+    const char *saves_json = "";
+#endif
     PUT("],\"nfs\":{\"tab\":%d,\"shares\":", nfs_tab);
     at = json_text(out, size, at, app.global.nfs_shares);
-    PUT("},\"ra\":{\"tab\":%d,\"signed_in\":%s,\"user\":", ra_tab, ra_signed_in() ? "true" : "false");
+    {
+        char start[NFS_PATH_MAX];
+        nfs_new_start(start, sizeof(start)); /* the phone's "Add a share" box starts with it, as the console's does */
+        PUT(",\"start\":");
+        at = json_text(out, size, at, start);
+    }
+    PUT("},%s\"ra\":{\"tab\":%d,\"signed_in\":%s,\"user\":", saves_json, ra_tab, ra_signed_in() ? "true" : "false");
     at = json_text(out, size, at, ra_user());
     PUT(",\"profile\":");
     at = json_text(out, size, at, profiles_name(profiles_current()));

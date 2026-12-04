@@ -1,0 +1,95 @@
+diff --git a/src/devices/cpu/m6805/m68705.cpp b/src/devices/cpu/m6805/m68705.cpp
+index 5cfa0aaa..0e553186 100644
+--- a/src/devices/cpu/m6805/m68705.cpp
++++ b/src/devices/cpu/m6805/m68705.cpp
+@@ -78,7 +78,7 @@ ROM_END
+ 
+ ROM_START( m68705p5 )
+ 	ROM_REGION(0x0073, "bootstrap", 0)
+-	ROM_LOAD("bootstrap.bin", 0x0000, 0x0073, CRC(f70a8620) SHA1(c154f78c23f10bb903a531cb19e99121d5f7c19c))
++	ROM_LOAD_OPTIONAL("bootstrap.bin", 0x0000, 0x0073, CRC(f70a8620) SHA1(c154f78c23f10bb903a531cb19e99121d5f7c19c)) // StereoStation: only run to program the chip, never in a game (Wyvern F-0 plays without m68705p5.zip)
+ ROM_END
+ 
+ ROM_START( m68705r3 )
+diff --git a/src/mame/taito/wyvernf0.cpp b/src/mame/taito/wyvernf0.cpp
+index 7707a3bf..588eb9a8 100644
+--- a/src/mame/taito/wyvernf0.cpp
++++ b/src/mame/taito/wyvernf0.cpp
+@@ -97,6 +97,7 @@ private:
+ 
+ 	// video-related
+ 	tilemap_t  *m_tilemap[2]{};
++	bitmap_ind16 m_monitor[2]; // StereoStation: the lower monitor's picture (the ground) and the upper one's (the air)
+ 
+ 	// misc
+ 	bool       m_sound_nmi_enable = false;
+@@ -161,6 +162,9 @@ void wyvernf0_state::video_start()
+ 	m_tilemap[0]->set_transparent_pen(0);
+ 	m_tilemap[1]->set_transparent_pen(0);
+ 
++	m_monitor[0].allocate(32*8, 32*8);
++	m_monitor[1].allocate(32*8, 32*8);
++
+ 	m_tilemap[0]->set_scrolldx(0x12, 0xf4);
+ 	m_tilemap[0]->set_scrolldy(   0,    0);
+ 
+@@ -269,15 +273,37 @@ if (machine().input().code_pressed(KEYCODE_Z))
+ 	m_tilemap[0]->set_scrollx(0, m_scrollram[2]);
+ 	m_tilemap[0]->set_scrolly(0, m_scrollram[3]);
+ 
+-	bitmap.fill(0, cliprect);
+-
+-	// background monitor
+-	if (BIT(layers_ctrl, 0))    m_tilemap[0]->draw(screen, bitmap, cliprect, 0, 0);
+-	if (BIT(layers_ctrl, 2))    draw_sprites(bitmap, cliprect, false);
+-
+-	// foreground monitor
+-	if (BIT(layers_ctrl, 3))    draw_sprites(bitmap, cliprect, true);
+-	if (BIT(layers_ctrl, 1))    m_tilemap[1]->draw(screen, bitmap, cliprect, 0, 0);
++	/* StereoStation: the cabinet's two monitors as two pictures, then as the two eyes' (the screen is twice as tall as
++	   the game's 224 rows: the left eye's first, so that turned upright they're side by side), the upper monitor's
++	   layer nearer: WYVERN_DEPTH pixels each way, as the half-silvered mirror showed it floating over the ground */
++	constexpr int WYVERN_DEPTH = 4;
++	const rectangle game(0*8, 32*8-1, 2*8, 30*8-1); // the game's own visible area
++	if (cliprect.min_y != screen.visible_area().min_y)
++		return 0; // (drawn whole, once a frame)
++
++	m_monitor[0].fill(0, game);
++	if (BIT(layers_ctrl, 0))    m_tilemap[0]->draw(screen, m_monitor[0], game, 0, 0);
++	if (BIT(layers_ctrl, 2))    draw_sprites(m_monitor[0], game, false);
++
++	m_monitor[1].fill(0, game); // (0: nothing drawn: the layer's pen 0 is see-through, and its pixels never 0)
++	if (BIT(layers_ctrl, 3))    draw_sprites(m_monitor[1], game, true);
++	if (BIT(layers_ctrl, 1))    m_tilemap[1]->draw(screen, m_monitor[1], game, 0, 0);
++
++	// turned upright (ROT270), a row here is a column there, a later row further right: the nearer layer further
++	// right in the left eye, further left in the right eye
++	for (int eye = 0; eye < 2; eye++)
++	{
++		const int shift = eye ? -WYVERN_DEPTH : WYVERN_DEPTH;
++		for (int y = game.min_y; y <= game.max_y; y++)
++		{
++			const int from = y - shift;
++			const uint16_t *g = &m_monitor[0].pix(y);
++			const uint16_t *a = (from >= game.min_y && from <= game.max_y) ? &m_monitor[1].pix(from) : nullptr;
++			uint16_t *d = &bitmap.pix(y - game.min_y + eye * game.height());
++			for (int x = game.min_x; x <= game.max_x; x++)
++				d[x] = (a && a[x]) ? a[x] : g[x];
++		}
++	}
+ 
+ 	return 0;
+ }
+@@ -631,8 +657,10 @@ void wyvernf0_state::wyvernf0(machine_config &config)
+ 	screen_device &screen(SCREEN(config, "screen", SCREEN_TYPE_RASTER));
+ 	screen.set_refresh_hz(60);
+ 	screen.set_vblank_time(ATTOSECONDS_IN_USEC(0));
+-	screen.set_size(32*8, 32*8);
+-	screen.set_visarea(0*8, 32*8-1, 2*8, 30*8-1);
++	// StereoStation: both eyes, each the game's 224 rows (screen_update), each 3:4 upright: 3:2 together
++	screen.set_size(32*8, 56*8);
++	screen.set_visarea(0*8, 32*8-1, 0, 56*8-1);
++	screen.set_physical_aspect(2, 3);
+ 	screen.set_screen_update(FUNC(wyvernf0_state::screen_update));
+ 	screen.set_palette("palette");
+ 

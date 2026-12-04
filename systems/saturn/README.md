@@ -57,7 +57,8 @@ YmirStation is built to play Saturn games as the console does:
   Use scraped art beside games) (see *Covers: scrape your games with Skraper*).
 - **Settings from your phone**: every setting is also on a page in your phone's or computer's browser, on the same
   network (turn it on in Settings > System > Settings from your phone, and scan its QR code); the first start's setup
-  can be done from there too.
+  can be done from there too, a page at a time (each ends with Continue, the last with Done). A new NFS share
+  starts with your last one's server and folder, as on the console.
 - **Eight themes**: the Saturn's own four (Saturn, Saturn Grey, Dusk and Granite) and Arcade, Bubblegum, Midnight and
   Terminal, each with its own colours, fonts and shelf.
 
@@ -196,6 +197,9 @@ touchpad + R3, L3 + R3 or Options + touchpad.
 - **Settings > Controls**: each player's controller (Automatic by default), the Virtua Gun's crosshair (its style,
   colour and size), adaptive triggers (on: the Virtua Gun's trigger clicks; off: the triggers move freely).
 - **Per game**: press the left and right triggers at the top of Settings to change a setting for one game only.
+- **Settings > System > Reset to Factory Settings**: every setting back to how it was when YmirStation was installed,
+  and every game's own settings removed (your games, saves and save states stay). It asks first. After an update
+  your settings are kept; this is the way back if something goes wrong.
 
 ## Known limitations
 

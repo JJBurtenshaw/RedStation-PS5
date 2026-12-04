@@ -847,6 +847,22 @@ static const char *const BOXARTS_INDEXES[LIBRARY_MEDIA_COUNT] = {"md-boxarts-ind
                                                                  "32x-boxarts-index.txt", "mdcd-boxarts-index.txt"};
 #define BOXARTS_BASE BOXARTS_BASES[job->media]
 #define BOXARTS_INDEX BOXARTS_INDEXES[job->media]
+#elif defined(STATION_STEREO)
+/* StereoStation: libretro-thumbnails' folders by the game's media (library_media): Master System, NES (the Famicom's
+ * cartridges are in it), Famicom Disk System, and the arcade games (their flyers, in its FBNeo folder: the sets' names
+ * are MAME's too); lists written by tools/make-art-index.py --stereo */
+#define ART_BY_NAME 1
+#define THUMBS "https://raw.githubusercontent.com/libretro-thumbnails/"
+static const char *const BOXARTS_BASES[LIBRARY_MEDIA_COUNT] = {
+    THUMBS "Sega_-_Master_System_-_Mark_III/master/Named_Boxarts/",
+    THUMBS "Nintendo_-_Nintendo_Entertainment_System/master/Named_Boxarts/",
+    THUMBS "Nintendo_-_Family_Computer_Disk_System/master/Named_Boxarts/",
+    THUMBS "FBNeo_-_Arcade_Games/master/Named_Boxarts/"};
+#undef THUMBS
+static const char *const BOXARTS_INDEXES[LIBRARY_MEDIA_COUNT] = {"sms-boxarts-index.txt", "nes-boxarts-index.txt",
+                                                                 "fds-boxarts-index.txt", "fbneo-boxarts-index.txt"};
+#define BOXARTS_BASE BOXARTS_BASES[job->media]
+#define BOXARTS_INDEX BOXARTS_INDEXES[job->media]
 #elif defined(STATION_ART_PREFIX)
 /* another system's: libretro-thumbnails' folder its profile names (STATION_THUMBNAILS; none: no downloads), and its
  * list, assets/<prefix>-boxarts-index.txt (tools/make-art-index.py --system) */

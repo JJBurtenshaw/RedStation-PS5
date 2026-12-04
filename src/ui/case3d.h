@@ -52,6 +52,9 @@ float case3d_max_pitch(void);
 /* The launch animation of the case drawn next (case3d_draw takes it and forgets it): `open` (0..1) swings its lid open on
  * the hinge, `spin` (radians) turns the CD on its tray; `in_tray`: the CD stays flat on the tray, without lifting or growing. */
 void case3d_launch(float open, float spin, bool in_tray);
+/* Forgets what was set for the next case (its launch, its disc or cartridge's scan, turning round) when no case is drawn
+ * after all (StereoStation's arcade posters) */
+void case3d_skip(void);
 /* The next case drawn's disc or cartridge is this picture of it (another frontend's scan: a whole disc, square; a
  * cartridge or HuCard, its background clear), instead of the CD's printed ring over the cover or the generic cartridge
  * with the cover as its label; NULL (or not called): those. Taken by the next case3d_draw only. */

@@ -2645,6 +2645,16 @@ void case3d_cartridge(int kind)
     cart_next = kind >= 1 && kind <= 3 ? kind : 0; /* (3: StereoStation's Master System cartridge) */
 }
 
+void case3d_skip(void)
+{
+    launch_on = launch_tray = false;
+    launch_open = launch_spin = 0.0f;
+    disc_art_next = NULL;
+    disc_wait_next = false;
+    back_next = false;
+    top_art_next = NULL;
+}
+
 void case3d_launch(float open, float spin, bool in_tray)
 {
     launch_on = true;

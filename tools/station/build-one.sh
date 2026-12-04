@@ -26,6 +26,8 @@
 #   GEARSYSTEM_SOURCE StereoStation: a checkout of Gearsystem, cloned there if missing         (default: ~/Gearsystem)
 #   MESEN_SOURCE      StereoStation: a checkout of Mesen, cloned there if missing              (default: ~/Mesen)
 #   GEARSYSTEM_COMMIT, MESEN_COMMIT  the commits to build (default: the ones the app is tested on); "current": as they are
+#   MAME_SOURCE       StereoStation: a checkout of MAME (libretro's), cloned there if missing  (default: ~/MAME)
+#   MAME_COMMIT       the MAME commit to build (default: the one its patches are made for); "current": as checked out
 #   RC                a release candidate: RC=1 builds version X.Y.Z-rc1 (the profile's version, its suffix added),
 #                     zipped as <App>-PS5-vX.Y.Z-rc1.zip. Put it on the console with tools/station/upload.sh; it is never
 #                     published. The in-app updater offers it X.Y.Z once that is released.
@@ -57,6 +59,8 @@ GEARSYSTEM_SOURCE=${GEARSYSTEM_SOURCE:-$HOME/Gearsystem}
 GEARSYSTEM_COMMIT=${GEARSYSTEM_COMMIT:-103beac} # drhelius/Gearsystem, with its SegaScope 3-D Glasses support
 MESEN_SOURCE=${MESEN_SOURCE:-$HOME/Mesen}
 MESEN_COMMIT=${MESEN_COMMIT:-e118095} # SourMesen/Mesen, its last (0.9.9 and after)
+MAME_SOURCE=${MAME_SOURCE:-$HOME/MAME}
+MAME_COMMIT=${MAME_COMMIT:-cbcc82810e126c0fdb6fbae4ecef66bf71ff3dde} # libretro/mame, MAME 0.289: its patches' commit
 case $SYSTEM in
 saturn) APP_NAME=YmirStation TITLE_ID=PPSA98642 ;;
 pce) APP_NAME=TurboStation TITLE_ID=PPSA98643 ;;
@@ -162,6 +166,10 @@ checkout() {
 }
 checkout Gearsystem "$GEARSYSTEM_SOURCE" https://github.com/drhelius/Gearsystem.git "$GEARSYSTEM_COMMIT"
 checkout Mesen "$MESEN_SOURCE" https://github.com/SourMesen/Mesen.git "$MESEN_COMMIT"
+# (MAME's history is large: its files fetched only as they're checked out)
+[[ -d $MAME_SOURCE/.git ]] || git clone --filter=blob:none https://github.com/libretro/mame.git "$MAME_SOURCE" ||
+    die "couldn't get MAME's source"
+checkout MAME "$MAME_SOURCE" https://github.com/libretro/mame.git "$MAME_COMMIT"
 elif [[ $SYSTEM == saturn ]]; then
 step "Ymir source ($YMIR_SOURCE)"
 [[ -d $YMIR_SOURCE/.git ]] || git clone https://github.com/ymir-emu/Ymir.git "$YMIR_SOURCE" ||
@@ -230,6 +238,15 @@ elif [[ $SYSTEM == md ]] && grep -q -- '--md' tools/make-art-index.py 2>/dev/nul
         python3 tools/make-art-index.py --md ||
             echo "warning: the lists couldn't be written; covers still come by exact name (run again later to add them)"
     fi
+elif [[ $SYSTEM == stereo ]] && grep -q -- '--stereo' tools/make-art-index.py 2>/dev/null; then
+    step "StereoStation picture lists (Master System, NES, Disk System, arcade)"
+    if [[ -s assets/sms-boxarts-index.txt && -s assets/nes-boxarts-index.txt && -s assets/fds-boxarts-index.txt &&
+          -s assets/fbneo-boxarts-index.txt ]]; then
+        echo "already there"
+    else
+        python3 tools/make-art-index.py --stereo ||
+            echo "warning: the lists couldn't be written; covers still come by exact name (run again later to add them)"
+    fi
 elif [[ $SYSTEM == saturn ]] && grep -q -- '--saturn' tools/make-art-index.py 2>/dev/null; then
     step "Saturn picture lists"
     if [[ -s assets/saturn-boxarts-index.txt ]]; then
@@ -287,6 +304,7 @@ fi
 
 step "Building $APP_NAME"
 export YMIR_SOURCE GEARGRAFX_SOURCE BLASTEM_SOURCE BSNES_SOURCE BEETLE_VB_SOURCE GEARSYSTEM_SOURCE MESEN_SOURCE SYSTEM
+export MAME_SOURCE
 make
 
 zip=dist/$TITLE_ID.zip

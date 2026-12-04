@@ -1,7 +1,7 @@
-StereoStation-PS5 by JJBurtenshaw - the 3D games of the Master System and the NES, in 3D, for PS5
+StereoStation-PS5 by JJBurtenshaw - the 3D games of the Master System, the NES and the arcade, in 3D, for PS5
 GNU General Public License v3 or later.
 
-StereoStation is Gearsystem and Mesen, with the interface of SwanStationPS5 (by AngelXex,
+StereoStation is Gearsystem, Mesen and MAME, with the interface of SwanStationPS5 (by AngelXex,
 https://github.com/darkxex/SwanStationPS5), as YmirStation, TurboStation, MegaStation, CycleStation and RedStation
 share it.
 SwanStationPS5's licence: LICENSE-SwanStationPS5.txt (GPL v3 or later).
@@ -20,6 +20,18 @@ Mesen (the NES and Famicom emulator, by Sour, with its libretro core), with Ster
   GPL-3.0), hqx (Maxim Stepin, LGPL-2.1-or-later), Scale2x (Andrea Mazzoleni, GPL-2.0-or-later), 2xSaI, Super 2xSaI
   and Super Eagle (as RetroArch's, Hans-Kristian Arntzen and Daniel De Matteis, GNU GPL), and md5 and sha1 (public
   domain)
+
+MAME (the arcade emulator, by the MAME team, with libretro's core: just the drivers of SubRoc-3D, 3-D Thunder
+  Ceptor II, Continental Circus and Wyvern F-0, and what they use), with StereoStation's changes in cores/mame/patches:
+  each frame's eye from the games' shutter outputs, their 3D switches on, Wyvern F-0's two monitors drawn apart, and
+  building for the PS5
+  MAME as a whole: GNU GPL v2 or later; most of its files BSD-3-Clause - LICENSE-MAME.txt -
+  https://github.com/mamedev/mame (https://github.com/libretro/mame)
+  with, each under the licence in its source files (MAME's 3rdparty folder): Lua, LuaFileSystem, lua-zlib and lua-linenoise (MIT), lsqlite3
+  (MIT), sol2 (MIT), SQLite (public domain), zlib (zlib License), Zstandard (BSD-3-Clause), FLAC (BSD-3-Clause),
+  Expat (MIT), libjpeg (the Independent JPEG Group's licence), the LZMA SDK (Igor Pavlov, public domain), utf8proc
+  (MIT), AsmJit (zlib License), Berkeley SoftFloat 3 (BSD-3-Clause), ymfm (BSD-3-Clause), WDL's FFT (zlib License),
+  linenoise (BSD-2-Clause), Asio (Boost Software License 1.0), pugixml (MIT) and RapidJSON (MIT)
 
 hmd2 (PS VR2 output: the headset library), from Photo Splat VR by Papyszoo, unchanged (third_party/hmd2, its
   NOTICE.md) - GNU GPL v3 or later - https://github.com/Papyszoo/photo-splat-vr

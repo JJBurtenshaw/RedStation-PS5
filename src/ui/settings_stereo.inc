@@ -22,7 +22,7 @@ static const Row STEREO_PADS[] = {
 
 static const char *const STEREO_GUNS[] = {"Automatic", "Light Phaser", "Off"};
 static const Row STEREO_GUN[] = {
-    {"Accessories", "Light gun", "Sega's Light Phaser in the Master System's port 1, aimed by tilting the controller (its motion sensor; {R3} centres it); {R2} fires; hold {L2} or {Square} to aim off the screen. Automatic: for the games made for it (Missile Defense 3-D, Marksman Shooting, Safari Hunt, Shooting Gallery, Gangster Town, Rambo III, Wanted, Rescue Mission, Space Gun). Its crosshair is drawn into the game's picture, so it shows in the headset too.",
+    {"Accessories", "Light gun", "Sega's Light Phaser in the Master System's port 1, aimed by tilting the controller (its motion sensor; {R3} centres it); {R2} fires; hold {L2} or {Square} to aim off the screen. Automatic: for Missile Defense 3-D, the 3D game made for it. Its crosshair is drawn into the game's picture, so it shows in the headset too.",
      K_CHOICE, APPLY_NEXT_GAME, SP_NONE, false, INT_FIELD(md_gun), STEREO_GUNS, 3, 0, NULL},
     {NULL, "Crosshair", "With the Light Phaser: a mark where the controller aims. Off: aim by the game's own sights, as with the real gun.",
      K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(crosshair), CROSSHAIR_STYLES, 6, 0, NULL},
@@ -48,11 +48,6 @@ static const Row STEREO_FDS[] = {
 static const Row STEREO_LAUNCH[] = {
     {NULL, "Cartridge animation", "When a game starts, its cartridge comes out towards you.",
      K_TOGGLE, APPLY_NOW, SP_NONE, true, BOOL_FIELD(cart_animation), OFF_ON, 2, 0, NULL},
-};
-
-static const Row STEREO_SAVES[] = {
-    {NULL, "Saves", "Each game's battery-backed save RAM: see them, export them, delete them, or import a .sav file. Also on the shelf with {Touchpad}.",
-     K_ACTION, APPLY_NOW, SP_MEMCARDS, true, NO_FIELD, NULL, 0, 0, NULL},
 };
 
 
@@ -100,7 +95,7 @@ static const StationSwap STATION_SWAPS[] = {
     SWAP(CONTROLS, "Light gun", STEREO_GUN),
     DROP(CONTROLS, "Stick response"),
     SWAP(CONTROLS, "Touchpad shortcuts", STATION_HOTKEYS),
-    SWAP(LIBRARY, "Memory cards", STEREO_SAVES),
+    DROP(LIBRARY, "Memory cards"), /* no Saves screen (STATION_NO_SAVES_SCREEN): none of its games keeps save RAM */
     SWAP(LIBRARY, "Disc animation", STEREO_LAUNCH), /* cartridges only */
     DROP(LIBRARY, "Case size"), /* snap cases, boxes and Disk System cases, each its own size */
     DROP(SYSTEM, "Start BIOS"),

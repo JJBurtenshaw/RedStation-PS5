@@ -44,6 +44,8 @@
           background:var(--row); color:var(--text); }
   button.action { border:0; border-radius:999px; padding:9px 16px; background:var(--on); color:#fff;
                   font:inherit; margin-top:10px; align-self:flex-start; }
+  button.continue { display:block; width:100%; margin:18px 0 8px; padding:12px 16px; font-weight:600; }
+  .done { margin:18px 0 8px; padding:12px 16px; text-align:center; font-weight:600; }
   input[type=search], input.note { width:100%; border:0; border-radius:10px; padding:10px 12px;
            background:var(--row); color:var(--text); font:inherit; }
   details { background:var(--card); border-radius:16px; margin-top:10px; }
@@ -70,6 +72,8 @@
 <script>
 let data = null, tab = 0, busy = false, saves = null, filter = '', openGame = null;
 let editingSlider = false;
+/* the Saves tab: in every app but those without a Saves screen (StereoStation: settings_json's "saves":false) */
+function hasSaves() { return !data || data.saves !== false; }
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -78,14 +82,26 @@ function el(tag, cls, text) {
   return e;
 }
 
+/* Typing in a box, or a sign-in typed and not sent yet: the page isn't drawn again meanwhile (drawing it again makes new
+ * boxes, and a phone's keyboard closes as the box it was typing in goes). The NFS boxes keep what's typed in them
+ * (nfsDraft, nfsAddDraft) instead, so the rest of the page still follows the console */
+function typing() {
+  const a = document.activeElement;
+  if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !['range', 'checkbox', 'button', 'submit', 'file'].includes(a.type))))
+    return true;
+  return document.querySelector('[data-dirty]') !== null;
+}
+function dirtyOnInput(box) { box.addEventListener('input', () => { box.dataset.dirty = '1'; }); }
+
 async function load() {
-  if (busy || editingSlider) return;
-  if (data && tab === data.tabs.length) return; /* the Saves tab refreshes itself */
+  if (busy || editingSlider || typing()) return;
+  if (data && hasSaves() && tab === data.tabs.length) return; /* the Saves tab refreshes itself */
   try {
     const r = await fetch('/api/settings', {cache: 'no-store'});
     const next = await r.json();
-    if (busy || editingSlider) return;
+    if (busy || editingSlider || typing()) return;
     data = next;
+    if (!hasSaves() && tab >= data.tabs.length) tab = 0;
     render();
     document.getElementById('status').textContent = '';
   } catch (e) {
@@ -107,12 +123,14 @@ function render() {
   tabs.replaceChildren();
   data.tabs.forEach((t, i) => {
     const b = el('button', i === tab ? 'on' : '', t.name);
-    b.onclick = () => { tab = i; render(); };
+    b.onclick = () => { tab = i; finished = false; render(); };
     tabs.appendChild(b);
   });
-  const sb = el('button', tab === data.tabs.length ? 'on' : '', 'Saves');
-  sb.onclick = () => { tab = data.tabs.length; render(); loadSaves(); };
-  tabs.appendChild(sb);
+  if (hasSaves()) {
+    const sb = el('button', tab === data.tabs.length ? 'on' : '', 'Saves');
+    sb.onclick = () => { tab = data.tabs.length; finished = false; render(); loadSaves(); };
+    tabs.appendChild(sb);
+  }
   const rows = document.getElementById('rows');
   rows.replaceChildren();
   if (tab === data.tabs.length) { renderSaves(rows); return; }
@@ -169,12 +187,23 @@ function render() {
     }
     card.appendChild(row);
   }
+  /* Continue: on to the next tab (the Saves last), so a setup from the phone goes through them in turn; Done on the last */
+  const next = tab + 1;
+  if (next >= data.tabs.length && !hasSaves()) { rows.appendChild(doneButton()); return; }
+  const go = el('button', 'action continue', 'Continue: ' + (next < data.tabs.length ? data.tabs[next].name : 'Saves'));
+  go.onclick = () => {
+    tab = next;
+    render();
+    if (tab === data.tabs.length) loadSaves();
+    window.scrollTo(0, 0);
+  };
+  rows.appendChild(go);
 }
 
 /* ---- RetroAchievements: sign in from the phone (the password goes to
    retroachievements.org through YmirStation and isn't kept; YmirStation keeps a token) ---- */
 
-let accountMessage = '', nfsMessage = '', nfsDraft = null;
+let accountMessage = '', nfsMessage = '', nfsDraft = null, nfsAddDraft = null;
 
 function renderNfs(rows) {
   rows.appendChild(el('div', 'group', 'NFS shares'));
@@ -188,21 +217,36 @@ function renderNfs(rows) {
   box.spellcheck = false;
   box.autocapitalize = 'none';
   box.placeholder = 'nfs://192.168.1.85/saturn';
-  box.value = nfsDraft !== null ? nfsDraft : data.nfs.shares.split(';').join('\n');
+  box.value = nfsDraft !== null ? nfsDraft : data.nfs.shares.split(';').filter(Boolean).join('\n');
   box.oninput = () => { nfsDraft = box.value; };
+  /* a new share, started as the console starts it (the last share's server and folder): added to the list as it's applied */
+  const add = el('input');
+  add.type = 'text';
+  add.inputMode = 'url';
+  /* the cursor after the folder it starts with, ready for the rest of the address */
+  add.onfocus = () => setTimeout(() => add.setSelectionRange(add.value.length, add.value.length));
+  add.spellcheck = false;
+  add.autocapitalize = 'none';
+  add.placeholder = 'Add a share: nfs://192.168.1.85/saturn';
+  add.value = nfsAddDraft !== null ? nfsAddDraft : (data.nfs.start || '');
+  add.oninput = () => { nfsAddDraft = add.value; };
   const go = el('button', 'action', 'Apply');
   go.type = 'submit';
-  form.append(box, go);
+  form.append(box, el('div', 'help', 'Add a share'), add, go);
   form.onsubmit = async (e) => {
     e.preventDefault();
     go.disabled = true;
     nfsMessage = 'Applying…';
     msg.textContent = nfsMessage;
     try {
-      const r = await fetch('/api/nfs', {method: 'POST', body: box.value.split('\n').map(s => s.trim()).filter(Boolean).join(';')});
+      /* the new share too, once it's more than the folder it started as */
+      const lines = box.value.split('\n').map(s => s.trim()).filter(Boolean);
+      const extra = add.value.trim();
+      if (extra && extra !== (data.nfs.start || '') && !lines.includes(extra)) lines.push(extra);
+      const r = await fetch('/api/nfs', {method: 'POST', body: lines.join(';')});
       const j = await r.json();
       nfsMessage = j.ok ? 'Done. The console is connecting to the servers.' : (j.error || 'Could not apply.');
-      if (j.ok) nfsDraft = null;
+      if (j.ok) { nfsDraft = null; nfsAddDraft = null; }
     } catch (err) {
       nfsMessage = 'YmirStation isn’t answering.';
     }
@@ -246,6 +290,8 @@ function renderAccount(rows) {
     pass.type = 'password';
     pass.placeholder = 'Password';
     pass.autocomplete = 'current-password';
+    dirtyOnInput(user);
+    dirtyOnInput(pass);
     const go = el('button', 'action', 'Sign in');
     go.type = 'submit';
     form.append(user, pass, go);
@@ -263,6 +309,8 @@ function renderAccount(rows) {
         accountMessage = 'YmirStation isn’t answering.';
       }
       pass.value = '';
+      user.removeAttribute('data-dirty');
+      pass.removeAttribute('data-dirty');
       go.disabled = false;
       setTimeout(load, 600);
       msg.textContent = accountMessage;
@@ -281,7 +329,7 @@ async function loadSaves() {
   try {
     const r = await fetch('/api/saves', {cache: 'no-store'});
     saves = await r.json();
-    render();
+    if (!typing()) render(); /* (not while a note or the search is being typed) */
   } catch (e) { document.getElementById('status').textContent = 'Could not read the saves.'; }
 }
 
@@ -322,9 +370,26 @@ function download(url) {
 function renderSaves(rows) {
   const search = document.createElement('input');
   search.type = 'search'; search.placeholder = 'Find a game'; search.value = filter;
-  search.oninput = () => { filter = search.value; render(); setTimeout(() => {
-    const s = document.querySelector('input[type=search]'); if (s) { s.focus(); s.selectionStart = s.value.length; } }); };
+  /* the list below it is made again as it's typed in, never the box itself (a phone's keyboard stays open) */
+  const list = el('div');
+  search.oninput = () => { filter = search.value; list.replaceChildren(); fillSaves(list); };
   rows.appendChild(search);
+  rows.appendChild(list);
+  fillSaves(list);
+  rows.appendChild(doneButton());
+}
+
+/* Done, at the end of the last tab: every change is on the console already (each one is sent as it's made) */
+let finished = false; /* Done pressed (kept as the page is drawn again, until another tab is chosen) */
+function doneButton() {
+  const note = () => el('div', 'done', 'All set: your settings are on the PS5. You can close this page.');
+  if (finished) return note();
+  const b = el('button', 'action continue', 'Done');
+  b.onclick = () => { finished = true; b.replaceWith(note()); };
+  return b;
+}
+
+function fillSaves(rows) {
   if (!saves) { rows.appendChild(el('div', 'help', 'Loading…')); return; }
   const f = filter.toLowerCase();
   for (const g of saves.games) {

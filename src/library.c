@@ -26,6 +26,10 @@
 #define MAX_DIR_FILES 64
 #define MAX_ROOT_ENTRIES 4096 /* entries read from the games folder (static: 1 MB of names) */
 
+#if defined(STATION_STEREO)
+#include "core/stereo_titles.h"
+#endif
+
 /* Loadable images, best first: a playlist beats a single disc. */
 #if defined(STATION_ROM_EXTENSIONS)
 /* A zip named as another frontend's art or media folder (media.zip, images.zip, downloaded_media.zip...): a folder of
@@ -46,7 +50,19 @@ static bool zip_is_art(const char *name)
 }
 #endif
 
+static int image_rank_any(const char *name);
+
 static int image_rank(const char *name)
+{
+#if defined(STATION_STEREO)
+    /* StereoStation plays the 3D games only (in 2D too, on a TV): no other game is listed */
+    if (!stereo_title_known(name))
+        return 0;
+#endif
+    return image_rank_any(name);
+}
+
+static int image_rank_any(const char *name)
 {
     const char *ext = path_ext(name);
     if (str_icmp(ext, "m3u") == 0)
@@ -120,10 +136,21 @@ static void extract_serial(const char *name, char *serial, size_t size)
  * "Chrono Cross (USA) (Disc 1)"      -> "Chrono Cross (USA)" */
 static void clean_title(const char *raw, char *out, size_t size)
 {
+#if defined(STATION_STEREO)
+    {
+        /* an arcade game: its name, not its zip's short code */
+        const StereoTitleInfo *info = stereo_title_info(raw);
+        if (info && info->name)
+        {
+            str_copy(out, size, info->name);
+            return;
+        }
+    }
+#endif
     char buf[256];
     str_copy(buf, sizeof(buf), raw);
     char *dot = strrchr(buf, '.');
-    if (dot && image_rank(buf) > 0)
+    if (dot && image_rank_any(buf) > 0)
         *dot = '\0';
 
     char result[256];
@@ -325,6 +352,18 @@ int library_game_region(const Game *g)
         const char *name = g->disc_name[0] ? g->disc_name : g->title;
         if (!str_icmp(path_ext(g->path), "fds") || strstr(name, "Japan") || strstr(g->path, "_Japan"))
             return 3;
+        /* else by the game (src/core/stereo_titles.h): the NES's 3D games came out in America only, the Famicom's in
+         * Japan only, Out Run 3-D and Line of Fire in Europe only, and the other SegaScope games are taken as the
+         * American releases. An arcade game: none (its sets are its regions: the version menu) */
+        const StereoTitleInfo *info = stereo_title_info(g->path);
+        if (info && strcmp(info->platform, "Arcade"))
+        {
+            if (!strcmp(info->platform, "NES"))
+                return 1;
+            if (!strncmp(info->platform, "Famicom", 7))
+                return 3;
+            return !strcmp(info->key, "outrun3d") || !strcmp(info->key, "lineoffire") ? 2 : 1;
+        }
     }
 #endif
     if (!serial[0])
@@ -371,6 +410,20 @@ int library_media(const Game *g)
     return 1; /* .cue, .chd, .m3u...: a CD */
 #elif defined(STATION_MD)
     return g && g->path[0] ? library_media_of_path(g->path) : LIBRARY_MD_CART;
+#elif defined(STATION_STEREO)
+    /* by what the game is (src/core/stereo_titles.h: every game the shelf shows is there), else by its file */
+    if (!g)
+        return LIBRARY_STEREO_SMS;
+    const StereoTitleInfo *info = stereo_title_info(g->path);
+    if (info)
+        return !strcmp(info->platform, "Arcade")                ? LIBRARY_STEREO_ARCADE
+               : !strcmp(info->platform, "Famicom Disk System") ? LIBRARY_STEREO_FDS
+               : !strcmp(info->platform, "Master System")       ? LIBRARY_STEREO_SMS
+                                                                : LIBRARY_STEREO_NES;
+    const char *ext = path_ext(g->path);
+    return !str_icmp(ext, "fds")                                                     ? LIBRARY_STEREO_FDS
+           : !str_icmp(ext, "nes") || !str_icmp(ext, "unf") || !str_icmp(ext, "unif") ? LIBRARY_STEREO_NES
+                                                                                     : LIBRARY_STEREO_SMS;
 #else
     (void)g;
     return 0;
@@ -1389,6 +1442,10 @@ static void scan_root(Library *lib, const char *root)
         path_join(full, sizeof(full), root, entries[i]);
         if (path_is_dir(full))
         {
+#if defined(STATION_STEREO)
+            if (!str_icmp(entries[i], "samples"))
+                continue; /* the arcade games' samples (MAME's, beside them: subroc3d.zip), not games */
+#endif
             if (scan_game_folder(lib, full, entries[i]) && depth < 3)
             {
                 if (sub_count == sub_cap)
@@ -1408,6 +1465,20 @@ static void scan_root(Library *lib, const char *root)
         int rank = image_rank(entries[i]);
         if (rank == 0 || (rank == 1 && root_has_sheet))
             continue;
+#if defined(STATION_STEREO)
+        {
+            /* an arcade game's other ROM sets: one game, its best set beside it (the others are offered as it starts) */
+            const StereoArcadeSet *set = stereo_arcade_set(entries[i]);
+            bool better = false;
+            for (int k = 0; set && k < n && !better; ++k)
+            {
+                const StereoArcadeSet *other = k != i ? stereo_arcade_set(entries[k]) : NULL;
+                better = other && !strcmp(other->key, set->key) && other->rank < set->rank;
+            }
+            if (better)
+                continue;
+        }
+#endif
         Game *g = add_game(lib);
         if (!g)
             break; /* the library is full */

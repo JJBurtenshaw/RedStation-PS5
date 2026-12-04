@@ -25,6 +25,12 @@ cartridges).
 
     python tools/make-art-index.py --md
 
+StereoStation: --stereo writes sms-*-index.txt (Master System), nes-*-index.txt (NES and Famicom cartridges),
+fds-*-index.txt (Famicom Disk System) and fbneo-*-index.txt (the arcade games, from its FBNeo folder: MAME's set names): covers, title screens and
+gameplay pictures, no bezels.
+
+    python tools/make-art-index.py --stereo
+
 Another Station system (its profile's STATION_ART_PREFIX, STATION_THUMBNAILS, STATION_BEZELS and STATION_BEZEL_FOLDER):
 --system writes <prefix>-*-index.txt from those folders (the bezels are left out without them).
 
@@ -73,6 +79,17 @@ for prefix, bezels, bezel_folder, thumbs in [
         (f"libretro-thumbnails/{thumbs}", "Named_Boxarts/", f"{prefix}-boxarts-index.txt"),
     ]
 
+# StereoStation: by library_media (src/library.c): no bezels (the eyes' pictures fill the view)
+STEREO_LISTS = []
+for prefix, thumbs in [
+    ("sms", "Sega_-_Master_System_-_Mark_III"),
+    ("nes", "Nintendo_-_Nintendo_Entertainment_System"),
+    ("fds", "Nintendo_-_Family_Computer_Disk_System"),
+    ("fbneo", "FBNeo_-_Arcade_Games"),
+]:
+    STEREO_LISTS += [(f"libretro-thumbnails/{thumbs}", f"Named_{kind}/", f"{prefix}-{kind.lower()}-index.txt")
+                     for kind in ("Snaps", "Titles", "Boxarts")]
+
 LISTS = [
     ("thebezelproject/bezelproject-PSX", "retroarch/overlay/GameBezels/PSX/", "bezels-index.txt"),
     ("libretro-thumbnails/Sony_-_PlayStation", "Named_Snaps/", "snaps-index.txt"),
@@ -119,8 +136,8 @@ def station_lists(prefix, thumbs, bezels="", bezel_folder=""):
 def main():
     import sys
     system = ("saturn" if "--saturn" in sys.argv[1:] else "pce" if "--pce" in sys.argv[1:]
-              else "md" if "--md" in sys.argv[1:] else "")
-    lists = {"saturn": SATURN_LISTS, "pce": PCE_LISTS, "md": MD_LISTS}.get(system, LISTS)
+              else "md" if "--md" in sys.argv[1:] else "stereo" if "--stereo" in sys.argv[1:] else "")
+    lists = {"saturn": SATURN_LISTS, "pce": PCE_LISTS, "md": MD_LISTS, "stereo": STEREO_LISTS}.get(system, LISTS)
     if "--system" in sys.argv[1:]:
         args = sys.argv[sys.argv.index("--system") + 1:]
         if len(args) < 2:

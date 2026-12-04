@@ -51,7 +51,8 @@ APP_CORE ?= beetle-vb
 APP_PARAM ?= systems/vb/sce_sys/param.json
 APP_SCE_SYS ?= systems/vb/sce_sys
 else ifeq ($(SYSTEM),stereo)
-# StereoStation: the 3D games of the Master System (Gearsystem) and the NES and Famicom (Mesen), in 3D (src/core/stereo_rgb.c)
+# StereoStation: the 3D games of the Master System (Gearsystem), the NES and Famicom (Mesen) and the arcade (MAME), in 3D
+# (src/core/stereo_rgb.c)
 STATION_DEFINITIONS := STATION_SYSTEM_STEREO=1
 APP_CORE ?= stereo
 APP_PARAM ?= systems/stereo/sce_sys/param.json
@@ -209,7 +210,7 @@ else ifeq ($(APP_CORE),stereo)
 # StereoStation: Gearsystem's and Mesen's libretro cores (tools/build-gearsystem.sh, tools/build-mesen.sh), no libchdr
 # (src/ra/chd_reader.c does without); the other systems' data and theme fonts left out, and the other systems'
 # cartridges' pictures
-SwanStationPS5_STEREO := build/gearsystem-ps5/libgearsystem.a build/mesen-ps5/libmesen.a
+SwanStationPS5_STEREO := build/gearsystem-ps5/libgearsystem.a build/mesen-ps5/libmesen.a build/mame-ps5/libmame.a
 APP_ASSETS_EXCLUDE ?= sbi_files cheats-index.txt chtdb-index.txt chtdb-patches-index.txt bezels-index.txt \
 	boxarts-index.txt snaps-index.txt titles-index.txt game-kinds.txt game-tips.txt qr-github.png \
 	saturn-bezels-index.txt saturn-boxarts-index.txt saturn-snaps-index.txt saturn-titles-index.txt \
@@ -225,7 +226,9 @@ APP_ASSETS_EXCLUDE ?= sbi_files cheats-index.txt chtdb-index.txt chtdb-patches-i
 APP_ASSETS_OVERLAY ?= systems/stereo/assets
 GEARSYSTEM_SOURCE ?= third_party/gearsystem
 MESEN_SOURCE ?= third_party/mesen
-APP_CORE_LICENSES ?= $(GEARSYSTEM_SOURCE)/LICENSE:LICENSE-Gearsystem.txt $(MESEN_SOURCE)/LICENSE:LICENSE-Mesen.txt
+MAME_SOURCE ?= third_party/mame
+APP_CORE_LICENSES ?= $(GEARSYSTEM_SOURCE)/LICENSE:LICENSE-Gearsystem.txt $(MESEN_SOURCE)/LICENSE:LICENSE-Mesen.txt \
+	$(MAME_SOURCE)/COPYING:LICENSE-MAME.txt
 APP_THIRD_PARTY ?= systems/stereo/THIRD-PARTY.txt
 else ifeq ($(APP_CORE),ymir)
 # libretro.h still comes from SwanStation's source (headers only); libchdr's headers are Ymir's own, copied by
@@ -307,6 +310,10 @@ USE_CCACHE ?= 1
 export BUILD_JOBS USE_CCACHE
 export HOST_CC HOST_CXX HOST_TEST_CFLAGS HOST_TEST_CXXFLAGS HOST_TEST_LDFLAGS
 export APP_VULKAN APP_DEFINITIONS APP_INCLUDE_PATHS APP_STATIC_ARCHIVES APP_RUNTIME_MODULES APP_WRAP_SYMBOLS
+# StereoStation's picture lists (tools/make-art-index.py --stereo), left out of the other apps
+ifneq ($(APP_CORE),stereo)
+APP_ASSETS_EXCLUDE += $(foreach p,sms nes fds fbneo,$(foreach k,boxarts snaps titles,$(p)-$(k)-index.txt))
+endif
 export APP_COMPAT_ATTRIBUTE3 APP_SOURCE_DIR APP_PARAM APP_SCE_SYS APP_ASSETS APP_ASSETS_OVERLAY APP_THIRD_PARTY APP_ROOT_FILES APP_ASSETS_EXCLUDE APP_CORE_LICENSES
 export APP_LAPY_HELPER
 export PACBREW_PACKAGES PACBREW_INCLUDE_PATHS PACBREW_STATIC_ARCHIVES
@@ -601,6 +608,7 @@ endif
 ifeq ($(APP_CORE),stereo)
 	@bash tools/build-gearsystem.sh
 	@bash tools/build-mesen.sh
+	@bash tools/build-mame.sh
 endif
 ifeq ($(APP_VULKAN),1)
 ifeq ($(APP_CORE),swanstation)
