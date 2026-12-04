@@ -3199,8 +3199,8 @@ static int16_t RETRO_CALLCONV input_state_cb(unsigned port, unsigned device, uns
 #if defined(STATION_STEREO)
         if (core == &GEARSYSTEM)
         {
-            /* The Master System's pad has no Start: its games start with button 1. Options is button 1, Create the
-             * console's Pause button (Gearsystem's Start). Gearsystem's Select is the console's Reset: never sent */
+            /* The Master System's pad has no Start: its games start with button 1. Options is button 1, a tap of the touchpad (Select)
+             * the console's Pause button (Gearsystem's Start). Gearsystem's Select is the console's Reset: never sent */
             const uint32_t start = 1u << RETRO_DEVICE_ID_JOYPAD_START, select = 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
             const uint32_t in = p->buttons & 0xffff;
             uint32_t b = in & ~(start | select);
@@ -4365,7 +4365,7 @@ static void apply_devices_for(bool analog)
      * the Sports Pad, a trackball (the D-pad did nothing) */
     (void)analog;
     /* MAME: its own pad, as it comes (Continental Circus's wheel on the left stick, its pedal on R2, the brake on L2;
-     * Create is the coin slot and Options the start button) */
+     * a tap of the touchpad (Select) is the coin slot and Options the start button) */
     for (unsigned port = 0; port < 2u; ++port)
         core->set_controller_port_device(port, RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 0));
     if (gun_device && core == &GEARSYSTEM)

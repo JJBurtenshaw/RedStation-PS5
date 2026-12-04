@@ -2,236 +2,342 @@
 
 # StereoStation-PS5
 
-**Les jeux en 3D de la Master System et de la NES, en vraie 3D, sur PS5 jailbreakée**, par JJBurtenshaw.
+**Les jeux en 3D de la Master System, de la NES et de l'arcade, en 3D sur PS5 jailbreakée, conçu pour le PS VR2**, par
+JJBurtenshaw.
 
 [English](../../../README.md) · Français · [Português](README.pt.md) · [Español](README.es.md) · [日本語](README.ja.md)
 
-- **Les jeux :** à la fin des années 1980, Sega vendait les SegaScope 3-D Glasses pour la Master System, et Nintendo le
-  Famicom 3D System au Japon. Quelques jeux NES américains utilisaient à la place des lunettes rouge et bleu, ou un seul
-  verre sombre.
-- **Où voir la 3D :** dans un casque PS VR2, sur une TV 3D, ou avec des lunettes rouge/cyan ou rouge/bleu. Sur une TV
-  normale, les jeux sont en 2D.
-- **Les émulateurs :** [Gearsystem](https://github.com/drhelius/Gearsystem) (Master System) et
-  [Mesen](https://github.com/SourMesen/Mesen) (NES, Famicom et Famicom Disk System), tous deux précis.
-- **L'interface :** [SwanStationPS5](https://github.com/darkxex/SwanStationPS5) d'AngelXex.
-- **Les autres jeux :** tous les autres jeux Master System et NES fonctionnent aussi, en 2D.
-
-> **Version 0.1 : première version.** Les jeux 3D ci-dessous sont testés sur PC. Les tests sur PS5 et PS VR2 sont en
-> cours.
+StereoStation fait tourner [Gearsystem](https://github.com/drhelius/Gearsystem) (Master System),
+[Mesen](https://github.com/SourMesen/Mesen) (NES, Famicom et Famicom Disk System) et
+[MAME](https://www.mamedev.org/) (arcade) dans l'interface de
+[SwanStationPS5](https://github.com/darkxex/SwanStationPS5) d'AngelXex. À la fin des années 1980, Sega et Nintendo
+vendaient tous deux des lunettes 3D pour leurs consoles, et quelques jeux NES américains étaient livrés avec des lunettes
+rouge et bleu ou un seul verre sombre. En arcade, quatre jeux avaient leur 3D intégrée à la borne : un viseur ou des
+lunettes à obturateurs, ou deux moniteurs et un miroir. StereoStation a été conçu pour le PS VR2 et testé avec lui :
+mettez le casque et tous ces jeux sont en 3D devant vous, sans scintillement ni verres colorés. Sans casque, ils se
+jouent sur une TV 3D, avec des lunettes anaglyphes, ou en 2D sur n'importe quelle TV. StereoStation ne joue que ces jeux
+en 3D : ce n'est pas un émulateur Master System, NES ou arcade généraliste.
 
 ## La précision d'abord
 
-- **La 3D est celle du jeu.** StereoStation n'ajoute ni ne devine la profondeur. L'œil gauche voit exactement ce que le
-  jeu a dessiné pour l'œil gauche, et l'œil droit ce qu'il a dessiné pour le droit.
-- **Aucune image perdue.** Les lunettes d'origine changeaient d'œil 60 fois par seconde. StereoStation montre chaque
+StereoStation est fait pour jouer aux jeux comme les consoles et les bornes :
+
+- **Trois émulateurs précis** : Gearsystem d'Ignacio Sanchez pour la Master System, Mesen de Sour pour la NES, la
+  Famicom et le Famicom Disk System, et MAME de MAMEdev pour les jeux d'arcade.
+- **La 3D des jeux eux-mêmes** : rien n'est ajouté ni deviné. L'œil gauche voit exactement ce que le jeu a dessiné pour
+  l'œil gauche, et l'œil droit ce qu'il a dessiné pour le droit.
+- **Aucune image perdue** : les lunettes d'origine changeaient d'œil 60 fois par seconde. StereoStation montre chaque
   image à l'œil auquel elle était destinée.
-- **Des émulateurs précis, à peine modifiés.** La prise en charge des SegaScope propre à Gearsystem est utilisée telle
-  quelle. Mesen a un seul petit ajout, pour indiquer à quel œil va chaque image Famicom 3D (`cores/mesen/patches/`).
+- **Des émulateurs à peine modifiés** : la prise en charge SegaScope de Gearsystem est utilisée telle quelle. Mesen a un
+  petit ajout pour dire à quel œil va chaque image Famicom 3D (`cores/mesen/patches/`). MAME connaît déjà les
+  obturateurs de chaque jeu d'arcade : il active seulement la 3D de chaque jeu par défaut, et dessine séparément les
+  deux moniteurs de Wyvern F-0 (`cores/mame/patches/`).
 
-## Les jeux 3D pris en charge
+## Conçu pour le PS VR2
 
-Ce sont tous les jeux 3D sortis sur ces consoles jusqu'en 1991.
+StereoStation a été conçu autour du PS VR2 et testé avec lui (firmware 13.40) :
 
-- StereoStation les reconnaît par le nom du fichier : gardez-y le titre du jeu, par exemple `Rad Racer (USA).nes` ou
-  `Highway Star (Japan).nes`.
-- Certains jeux démarrent en 2D et attendent qu'on active la 3D avec un bouton. StereoStation l'active pour vous : ils
-  sont tous en 3D tout de suite.
+- **La vraie 3D, comme les lunettes l'entendaient** : le jeu sur un grand écran dans le noir, en 3D.
+- **Facile à lancer** : activez Paramètres > PS VR2 > Utiliser le PS VR2 (ou sur la page PS VR2 du premier démarrage).
+  Dès que le casque est branché et allumé, le jeu y est. La TV continue d'afficher le jeu en 2D.
+- **Un écran fixe dans la pièce** : regardez autour comme vous voulez. Maintenez Options une seconde pour le ramener
+  devant vous.
+- **Votre taille et votre distance** : taille de l'écran (36 à 72 degrés de large), distance (1, 2 ou 4 m) et écran
+  (fixe dans la pièce, ou qui suit la tête).
+- **Alignement des yeux** (Paramètres > Affichage) : si le fond d'un jeu paraît dédoublé, réglez le curseur depuis le
+  menu du jeu jusqu'à ce qu'il s'aligne. Chaque jeu garde le sien.
+- **Toute l'appli dans le casque** : l'étagère et les menus y sont aussi, les boîtiers en 3D (Paramètres > PS VR2 >
+  Étagère en 3D, Arrière-plan).
+- **Éteignez le casque** et le jeu continue sur la TV.
+- **Firmware** : le casque fonctionne du firmware 5.50 au 13.60. Sur un autre firmware, ou sans casque, le jeu se joue
+  sur la TV comme d'habitude.
 
-### Master System (SegaScope 3-D Glasses)
+## Comment marchaient les lunettes 3D
+
+<p align="center">
+  <img src="shutter-glasses.svg" width="85%" alt="Les lunettes à obturateurs LCD : la TV montre l'image de l'œil gauche pendant que le verre droit est sombre, puis l'image de l'œil droit pendant que le verre gauche est sombre">
+</p>
+
+- **Deux images, un écran** : un jeu en 3D dessine chaque scène deux fois, une pour chaque œil, sous des angles
+  légèrement différents, et les montre l'une après l'autre : gauche, droite, gauche, droite, une par trame télé, 60
+  trames par seconde (50 sur les TV européennes).
+- **Des verres qui s'assombrissent** : chaque verre des lunettes est un petit écran LCD. Sous tension, il devient noir ;
+  sans tension, il est transparent.
+- **Au rythme du jeu** : le jeu dit aux lunettes quelle image est à l'écran. Les SegaScope se branchent dans le port
+  carte de la Master System, le Famicom 3D System dans le port d'extension de la Famicom. Les jeux d'arcade avaient
+  leurs obturateurs intégrés à la borne. Pendant l'image de l'œil gauche, le verre droit est sombre, et inversement.
+- **Le cerveau fait le reste** : chaque œil ne voit que sa propre image, et le cerveau réunit les deux en une seule
+  image en relief.
+- **Le défaut** : chaque œil ne voit que 30 trames par seconde (25 en Europe), avec du noir entre elles, donc l'image
+  scintille. Dans un casque PS VR2, StereoStation montre les deux images à la fois, une à chaque œil : plus de
+  scintillement.
+
+## Jeux en 3D pris en charge
+
+Ce sont tous les jeux en 3D sortis sur ces consoles, et ceux de l'arcade à obturateurs ou à miroir :
+
+- **Reconnus par leur nom de fichier** : gardez le titre du jeu dans le nom de son fichier, par exemple
+  `Rad Racer (USA).nes` ou `Highway Star (Japan).nes`, et les noms de MAME pour les zips d'arcade (`subroc3d.zip`).
+  Seuls ces jeux sont listés sur l'étagère ; tout autre jeu du dossier est ignoré.
+- **La 3D dès le départ** : certains jeux démarrent en 2D et attendent qu'on active la 3D avec un bouton. StereoStation
+  l'active pour vous.
+
+### Master System : SegaScope 3-D Glasses
 
 | Jeu | Ce que fait StereoStation |
 |---|---|
-| Blade Eagle 3-D | Rien de plus : en 3D dès le départ |
-| Maze Hunter 3-D | Rien de plus : en 3D dès le départ |
-| Out Run 3-D | Rien de plus : en 3D dès le départ |
-| Poseidon Wars 3-D | Rien de plus : en 3D dès le départ |
-| Space Harrier 3-D | Rien de plus : en 3D dès le départ |
-| Zaxxon 3-D | Rien de plus : en 3D dès le départ |
-| Missile Defense 3-D | En 3D dès le départ, mais il faut le pistolet Light Phaser, pas encore pris en charge. On peut le regarder, pas y jouer |
+| Blade Eagle 3-D | Rien de plus : il est en 3D dès le départ |
+| Maze Hunter 3-D | Rien de plus : il est en 3D dès le départ |
+| Out Run 3-D | Rien de plus : il est en 3D dès le départ |
+| Poseidon Wars 3-D | Rien de plus : il est en 3D dès le départ |
+| Space Harrier 3-D | Rien de plus : il est en 3D dès le départ |
+| Zaxxon 3-D | Rien de plus : il est en 3D dès le départ |
+| Missile Defense 3-D | En 3D dès le départ. Il se joue avec le pistolet Light Phaser de Sega : StereoStation en branche un pour vous, visé en inclinant la manette (voir *Light Phaser*, plus bas) |
 | Line of Fire | Son mode 3D est caché : il faut maintenir les boutons 1 et 2 au démarrage de la console. StereoStation le fait pour vous : n'appuyez sur rien avant l'écran titre |
 
-- La bande vide à gauche de l'écran est aussi masquée dans tous les jeux Master System, affichés en 4:3.
-
-### Famicom (Famicom 3D System)
+### Famicom : Famicom 3D System
 
 | Jeu | Système | Ce que fait StereoStation |
 |---|---|---|
-| Attack Animal Gakuen | Famicom | Rien de plus : en 3D dès le départ |
-| Cosmic Epsilon | Famicom | Rien de plus : en 3D dès le départ |
-| Falsion | Disk System | Rien de plus : la 3D est déjà choisie à l'écran titre |
-| Highway Star (le Rad Racer japonais) | Famicom | Active la 3D du jeu pendant les courses. Elle reste éteinte dans les menus et sur la carte du circuit, qui s'affichent mal en 3D |
+| Attack Animal Gakuen | Famicom | Rien de plus : il est en 3D dès le départ |
+| Cosmic Epsilon | Famicom | Rien de plus : il est en 3D dès le départ |
+| Falsion | Disk System | Rien de plus : la 3D est déjà choisie sur l'écran titre |
+| Highway Star (le Rad Racer japonais) | Famicom | Active la 3D du jeu pendant les courses. Elle reste coupée dans les menus et sur la carte du parcours, qui sont faux en 3D |
 | JJ (Tobidase Daisakusen Part II) | Famicom | Active la 3D du jeu dès le départ |
-| Famicom Grand Prix II: 3D Hot Rally | Disk System | Active la 3D du jeu. Le jeu ne dessine sa barre d'état que pour l'œil droit : StereoStation la copie aussi pour l'œil gauche |
+| Famicom Grand Prix II: 3D Hot Rally | Disk System | Active la 3D du jeu. Le jeu dessine sa barre d'état pour l'œil droit seulement : StereoStation la copie pour l'œil gauche |
 | Fuuun Shourin Ken: Ankoku no Maou | Disk System | Active la 3D du jeu dès le départ (normalement, il faut maintenir A en appuyant sur Start à l'écran titre) |
 
-### NES et Disk System (lunettes rouge et bleu)
+### NES et Disk System : lunettes rouge et bleu
 
-- Ces jeux affichent une image rouge pour l'œil gauche et une bleue pour le droit, l'une après l'autre.
-- StereoStation le repère et envoie les images rouges à l'œil gauche et les bleues à l'œil droit, toutes deux en gris.
-- Vous avez la 3D sans le scintillement ni les verres colorés.
-- Quand le jeu quitte son mode 3D, l'image revient en couleur.
+- **Comment elles marchent** : ces jeux montrent une image rouge pour l'œil gauche et une bleue pour le droit, l'une
+  après l'autre.
+- **Ce que fait StereoStation** : il envoie les images rouges à l'œil gauche et les bleues à l'œil droit, toutes en
+  gris. Vous avez la 3D sans scintillement ni verres colorés.
+- **Retour à la couleur** : quand le jeu quitte son mode 3D, l'image redevient normale.
 
 | Jeu | Système | Ce que fait StereoStation |
 |---|---|---|
-| 3-D WorldRunner | NES | Active la 3D du jeu dès le départ et sépare les images rouges et bleues |
-| Rad Racer | NES | Active la 3D du jeu pendant les courses (comme pour Highway Star) et sépare les images rouges et bleues. Rad Racer II n'a pas de 3D et n'est pas touché |
-| Tobidase Daisakusen | Disk System | Le 3-D WorldRunner japonais : comme ci-dessus |
+| 3-D WorldRunner | NES | Active la 3D du jeu dès le départ, et sépare les images rouges et bleues |
+| Rad Racer | NES | Active la 3D du jeu pendant les courses (comme pour Highway Star), et sépare les images rouges et bleues. Rad Racer II n'a pas de 3D et n'est pas touché |
+| Tobidase Daisakusen | Disk System | Le 3-D WorldRunner japonais : pareil |
 
 ### Orb-3D (NES) : l'effet Pulfrich
 
-- Orb-3D était livré avec des lunettes à un verre transparent et un verre sombre. Le jeu lui-même est plat.
-- Le verre sombre fait voir tout un instant plus tard à cet œil : ce qui bouge sur le côté semble alors à une autre
-  profondeur.
-- StereoStation crée le même effet sans verre sombre : l'œil droit voit l'image d'il y a deux images (1/30 de seconde).
-- Les deux yeux ont l'image complète et lumineuse.
+- **Comment il marche** : Orb-3D était livré avec des lunettes à un verre clair et un verre sombre. Le verre sombre fait
+  voir les choses à cet œil une fraction de seconde en retard, donc ce qui bouge de côté semble plus près ou plus loin.
+- **Ce que fait StereoStation** : la même chose sans le verre sombre. L'œil droit voit l'image d'il y a deux images
+  (1/30 de seconde), et les deux yeux ont toute l'image, lumineuse.
 
-### Tous les autres jeux
+### Arcade : lunettes à obturateurs et miroir
 
-- Tous les autres jeux Master System, NES, Famicom et Disk System tournent normalement, en 2D.
+Quatre jeux d'arcade ont été faits en 3D. Ils tournent sur un troisième émulateur, [MAME](https://www.mamedev.org/)
+(0.289), compilé avec seulement ces quatre jeux.
 
-## Voir la 3D
+| Jeu | Zip | Sa 3D | Ce que fait StereoStation |
+|---|---|---|---|
+| SubRoc-3D (Sega, 1982) | `subroc3d.zip` | Un viseur périscope sur la borne, ses obturateurs au rythme de l'écran | Chaque image à l'œil pour lequel le jeu l'a dessinée ; le réglage 3D du jeu activé |
+| 3-D Thunder Ceptor II (Namco, 1986) | `tceptor2.zip`, avec `tceptor.zip` à côté | Des lunettes à obturateurs LCD sur la borne | Pareil |
+| Continental Circus (Taito, 1987) | `contcirc.zip`, `contcircu.zip`, `contcircua.zip`, `contcircj.zip` | Des lunettes à obturateurs LCD sur la borne | Pareil, une fois la course lancée |
+| Wyvern F-0 (Taito, 1985) | `wyvernf0.zip`, `wyvernf0a.zip` | Deux moniteurs mêlés par un miroir semi-réfléchissant : le sol sur l'un, votre avion et les ennemis aériens flottant au-dessus sur l'autre | Dessine les deux moniteurs séparément et rapproche la couche aérienne, comme dans la borne |
 
-Choisissez comment voir la 3D dans **Paramètres > Affichage > Vue 3D** :
+- **Les zips** : les sets de MAME 0.289, avec les noms de MAME, comme ci-dessus.
+- **Un jeu par titre** : les autres sets d'un jeu (ceux de Continental Circus pour le monde, les États-Unis et le Japon)
+  forment un seul jeu sur l'étagère. Au lancement, un menu demande quelle version, sur le set Monde ou États-Unis.
+- **Les sons de SubRoc-3D sont des samples** : mettez le set de samples `subroc3d.zip` de MAME dans un dossier `samples`
+  à côté du zip du jeu (ou dans `/data/StereoStation/samples/`). Sans lui, le jeu est muet.
+- **Sur l'étagère** : un onglet Arcade, chaque jeu sur une affiche (son flyer), et sa borne quand vous le lancez, si vos
+  images scrapées en ont une.
+- **Commandes** : une pression sur le pavé tactile insère une pièce, Options est Start. Continental Circus se dirige au
+  stick gauche, R2 accélère et L2 freine.
 
-| Vue 3D | Avec | Ce que vous voyez |
-|---|---|---|
-| **PS VR2** (Paramètres > PS VR2) | un casque PS VR2 | le jeu en 3D sur un grand écran devant vous |
-| **2D** | n'importe quelle TV | le jeu, à plat |
-| **Lunettes rouge/cyan**, **Lunettes rouge/bleu** | des lunettes anaglyphes | le jeu en 3D |
-| **Télé 3D** | une TV ou un moniteur 3D en mode côte à côte | le jeu en 3D |
-| **Yeux croisés** | sans lunettes | deux images côte à côte : louchez jusqu'à ce qu'elles se superposent. Déconseillé, car cela fatigue les yeux |
+## Points forts
 
-### Utiliser le PS VR2
+- **La 3D sans casque aussi** (Paramètres > Affichage > Vue 3D) : lunettes rouge/cyan ou rouge/bleu, le mode côte à
+  côte d'une TV 3D, la vision croisée (déconseillée : elle fatigue les yeux), ou la 2D sur n'importe quelle TV.
+- **Une étagère de vrais boîtiers** en 3D, chacun à sa taille réelle : boîtiers Master System, boîtes en carton NES,
+  boîtes Famicom plus petites, et les boîtiers transparents du Disk System avec la disquette jaune dedans. Au lancement
+  d'un jeu, sa cartouche sort, ou le boîtier du Disk System s'ouvre. Les jeux d'arcade se dressent en affiches, leurs
+  flyers.
+- **Le Light Phaser** pour Missile Defense 3-D, visé en inclinant la manette, son viseur dans le casque aussi.
+- **Des onglets** : Sega, Nintendo, Arcade, et par région ; l'onglet choisi dit combien de jeux il contient.
+- **Les détails de chaque jeu** : qui l'a fait et quand, son système, son type de 3D, et quelques lignes sur lui.
+- **Chargement rapide des disquettes** : les écrans de chargement et changements de face du Disk System passent environ
+  dix fois plus vite.
+- **Sauvegardes sur disquette** : ce que les jeux Disk System écrivent sur leurs disquettes (les meilleurs temps de 3D Hot
+  Rally) est gardé tout seul, en `<jeu>.ips` dans le dossier des sauvegardes. Aucune des cartouches 3D n'a de sauvegarde
+  sur pile.
+- **Sauvegardes instantanées**, avance rapide, captures d'écran, chronomètre de speedrun, réglages par jeu, profils et
+  temps de jeu.
+- **Des jeux sur des serveurs NFS**, sur des clés USB et le stockage étendu, comme sur la console.
+- En anglais, français, portugais du Brésil, espagnol et japonais.
 
-- **L'activer :** Paramètres > PS VR2 > Utiliser le PS VR2 (ou sur la page PS VR2 au premier lancement).
-- **Ensuite :** dès que le casque est branché et allumé, le jeu s'y affiche.
-- **La TV** continue d'afficher le jeu en 2D. Le réglage Vue 3D est verrouillé tant qu'Utiliser le PS VR2 est activé.
-- **L'écran** reste en place dans la pièce : vous pouvez regarder autour. Maintenez **Options** une seconde pour le
-  ramener devant vous.
-- **Taille de l'écran, Distance et Écran** (fixe dans la pièce, ou qui suit votre tête) sont dans les mêmes réglages.
-- **L'étagère et les menus** s'affichent aussi dans le casque, avec les boîtiers en 3D.
-- **Éteignez le casque** et le jeu continue sur la TV.
-- **Firmware :** le casque fonctionne avec les firmwares 5.50 à 13.60 (testé en 13.40). Avec un autre firmware, le jeu
-  s'affiche sur la TV comme d'habitude.
+## Aussi dans l'appli
 
-### Si le décor paraît dédoublé
-
-- Ouvrez le menu du jeu pendant la partie et allez dans **Paramètres > Affichage > Alignement des yeux**.
-- Déplacez le curseur jusqu'à ce que le décor se superpose.
-- Chaque jeu garde son propre réglage.
+- **Vos images scrapées** : jaquettes, dos de boîte, captures, écrans titres et logos déjà scrapés avec Skraper,
+  Skyscraper, ES-DE ou RetroArch, à côté de vos jeux, servent pour les boîtiers et les détails de chaque jeu
+  (Paramètres > Bibliothèque > Utiliser les images déjà récupérées à côté des jeux) (voir *Jaquettes : scrapez vos jeux avec
+  Skraper*).
+- **Jaquettes téléchargées** : jaquettes, écrans titres et images de jeu de libretro-thumbnails, pour tout ce qui manque
+  à vos images scrapées (voir *Jaquettes*).
+- **Des noms propres** : les étiquettes du nom de fichier sont enlevées, donc
+  `Highway Star (Japan) (En) (Famicom 3D System)` et `Rad Racer (1987-10)(Nintendo)(US)` s'affichent `Highway Star` et
+  `Rad Racer`. La région s'affiche sous le nom ; pour un fichier nommé sans région, c'est celle où le jeu est sorti.
+- **Les réglages depuis votre téléphone** : chaque réglage est aussi sur une page dans le navigateur de votre téléphone
+  ou ordinateur, sur le même réseau (activez Paramètres > Système > Réglages depuis votre téléphone, et scannez son code
+  QR) ; la configuration du premier démarrage peut s'y faire aussi, une page à la fois (chacune finit par Continue, la
+  dernière par Done). Un nouveau partage NFS commence avec le serveur et le dossier du précédent, comme sur la
+  console.
+- **Huit thèmes** : les quatre de StereoStation (Stereo, l'espace profond et le bleu du logo ; Anaglyph, clair, rouge
+  et cyan ; SegaScope, noir et rouge sur une grille lumineuse ; Famicom 3D, rouge profond et or, sur la pierre) et
+  Arcade, Bubblegum, Midnight et Terminal, chacun avec ses couleurs, ses polices et son étagère.
 
 ## Ce qu'il vous faut
 
 - **Une PS5 jailbreakée** avec [etaHEN](https://github.com/etaHEN/etaHEN) et kstuff chargés.
-- **[ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus)**, chargé à chaque démarrage. Il met StereoStation sur
-  l'écran d'accueil.
-- **Un client FTP**, comme FileZilla, connecté au serveur FTP d'etaHEN (port 2121).
-- **Vos propres jeux**, copiés depuis vos cartouches et disquettes : `.sms` ou `.bin` (Master System), `.nes` ou `.unf`
-  (NES et Famicom), `.fds` (Disk System). Zippés ou non.
-- **Pour les jeux Disk System seulement** : le BIOS du Disk System, `disksys.rom`.
-- **Pour la 3D** : un casque PS VR2, une TV ou un moniteur 3D avec mode côte à côte, ou des lunettes rouge/cyan ou
-  rouge/bleu.
+- **[ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus)**, chargé à chaque démarrage : il met StereoStation
+  sur l'écran d'accueil depuis `/data/homebrew/PPSA98648/`.
+- **Un client FTP**, par exemple le serveur FTP d'etaHEN sur le port 2121 avec FileZilla.
+- **Vos propres jeux**, dumpés depuis des cartouches, disquettes et cartes d'arcade que vous possédez : `.sms` (ou
+  `.bin`), `.nes` (ou `.unf`) et `.fds`, zippés ou non, et les jeux d'arcade en zips de MAME 0.289.
+- **Un casque PS VR2**, pour la 3D pour laquelle il a été conçu (ou une TV 3D, ou des lunettes anaglyphes).
+- **Pour les jeux Disk System, le BIOS du Disk System**, dumpé depuis le vôtre : `disksys.rom`. Les jeux Master System,
+  NES et Famicom n'en ont pas besoin.
 
-> **Aucun jeu, BIOS ni autre fichier protégé n'est fourni avec StereoStation, et aucun ne le sera.**
+> **Aucun BIOS, jeu ou autre donnée protégée n'est inclus avec StereoStation, et aucun ne sera fourni.**
 
-## Installation
+## Fichiers BIOS
 
-1. **Téléchargez** `StereoStation-PS5-v<version>.zip` depuis la
-   [dernière version](https://github.com/JJBurtenshaw/StereoStation-PS5/releases/latest) et décompressez-le. Il contient
-   un dossier `PPSA98648`.
-2. **Copiez le dossier `PPSA98648`** dans `/data/homebrew/` sur la PS5, par FTP.
-3. **Réglez les droits du dossier sur `777`.** Dans FileZilla : clic droit sur le dossier, *Droits d'accès au fichier*,
-   saisissez `777` et cochez l'option pour l'appliquer aux sous-dossiers.
-4. **Redémarrez ShadowMountPlus** (ou la console). StereoStation apparaît sur l'écran d'accueil.
-5. **Lancez StereoStation une fois.** Il crée ses dossiers dans `/data/StereoStation/` et vous guide dans une courte
-   configuration.
-6. **Copiez vos jeux** dans `/data/StereoStation/games/`. Les sous-dossiers sont acceptés. Pour les jeux Disk System,
-   copiez aussi `disksys.rom` dans `/data/StereoStation/bios/`.
-7. **Redémarrez StereoStation.** Vos jeux sont sur l'étagère.
+Mettez-le dans `/data/StereoStation/bios/` :
 
-- **Autres emplacements :** une clé USB ou le stockage étendu, dans un dossier `StereoStation` ou `stereo`, ou un
-  partage réseau (Paramètres > Système > Partages NFS).
+| | Fichier | Pour |
+|---|---|---|
+| **Requis** pour les jeux Disk System | `disksys.rom` (le BIOS du Famicom Disk System, 8 Ko) | les jeux Famicom Disk System (`.fds`) |
+
+## Pour commencer
+
+1. **Téléchargez** `StereoStation-PS5-v<version>.zip` (par exemple `StereoStation-PS5-v0.1.0.zip`) depuis la
+   [dernière version](https://github.com/JJBurtenshaw/StereoStation-PS5/releases/latest) et extrayez-le : il contient
+   le dossier `PPSA98648`.
+2. **Installez l'appli** : copiez le dossier `PPSA98648` dans `/data/homebrew/` par FTP, puis mettez ses permissions à
+   `777` (dans FileZilla : clic droit sur le dossier → *Droits d'accès au fichier* → `777`, récursivement dans les
+   sous-dossiers). Sans cela, la PS5 dit *« Impossible de démarrer le jeu ou l'application »* (CE-107750-0).
+3. **Redémarrez ShadowMountPlus** (ou la console). StereoStation apparaît sur l'écran d'accueil.
+4. **Lancez StereoStation une fois.** Il crée ses dossiers dans `/data/StereoStation/` et ouvre une courte
+   configuration : la langue, la page PS VR2, puis soit toute la configuration depuis le navigateur de votre téléphone ou
+   ordinateur (scannez le code QR affiché, puis *Configuration terminée*), soit les pages une à une sur la console.
+   Appuyer sur Croix à chaque page garde les choix habituels.
+5. **Ajoutez le BIOS du Disk System** (pour les jeux Disk System) dans `/data/StereoStation/bios/`, sous le nom
+   `disksys.rom`.
+6. **Ajoutez vos jeux** dans `/data/StereoStation/games/`, tous ensemble ou dans vos propres dossiers :
+   ```text
+   /data/StereoStation/games/Space Harrier 3-D (USA, Europe).sms
+   /data/StereoStation/games/Rad Racer (USA).nes
+   /data/StereoStation/games/Tobidase Daisakusen (Japan).fds
+   /data/StereoStation/games/subroc3d.zip
+   ```
+7. **Redémarrez StereoStation.** L'étagère s'ouvre avec vos jeux, et leurs jaquettes sont téléchargées. Mieux encore :
+   scrapez-les avec Skraper pour leurs vraies jaquettes (*Jaquettes : scrapez vos jeux avec Skraper*, plus bas).
 
 ### Dossiers
 
 ```text
-/data/homebrew/PPSA98648/     l'application
+/data/homebrew/PPSA98648/     l'appli
 /data/StereoStation/
-├── games/                    vos jeux
+├── games/                    vos jeux, tous ensemble ou dans vos propres dossiers
 ├── bios/                     disksys.rom, pour les jeux Disk System
-├── saves/                    sauvegardes
-├── saves-export/             sauvegardes exportées depuis l'écran Sauvegardes
-├── import/                   fichiers .sav à importer
-├── states/                   sauvegardes d'état
+├── samples/                  subroc3d.zip, les samples de SubRoc-3D, s'ils ne sont pas à côté du jeu
+├── saves/                    ce que les jeux Disk System écrivent sur leurs disquettes : <jeu>.ips
+├── states/                   sauvegardes instantanées
 ├── covers/                   vos propres images de jaquette
-├── logs/                     le journal (à joindre aux rapports de bug)
+├── logs/                     le journal de session (joignez-le aux rapports de bug)
 └── StereoStation.ini         réglages
 ```
+
+Aussi lus : sur les clés USB et le stockage étendu (`/mnt/usb0` à `/mnt/usb7`, `/mnt/ext0`, `/mnt/ext1`) un dossier
+`stereo/` ou `StereoStation/` (Paramètres > Système > Dossier des jeux sur les unités), et les partages NFS de
+Paramètres > Système > Partages NFS.
+
+## Jaquettes : scrapez vos jeux avec Skraper
+
+Vos jeux sont plus beaux avec leurs vraies jaquettes : si vous le pouvez, scrapez-les avec
+[Skraper](https://www.skraper.net/) (images de [ScreenScraper](https://www.screenscraper.fr/)) et gardez son dossier
+`media` à côté de vos jeux : dans le dossier des jeux, ou celui au-dessus. StereoStation l'utilise avant tout ce qu'il
+télécharge, même téléchargements coupés, depuis la console, un disque ou un partage NFS (Paramètres > Bibliothèque >
+Utiliser les images déjà récupérées à côté des jeux, activé par défaut). Choisissez ces médias dans Skraper (ici pour OutRun).
+Les noms de dossiers de Skraper ne disent pas toujours ce qu'ils contiennent : le tableau plus bas donne le dossier de
+chacun et où StereoStation l'utilise.
+
+<p align="center">
+  <img src="../../../docs/screenshots/skraper-media.png" width="100%" alt="Les médias de Skraper pour OutRun : Box 2D, Box 2D (back), Box 2D (side), Support, Screenshot, Title screenshot et Wheel">
+</p>
+
+Réglez la taille d'image de Skraper pour tenir en 1920×1080, en gardant les proportions. Les grands scans de boîtes
+descendent alors à 1080 pixels de haut, le maximum qu'utilise StereoStation, et les images plus petites restent telles
+qu'elles sont sur ScreenScraper (elles ne sont jamais agrandies).
+
+<p align="center">
+  <img src="../../../docs/screenshots/skraper-resize.png" width="63%" alt="La taille d'image de Skraper : largeur 1920, hauteur 1080, garder les proportions">
+</p>
+
+| Dans Skraper | Dossier dans `media` | Ce qu'il contient | Où il s'affiche |
+|---|---|---|---|
+| Box 2D | `box2dfront` (ou `covers`), ou `images` dans la disposition Recalbox de Skraper (à côté d'un dossier `mix`, ou nommé avec une somme de contrôle) | les faces des boîtes (le flyer d'un jeu d'arcade) | la face de chaque boîtier sur l'étagère (l'affiche d'un jeu d'arcade) |
+| Box 2D (back), Box 2D (side) | `boxes` (ou `box2dback`, `box2dside`, `box2dtop`) | les dos et tranches des boîtes | L3 retourne un boîtier sur son dos ; la tranche va sur son dos de boîtier (Paramètres > Bibliothèque > Dos des boîtes, Tranches) |
+| Support | `support` | **les scans des cartouches et disquettes** (la borne d'un jeu d'arcade) | la cartouche qui sort du boîtier au lancement d'un jeu (la borne d'un jeu d'arcade, au lancement ou avec Voir la borne) |
+| Screenshot | `screenshot` | captures de jeu | les détails d'un jeu |
+| Title screenshot | `screenshottitle` (ou `sstitle`) | écrans titres | les détails d'un jeu |
+| Wheel | `wheels` (ou `wheel`) | logos | à côté du nom du jeu choisi (Paramètres > Bibliothèque > Logos des jeux) |
+
+Les dossiers d'ES-DE (`covers`, `backcovers`, `physicalmedia`, `screenshots`, `titlescreens`, `marquees`) et de
+RetroArch (`Named_Boxarts`, `Named_Snaps`, `Named_Titles`) marchent aussi. Ce qui manque est téléchargé depuis
+libretro-thumbnails quand Paramètres > Bibliothèque > Télécharger les jaquettes manquantes est activé : celles de la
+Master System, de la NES (les cartouches Famicom aussi), du Disk System, et les flyers d'arcade.
 
 ## Commandes
 
 | DualSense | Master System | NES et Famicom |
 |---|---|---|
-| Croix directionnelle (ou stick gauche) | croix directionnelle | croix directionnelle |
+| Croix directionnelle (et le stick gauche, si Stick gauche en croix est activé) | Croix directionnelle | Croix directionnelle |
 | Croix, Rond | 1, 2 | B, A |
-| Create | Pause | Select |
-| Options | 1 (pour lancer un jeu) | Start |
+| Pavé tactile (une pression) | Pause (sur la console) | Select |
+| Options | 1 (les jeux démarrent avec) | Start |
 
-- **Pendant une partie**, maintenez le pavé tactile et appuyez sur :
-  - R2 : avance rapide
-  - Carré : capture d'écran
-  - Triangle : lancer ou mettre en pause le chrono ; Rond : le remettre à zéro
-- **Le menu du jeu** (sauvegardes d'état, réglages) s'ouvre avec les boutons choisis dans Paramètres > Commandes > Menu
-  du jeu.
-- **Dans le casque**, maintenez Options une seconde pour ramener l'écran devant vous.
+**Light Phaser :** Missile Defense 3-D reçoit le pistolet tout seul (Paramètres > Commandes > Pistolet). Pointez la
+DualSense vers l'écran pour viser (capteur de mouvement), R2 tire, maintenez L2 ou Carré pour viser hors de l'écran, R3
+recentre la visée. Le viseur est dessiné dans l'image du jeu, il apparaît donc aussi dans le casque.
 
-## Réglages utiles
+**Jeux d'arcade :** une pression sur le pavé tactile insère une pièce, Options est Start, Croix et Rond sont les boutons
+1 et 2 du jeu. Continental Circus se dirige au stick gauche, R2 accélère et L2 freine.
 
-- **Alignement des yeux** (Paramètres > Affichage) : corrige un décor dédoublé. À régler pour chaque jeu, depuis le menu
-  du jeu.
-- **Chargement rapide des disquettes** (Paramètres > Système, activé par défaut) : les écrans de chargement et les
-  changements de disquette du Disk System vont environ dix fois plus vite.
-- **Logos des jeux** (Paramètres > Bibliothèque) : affiche le logo du jeu à côté de son nom.
+**Pendant une partie**, maintenez le pavé tactile et appuyez sur : R2 avance rapide, Carré capture d'écran, Triangle
+démarrer/mettre en pause le chrono, Rond le remettre à zéro. Le menu du jeu (sauvegardes instantanées, réglages)
+s'ouvre avec les boutons choisis dans Paramètres > Commandes > Menu du jeu : pavé tactile + R3, L3 + R3 ou Options +
+pavé tactile. Dans le casque, maintenez Options une seconde pour ramener l'écran devant vous.
 
-## L'étagère
+## Réglages à connaître
 
-- **Chaque jeu dans son vrai boîtier, à sa vraie taille** : boîtiers à clip pour la Master System, boîtes en carton pour
-  la NES, boîtes japonaises plus petites pour la Famicom, et boîtiers transparents avec la disquette jaune pour le Disk
-  System. Au lancement d'un jeu, la cartouche sort (ou le boîtier Disk System s'ouvre).
-- **Onglets** : Tous les jeux, Joués récemment, Favoris, **Sega**, **Nintendo**, et un par région. L1 et R1 pour
-  changer.
-- **Des noms propres** : les longs noms comme `Rad Racer (1987-10)(Nintendo)(US)` s'affichent `Rad Racer (US)`.
-- **Jaquettes** : StereoStation ne télécharge pas encore de jaquettes. Si vous récupérez les images de vos jeux avec
-  [Skraper](https://www.skraper.net/) (ou Skyscraper, ES-DE, RetroArch) et les gardez à côté de vos jeux, il utilise les
-  jaquettes, dos de boîte, captures, écrans titres et logos.
+- **Paramètres > PS VR2** : Utiliser le PS VR2, la taille et la distance de l'écran, fixe dans la pièce ou qui suit la
+  tête, l'étagère en 3D et son arrière-plan.
+- **Paramètres > Affichage** : la vue 3D sur la TV (2D, rouge/cyan, rouge/bleu, TV 3D, vision croisée), et
+  l'alignement des yeux, par jeu, pour un fond qui paraît dédoublé.
+- **Paramètres > Système** : Chargement rapide des disquettes (activé par défaut), les partages NFS.
+- **Paramètres > Commandes** : le Light Phaser (Automatique, activé ou désactivé) et son viseur.
+- **Paramètres > Bibliothèque** : les logos des jeux, les dos des boîtes, l'animation de la cartouche.
+- **Par jeu** : appuyez sur les gâchettes gauche et droite en haut des Paramètres pour changer un réglage pour un seul
+  jeu.
+- **Paramètres > Système > Rétablir les paramètres d'usine** : tous les réglages comme à l'installation de
+  StereoStation, et les réglages propres à chaque jeu supprimés (vos jeux, sauvegardes et sauvegardes instantanées
+  restent). Il demande d'abord. Après une mise à jour vos réglages sont gardés ; c'est le moyen de repartir à zéro si
+  quelque chose ne va pas.
 
-## Thèmes
+## Limites connues
 
-| Thème | Apparence |
-|---|---|
-| **Stéréo** (par défaut) | l'espace bleu sombre, les boîtiers sur un sol sombre |
-| **Anaglyphe** | clair : blanc avec du rouge et du cyan, les jaquettes en grille |
-| **SegaScope** | noir et rouge, les boîtiers sur une grille rouge lumineuse |
-| **Famicom 3D** | rouge profond et or, les boîtiers sur la pierre |
-| Arcade, Bubblegum, Midnight, Terminal | synthwave, couleurs bonbon, noir absolu pour les écrans OLED, terminal vert |
-
-## Sauvegardes
-
-- **Aucun des jeux 3D** n'a de sauvegarde sur pile.
-- **Les jeux Disk System** peuvent sauvegarder sur leur propre disquette, et certains y gardent des meilleurs scores ou
-  temps. Ces données sont gardées dans le dossier `saves` sous le nom `<jeu>.ips`, et remises sur la disquette à la
-  partie suivante.
-- **Les sauvegardes d'état** fonctionnent dans tous les jeux.
-- **Les autres jeux** avec sauvegarde sur pile sauvegardent dans `<jeu>.sav`, dans le dossier `saves`. L'écran
-  Sauvegardes permet de les exporter, les importer et les supprimer.
-
-## Aussi dans l'application
-
-- Sauvegardes d'état, avance rapide, captures d'écran, chrono de speedrun, réglages par jeu, profils et temps de jeu.
-- Des jeux sur un partage réseau, une clé USB ou le stockage étendu, en plus de la console.
-- Changez n'importe quel réglage depuis le navigateur de votre téléphone ou ordinateur (Paramètres > Système > Réglages
-  depuis votre téléphone).
-- Anglais, français, portugais, espagnol et japonais.
+- Le casque demande un firmware du 5.50 au 13.60 (testé sur 13.40). Sur un autre firmware, le jeu se joue sur la TV.
+- Les jeux en 3D sont reconnus par leur nom de fichier : un jeu renommé sans son titre n'est pas listé (les jeux
+  d'arcade : par le nom de leur zip).
+- Pas encore de codes de triche, de retour en arrière ni de run-ahead.
+- Les sauvegardes instantanées appartiennent à la version de l'émulateur qui les a faites : celles d'une autre version
+  de StereoStation peuvent ne pas se charger. Les sauvegardes, elles, sont toujours gardées.
 
 ## Compiler depuis les sources
 
@@ -244,23 +350,40 @@ git clone <ce dépôt> StereoStation && cd StereoStation
 SYSTEM=stereo tools/station/build-one.sh                 # -> dist/PPSA98648/ et StereoStation-PS5-v<version>.zip
 ```
 
-- La compilation télécharge Gearsystem (`~/Gearsystem`) et Mesen (`~/Mesen`) dans les versions testées pour cette
-  version.
-- `tests/stereo_cores_test.c` fait tourner les deux émulateurs sur PC.
-- [docs/STEREOSTATION-3D.md](../../../docs/STEREOSTATION-3D.md) explique (en anglais) le fonctionnement de chaque type
-  de 3D dans le code.
+La compilation clone Gearsystem (`~/Gearsystem`), Mesen (`~/Mesen`) et MAME (`~/MAME`, celui de libretro) à côté du
+dépôt, aux commits sur lesquels cette version a été testée, et ne compile de MAME que les pilotes des quatre jeux
+d'arcade (`tools/build-mame.sh`, environ 1000 fichiers : c'est long). `tests/stereo_cores_test.c` fait tourner
+Gearsystem et Mesen sur un PC et compte les images de chaque œil ; `tests/mame_stereo_test.c` fait de même pour les
+jeux d'arcade. [`docs/STEREOSTATION-3D.md`](../../../docs/STEREOSTATION-3D.md) explique comment chaque type de 3D
+marche dans le code (en anglais).
 
-## Remerciements
+## Crédits
 
 - **StereoStation-PS5** : JJBurtenshaw.
 - **[Gearsystem](https://github.com/drhelius/Gearsystem)**, l'émulateur Master System, avec sa prise en charge des
-  SegaScope : Ignacio Sanchez (drhelius).
+  SegaScope 3-D Glasses : Ignacio Sanchez (drhelius).
 - **[Mesen](https://github.com/SourMesen/Mesen)**, l'émulateur NES et Famicom : Sour.
+- **[MAME](https://www.mamedev.org/)** ([celui de libretro](https://github.com/libretro/mame)), l'émulateur d'arcade :
+  l'équipe de MAME, sous GPL (version 2 ou ultérieure).
 - **[SwanStationPS5](https://github.com/darkxex/SwanStationPS5)**, l'interface : AngelXex.
-- **Prise en charge du PS VR2** : hmd2, la bibliothèque du casque de
-  [Photo Splat VR](https://github.com/Papyszoo/photo-splat-vr) par Papyszoo, qui s'appuie sur
-  [PS5VR](https://github.com/theghostonline/PS5VR) (Husam Osman),
-  [HLA-PSVR2](https://theghostonline.dev/theghostonline/HLA-PSVR2) (theghostonline) et
-  [ps5-vulkan](https://github.com/mpereiraesaa/ps5-vulkan) (mpereiraesaa).
-- **Polices des thèmes** : Space Grotesk, Outfit, Tomorrow et Jura (SIL Open Font License 1.1).
-- Licences tierces : [THIRD-PARTY.txt](../THIRD-PARTY.txt).
+- **PS VR2** : la bibliothèque du casque, hmd2, de [Photo Splat VR](https://github.com/Papyszoo/photo-splat-vr) par
+  Papyszoo. Dedans : la configuration du casque et l'envoi des images de [PS5VR](https://github.com/theghostonline/PS5VR)
+  (Husam Osman) ; le rythme des images de [HLA-PSVR2](https://theghostonline.dev/theghostonline/HLA-PSVR2)
+  (theghostonline) ; et la disposition en mémoire des tampons des yeux, du rendu CPU de
+  [ps5-vulkan](https://github.com/mpereiraesaa/ps5-vulkan) (mpereiraesaa), que le dessin des yeux de StereoStation
+  utilise aussi.
+- **Polices des thèmes** : Space Grotesk, Outfit, Tomorrow et Jura, SIL Open Font License 1.1.
+- Tout le reste, avec sa licence : [`systems/stereo/THIRD-PARTY.txt`](../THIRD-PARTY.txt).
+
+**Fait avec l'IA.** Les changements de StereoStation à SwanStationPS5 ont été écrits avec Claude d'Anthropic, dirigés
+et testés sur une PS5 et un PS VR2 par JJBurtenshaw. Le logo et le fond de l'écran d'accueil ont été faits par
+génération d'images par IA.
+
+## Mentions légales
+
+StereoStation est un logiciel libre sous la GNU General Public License v3 ou ultérieure ([`LICENSE`](../../../LICENSE)),
+comme Gearsystem, Mesen et SwanStationPS5 ; MAME est sous GPL v2 ou ultérieure. Aucun BIOS ni jeu n'est inclus :
+utilisez vos propres dumps. Il n'est pas affilié à Sega, Nintendo, Namco, Taito ou Sony. Sega, Master System et
+SegaScope sont des marques de Sega ; Nintendo, NES, Famicom et Famicom Disk System sont des marques de Nintendo ; Namco
+est une marque de Bandai Namco Entertainment ; Taito est une marque de Taito Corporation ; PlayStation, PS5 et PS VR2
+sont des marques de Sony Interactive Entertainment.

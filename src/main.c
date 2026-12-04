@@ -4221,6 +4221,14 @@ int main(int argc, char **argv)
                           app.paths.covers, app.paths.logs,   app.paths.cache};
     for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); ++i)
         make_dirs(dirs[i]);
+#if defined(STATION_STEREO)
+    {
+        /* the arcade games' samples (MAME's sets, SubRoc-3D's), when they aren't beside the games */
+        char samples[SwanStationPS5_PATH_MAX];
+        path_join(samples, sizeof(samples), app.paths.root, "samples");
+        make_dirs(samples);
+    }
+#endif
     bios_use_legacy_dir();
     bios_choices_scan(app.paths.bios); /* before the settings are read: the BIOS options list the folder's files */
     char probe[SwanStationPS5_PATH_MAX];

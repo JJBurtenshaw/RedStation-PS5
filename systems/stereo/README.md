@@ -1,32 +1,40 @@
 <!-- StereoStation's README: the README.md of the StereoStation repository (release-station.sh copies it there; its paths
-     are from the repository's root). Its translations (systems/stereo/docs/README.*.md) are brought up to date, and
-     linked here, as the last step before launch. -->
+     are from the repository's root). Its translations, systems/stereo/docs/README.*.md, follow it: change them with
+     it. -->
 <p align="center"><img src="systems/stereo/art/stereostation-logo.png" width="240" alt="StereoStation logo"></p>
 
 # StereoStation-PS5
 
-**The Master System's and NES's 3D games in 3D on jailbroken PS5, made for PS VR2**, by JJBurtenshaw.
+**The 3D games of the Master System, the NES and the arcade, in 3D on jailbroken PS5, made for PS VR2**, by
+JJBurtenshaw.
 
-StereoStation runs [Gearsystem](https://github.com/drhelius/Gearsystem) (Master System) and
-[Mesen](https://github.com/SourMesen/Mesen) (NES, Famicom and Famicom Disk System) inside the interface of
+English · [Français](systems/stereo/docs/README.fr.md) · [Português](systems/stereo/docs/README.pt.md) ·
+[Español](systems/stereo/docs/README.es.md) · [日本語](systems/stereo/docs/README.ja.md)
+
+StereoStation runs [Gearsystem](https://github.com/drhelius/Gearsystem) (Master System),
+[Mesen](https://github.com/SourMesen/Mesen) (NES, Famicom and Famicom Disk System) and
+[MAME](https://www.mamedev.org/) (arcade) inside the interface of
 [SwanStationPS5](https://github.com/darkxex/SwanStationPS5) by AngelXex. In the late 1980s, Sega and Nintendo both sold
-3D glasses for their consoles, and a few American NES games came with red and blue glasses or one dark lens.
-StereoStation was made for the PS VR2 and tested with it: put the headset on and all of these games are in 3D in front
-of you, without the flicker or the coloured lenses. Without a headset, they play on a 3D TV, with anaglyph glasses, or
-in 2D on any TV. StereoStation plays these 3D games only: it isn't a general Master System or NES emulator.
+3D glasses for their consoles, and a few American NES games came with red and blue glasses or one dark lens. In the
+arcades, four games had their 3D built into the cabinet: a viewer or glasses with shutters, or two monitors and a
+mirror. StereoStation was made for the PS VR2 and tested with it: put the headset on and all of these games are in 3D
+in front of you, without the flicker or the coloured lenses. Without a headset, they play on a 3D TV, with anaglyph
+glasses, or in 2D on any TV. StereoStation plays these 3D games only: it isn't a general Master System, NES or arcade emulator.
 
 ## Accuracy first
 
-StereoStation is built to play games as the consoles do:
+StereoStation is built to play games as the consoles and cabinets do:
 
-- **Two accurate emulators**: Gearsystem by Ignacio Sanchez for the Master System, and Mesen by Sour for the NES, the
-  Famicom and the Famicom Disk System.
+- **Three accurate emulators**: Gearsystem by Ignacio Sanchez for the Master System, Mesen by Sour for the NES, the
+  Famicom and the Famicom Disk System, and MAME by MAMEdev for the arcade games.
 - **The games' own 3D**: nothing is added or guessed. The left eye sees exactly what the game drew for the left eye, and
   the right eye what it drew for the right.
 - **No frames lost**: the original glasses switched eyes 60 times a second. StereoStation shows every frame to the eye
   it was meant for.
 - **The emulators barely changed**: Gearsystem's own SegaScope support is used as it is. Mesen has one small addition,
-  so it can say which eye each Famicom 3D frame is for (`cores/mesen/patches/`).
+  so it can say which eye each Famicom 3D frame is for (`cores/mesen/patches/`). MAME already knows each arcade
+  game's shutters: it gets each game's 3D switch on by default, and Wyvern F-0's two monitors drawn apart
+  (`cores/mame/patches/`).
 
 ## Made for PS VR2
 
@@ -58,7 +66,8 @@ StereoStation was designed around the PS VR2 and tested with it (firmware 13.40)
 - **Lenses that turn dark**: each lens of the glasses is a small LCD panel. Sent a voltage, it goes black; without one,
   it's clear.
 - **In step with the game**: the game tells the glasses which picture is on screen. The SegaScope plugs into the
-  Master System's card slot, the Famicom 3D System into the Famicom's expansion port. While the left eye's picture is
+  Master System's card slot, the Famicom 3D System into the Famicom's expansion port. The arcade games had their
+  shutters built into the cabinet. While the left eye's picture is
   showing, the right lens is dark, and the other way round.
 - **The brain does the rest**: each eye only ever sees its own picture, and the brain joins the two into one picture
   with depth.
@@ -67,10 +76,11 @@ StereoStation was designed around the PS VR2 and tested with it (firmware 13.40)
 
 ## Supported 3D games
 
-These are all the 3D games released for these consoles:
+These are all the 3D games released for these consoles, and the arcade's that used shutters or mirrors:
 
 - **Found by file name**: keep the game's title in its file's name, for example `Rad Racer (USA).nes` or
-  `Highway Star (Japan).nes`. Only these games are listed on the shelf; any other game in the folder is left out.
+  `Highway Star (Japan).nes`, and MAME's names for the arcade zips (`subroc3d.zip`). Only these games are listed on
+  the shelf; any other game in the folder is left out.
 - **3D from the start**: some games start in 2D and wait for you to switch 3D on with a button. StereoStation switches it
   on for you.
 
@@ -135,11 +145,11 @@ with just these four games.
 - **One game per title**: a game's other ROM sets (Continental Circus's World, USA and Japan sets) are one game on the
   shelf. As it starts, a menu asks which version, on the World or USA set.
 - **SubRoc-3D's sounds are samples**: put MAME's `subroc3d.zip` samples set in a `samples` folder beside the game's zip
-  (or in `/data/StereoStation/bios/mame/samples/`). Without it the game is silent.
+  (or in `/data/StereoStation/samples/`). Without it the game is silent.
 - **On the shelf**: an Arcade tab, each game on a poster (its flyer), and its cabinet when you start it, if your scraped
   art has one.
-- **Controls**: Create inserts a coin, Options is Start. Continental Circus steers with the left stick, R2 accelerates
-  and L2 brakes.
+- **Controls**: a tap of the touchpad inserts a coin, Options is Start. Continental Circus steers with the left stick,
+  R2 accelerates and L2 brakes.
 
 ## Highlights
 
@@ -147,9 +157,9 @@ with just these four games.
   mode, cross-eyed viewing (not recommended: it strains the eyes), or 2D on any TV.
 - **A shelf of real cases** in 3D, each at its real size: Master System snap cases, NES cardboard boxes, the smaller
   Famicom boxes, and the Disk System's clear cases with the yellow disk inside. When a game starts, its cartridge slides
-  out, or the Disk System case flips open.
+  out, or the Disk System case flips open. The arcade games stand as posters, their flyers.
 - **The Light Phaser** for Missile Defense 3-D, aimed by tilting the controller, its crosshair in the headset too.
-- **Tabs**: Sega, Nintendo, and by region; the chosen tab says how many games it has.
+- **Tabs**: Sega, Nintendo, Arcade, and by region; the chosen tab says how many games it has.
 - **Each game's details**: who made it and when, its system, its kind of 3D, and a few lines about it.
 - **Fast disk loading**: Disk System loading screens and disk changes go by about ten times faster.
 - **Disk saves**: what Disk System games write to their disks (3D Hot Rally's best times) is kept by itself, as
@@ -182,8 +192,8 @@ with just these four games.
 - **[ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus)**, loaded at every boot: it puts StereoStation on the
   home screen from `/data/homebrew/PPSA98648/`.
 - **An FTP client**, such as etaHEN's FTP server on port 2121 with FileZilla.
-- **Your own games**, dumped from cartridges and disks you own: `.sms` (or `.bin`), `.nes` (or `.unf`) and `.fds`,
-  zipped or not.
+- **Your own games**, dumped from cartridges, disks and arcade boards you own: `.sms` (or `.bin`), `.nes` (or `.unf`)
+  and `.fds`, zipped or not, and the arcade games as MAME 0.289's zips.
 - **A PS VR2 headset**, for the 3D it was made for (or a 3D TV, or anaglyph glasses).
 - **For Disk System games, the Disk System BIOS**, dumped from your own: `disksys.rom`. Master System, NES and Famicom
   games need none.
@@ -216,6 +226,7 @@ Put it in `/data/StereoStation/bios/`:
    /data/StereoStation/games/Space Harrier 3-D (USA, Europe).sms
    /data/StereoStation/games/Rad Racer (USA).nes
    /data/StereoStation/games/Tobidase Daisakusen (Japan).fds
+   /data/StereoStation/games/subroc3d.zip
    ```
 7. **Restart StereoStation.** The shelf opens with your games, and their covers are downloaded. Better still: scrape
    them with Skraper for their real box art (*Covers: scrape your games with Skraper*, below).
@@ -227,7 +238,7 @@ Put it in `/data/StereoStation/bios/`:
 /data/StereoStation/
 ├── games/                    your games, all together or in folders of your own
 ├── bios/                     disksys.rom, for Disk System games
-│   └── mame/samples/         (arcade games) subroc3d.zip, SubRoc-3D's samples, if not beside the game
+├── samples/                  subroc3d.zip, SubRoc-3D's samples, if not beside the game
 ├── saves/                    Disk System games' writes to their disks: <game>.ips
 ├── states/                   save states
 ├── covers/                   your own cover images
@@ -279,12 +290,15 @@ Disk System's, and the arcade flyers.
 |---|---|---|
 | D-pad (and the left stick, if Left stick as D-pad is on) | D-pad | D-pad |
 | Cross, Circle | 1, 2 | B, A |
-| Create | Pause (on the console) | Select |
+| Touchpad (a tap) | Pause (on the console) | Select |
 | Options | 1 (the games start with it) | Start |
 
 **Light Phaser:** Missile Defense 3-D gets the gun by itself (Settings > Controls > Light gun).
 Point the DualSense at the screen to aim (motion sensor), R2 fires, hold L2 or Square to aim off the screen, R3
 re-centres the aim. The crosshair is drawn into the game's picture, so it shows in the headset too.
+
+**Arcade games:** a tap of the touchpad inserts a coin, Options is Start, Cross and Circle are the game's buttons 1 and 2.
+Continental Circus steers with the left stick, R2 accelerates and L2 brakes.
 
 **During a game**, hold the touchpad and press: R2 fast forward, Square screenshot, Triangle start/pause the timer, Circle
 reset it. The game menu (save states, settings) opens with the buttons chosen in Settings > Controls > Game menu:
@@ -354,6 +368,8 @@ a PS5 and a PS VR2 by JJBurtenshaw. The logo and the home screen background were
 ## Legal
 
 StereoStation is free software under the GNU General Public License v3 or later ([`LICENSE`](LICENSE)), as are
-Gearsystem, Mesen and SwanStationPS5. No BIOS or game is included: use dumps of your own. It is not affiliated with Sega,
-Nintendo or Sony. Sega, Master System and SegaScope are trademarks of Sega; Nintendo, NES, Famicom and Famicom Disk
-System are trademarks of Nintendo; PlayStation, PS5 and PS VR2 are trademarks of Sony Interactive Entertainment.
+Gearsystem, Mesen and SwanStationPS5; MAME is under the GPL v2 or later. No BIOS or game is included: use dumps of your
+own. It is not affiliated with Sega, Nintendo, Namco, Taito or Sony. Sega, Master System and SegaScope are trademarks
+of Sega; Nintendo, NES, Famicom and Famicom Disk System are trademarks of Nintendo; Namco is a trademark of Bandai Namco
+Entertainment; Taito is a trademark of Taito Corporation; PlayStation, PS5 and PS VR2 are trademarks of Sony
+Interactive Entertainment.

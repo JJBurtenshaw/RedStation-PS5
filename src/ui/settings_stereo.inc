@@ -1,6 +1,6 @@
 /*
  * StereoStation - Settings' rows, included by settings_screen.c (STATION_SETTINGS_INC in the profile): the 3D view of
- * the Master System's and the Famicom's 3D games, a pad, one or two players.
+ * the Master System's, the Famicom's and the arcade's 3D games, a pad, one or two players.
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * A system's rows: STATION_SWAPS (SwanStationPS5's rows taken out, and the ones put in their places) and STATION_ADDS
@@ -34,7 +34,7 @@ static const char *const STEREO_SHIFT[] = {"%+d px"}; /* the slider's label: pix
 static const char *const STEREO_VIEWS[] = {"2D", "Red/cyan glasses", "Red/blue glasses", "3D TV", "Cross-eyed"};
 
 static const Row STEREO_DISPLAY[] = {
-    {"3D", "3D view", "The 3D games show each eye its own picture: the Master System's made for the SegaScope 3-D Glasses, the Famicom's for the Famicom 3D System. 2D: the left eye's picture, for any TV. Red/cyan or red/blue glasses: both eyes at once, in 3D (anaglyph). 3D TV: both side by side, for a 3D TV or monitor in its side-by-side mode. Cross-eyed: both side by side, the right eye's on the left, to see in 3D by crossing your eyes; not recommended, as it strains the eyes. In a PS VR2 headset each eye always gets its own: with Use PS VR2 on, this is locked and the TV shows 2D.",
+    {"3D", "3D view", "The 3D games show each eye its own picture: the Master System's made for the SegaScope 3-D Glasses, the Famicom's for the Famicom 3D System, the arcade's for their cabinets' shutter viewers and mirror. 2D: the left eye's picture, for any TV. Red/cyan or red/blue glasses: both eyes at once, in 3D (anaglyph). 3D TV: both side by side, for a 3D TV or monitor in its side-by-side mode. Cross-eyed: both side by side, the right eye's on the left, to see in 3D by crossing your eyes; not recommended, as it strains the eyes. In a PS VR2 headset each eye always gets its own: with Use PS VR2 on, this is locked and the TV shows 2D.",
      K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(vb_view), STEREO_VIEWS, 5, 0, NULL},
     {NULL, "Eye alignment", "Moves the two eyes' pictures apart (+) or together (-), a pixel at a time, in the headset and on the TV. When a game's background looks doubled, move it until the background lines up. Set it in the game: each game keeps its own.",
      K_SLIDER, APPLY_NOW, SP_NONE, false, INT_FIELD(stereo_shift), STEREO_SHIFT, 2 * STEREO_RGB_MAX_SHIFT + 1, -STEREO_RGB_MAX_SHIFT, NULL},
@@ -52,7 +52,7 @@ static const Row STEREO_LAUNCH[] = {
 
 
 static const Row STEREO_VERSION[] = {
-    {SwanStationPS5_TITLE, "Version", SwanStationPS5_TITLE "-PS5 by JJBurtenshaw: the 3D games of the Master System and the Famicom in 3D, on the TV or in a PS VR2 headset, with Gearsystem (by Ignacio Sanchez) and Mesen (by Sour).",
+    {SwanStationPS5_TITLE, "Version", SwanStationPS5_TITLE "-PS5 by JJBurtenshaw: the 3D games of the Master System, the Famicom and the arcade in 3D, on the TV or in a PS VR2 headset, with Gearsystem (by Ignacio Sanchez), Mesen (by Sour) and MAME (by MAMEdev).",
      K_INFO, APPLY_NOW, SP_VERSION, true, NO_FIELD, NULL, 0, 0, NULL},
 };
 
@@ -62,8 +62,8 @@ static const Row STEREO_CREDITS[] = {
      (const char *const[]){"JJBurtenshaw"}, 1, 0, NULL},
     {NULL, "Interface", "The interface, SwanStationPS5's, by AngelXex.", K_INFO, APPLY_NOW, SP_CREDIT, true, NO_FIELD,
      (const char *const[]){"AngelXex"}, 1, 0, NULL},
-    {NULL, "Emulators", "Gearsystem, the Master System emulator, by Ignacio Sanchez, and Mesen, the NES emulator, by Sour; each as a libretro core.", K_INFO, APPLY_NOW, SP_CREDIT, true, NO_FIELD,
-     (const char *const[]){"Ignacio Sanchez, Sour"}, 1, 0, NULL},
+    {NULL, "Emulators", "Gearsystem, the Master System emulator, by Ignacio Sanchez; Mesen, the NES emulator, by Sour; and MAME, the arcade emulator, by MAMEdev; each as a libretro core.", K_INFO, APPLY_NOW, SP_CREDIT, true, NO_FIELD,
+     (const char *const[]){"Ignacio Sanchez, Sour, MAMEdev"}, 1, 0, NULL},
 };
 
 static const Row STEREO_PEOPLE[] = {

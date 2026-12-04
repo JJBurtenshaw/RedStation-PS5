@@ -92,7 +92,7 @@ index 94d4feca..31a2b107 100644
  {
     bool updated = false;
 diff --git a/src/osd/libretro/libretro-internal/retro_init.cpp b/src/osd/libretro/libretro-internal/retro_init.cpp
-index 855bb7d4..aa0dcfe7 100755
+index 855bb7d4..34507e59 100755
 --- a/src/osd/libretro/libretro-internal/retro_init.cpp
 +++ b/src/osd/libretro/libretro-internal/retro_init.cpp
 @@ -474,10 +474,12 @@ static void Set_Rotation_Option(int gameRot)
@@ -112,16 +112,27 @@ index 855bb7d4..aa0dcfe7 100755
     }
  }
  
-@@ -574,6 +576,14 @@ static void Set_Path_Option(void)
+@@ -574,6 +576,25 @@ static void Set_Path_Option(void)
                 slash, CORE_NAME, slash, dir_name[i]);
        }
  
-+      /* StereoStation: a game's samples from a samples folder beside its zip first */
-+      if (!strcmp(opt_name[i], "-samplepath") && g_rom_dir[0])
++      /* StereoStation: a game's samples from a samples folder beside its zip, else from the app's own samples folder,
++       * beside its system folder (/data/StereoStation/samples beside /data/StereoStation/bios) */
++      if (!strcmp(opt_name[i], "-samplepath"))
 +      {
-+         char beside[4096];
-+         snprintf(beside, sizeof(beside), "%s%csamples;%s", g_rom_dir, slash, tmp_dir);
-+         snprintf(tmp_dir, sizeof(tmp_dir), "%s", beside);
++         char app_dir[4096];
++         snprintf(app_dir, sizeof(app_dir), "%s", retro_system_directory ? retro_system_directory : ".");
++         char *cut = strrchr(app_dir, slash);
++         if (cut && cut != app_dir)
++            *cut = '\0';
++         else
++            snprintf(app_dir, sizeof(app_dir), ".");
++         char paths[8192];
++         if (g_rom_dir[0])
++            snprintf(paths, sizeof(paths), "%s%csamples;%s%csamples", g_rom_dir, slash, app_dir, slash);
++         else
++            snprintf(paths, sizeof(paths), "%s%csamples", app_dir, slash);
++         snprintf(tmp_dir, sizeof(tmp_dir), "%s", paths);
 +      }
 +
        Add_Option((char*)(tmp_dir));

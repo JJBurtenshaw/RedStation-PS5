@@ -14,8 +14,8 @@
 #define SwanStationPS5_DATA_ROOT "/data/StereoStation" /* the data folder on the PS5 */
 #define SwanStationPS5_VERSION "0.1.0" STATION_RC_SUFFIX
 #define STATION_VRR 1 /* 120 Hz and VRR: the game's frames by its own clock (src/main.c, clock_wait) */
-#define STATION_SYSTEM_NAME "Master System and NES"   /* the systems, in the interface's texts */
-#define STATION_CORE_NAME "Gearsystem and Mesen"     /* the emulators */
+#define STATION_SYSTEM_NAME "Master System, NES and arcade" /* the systems, in the interface's texts */
+#define STATION_CORE_NAME "Gearsystem, Mesen and MAME" /* the emulators */
 #define STATION_USB_FOLDER "stereo"                    /* games on a USB drive or extended storage: /mnt/usb0/stereo... */
 #define STATION_THEME_MAIN "Stereo"                  /* the default theme (src/ui/theme.c) */
 #define STATION_THEME_LIGHT "Anaglyph"
@@ -39,7 +39,7 @@
 /* Its settings rows (src/ui/) and its credits (Settings > About) */
 #define STATION_SETTINGS_INC "settings_stereo.inc"
 #define STATION_CREDITS_AUTHOR "JJBurtenshaw"
-#define STATION_CREDITS_EMULATOR "Gearsystem and Mesen"
+#define STATION_CREDITS_EMULATOR "Gearsystem, Mesen and MAME"
 
 /* Art: libretro-thumbnails' folder for covers, title screens and gameplay pictures, and The Bezel Project's
  * (tools/make-art-index.py --system <prefix> <thumbnails> <bezels> <bezel folder> lists them; none for the stub) */
@@ -49,7 +49,7 @@
 #define STATION_BEZEL_FOLDER ""        /* e.g. "MegaDrive" (retroarch/overlay/GameBezels/MegaDrive) */
 
 /* The empty shelf's lines (src/ui/coverflow.c) */
-#define STATION_SHELF_TIP "Copy your games (.sms, .bin, .nes or .fds files, or zipped) over FTP, or add NFS shares in Settings > System."
+#define STATION_SHELF_TIP "Copy your games (.sms, .bin, .nes or .fds files, or zipped, and the arcade games' MAME zips) over FTP, or add NFS shares in Settings > System."
 #define STATION_DRIVES_TIP "Also: StereoStation or stereo folders in /mnt/usb0, /mnt/ext1"
 #define STATION_BIOS_TIP "Famicom Disk System games need its BIOS, disksys.rom, in %s/"
 

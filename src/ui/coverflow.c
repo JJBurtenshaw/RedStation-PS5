@@ -1414,8 +1414,8 @@ static void draw_details(const Game *g, float t)
         {"Serial", g->serial[0] ? g->serial : tr("Unknown"), ICON_CARDS},
 #if defined(STATION_STEREO)
         {"Released", made[0] ? made : tr("Unknown"), ICON_CLOCK},
-        {"Platform", about ? about->platform : tr("Unknown"), ICON_DEVICE_GAMEPAD_2},
-        {"3D", about ? about->tech : tr("Unknown"), ICON_SPARKLES},
+        {"Platform", tr(about ? about->platform : "Unknown"), ICON_DEVICE_GAMEPAD_2},
+        {"3D", tr(about ? about->tech : "Unknown"), ICON_SPARKLES},
 #endif
         {"Region", shelf_region_name(g), ICON_WORLD},
 #if !SwanStationPS5_STATION /* the Saturn's game list has titles and product numbers only */
@@ -1473,25 +1473,33 @@ static void draw_details(const Game *g, float t)
         /* word-wrapped to the panel's width, three lines at most (the last squeezed to fit) */
         const float size = 19, line = 24, maxw = w - 80;
         float ly = y + 92 + row_count * row_step + 8;
-        const char *rest = about->about;
+        const char *rest = tr(about->about);
         for (int l = 0; l < 3 && *rest; ++l, ly += line)
         {
+            while (*rest == ' ')
+                ++rest; /* (a line starts at a word, not the space before it) */
             char piece[256];
             size_t fit = strlen(rest);
             str_copy(piece, sizeof(piece), rest);
             if (l < 2 && text_width(size, FONT_REGULAR, piece) > maxw)
             {
-                /* the longest run of whole words that fits */
-                size_t best = 0;
+                /* the longest run of whole words that fits; in a language written without spaces (Japanese), the
+                 * longest run of characters */
+                size_t best = 0, best_char = 0;
                 for (size_t k = 1; rest[k] && k < sizeof(piece) - 1; ++k)
+                {
+                    if (((unsigned char)rest[k] & 0xC0) == 0x80)
+                        continue; /* (inside a character) */
+                    memcpy(piece, rest, k);
+                    piece[k] = '\0';
+                    if (text_width(size, FONT_REGULAR, piece) > maxw)
+                        break;
+                    best_char = k;
                     if (rest[k] == ' ')
-                    {
-                        memcpy(piece, rest, k);
-                        piece[k] = '\0';
-                        if (text_width(size, FONT_REGULAR, piece) > maxw)
-                            break;
                         best = k;
-                    }
+                }
+                if (!best || i18n_get() == LANG_JA)
+                    best = best_char;
                 fit = best ? best : strlen(rest);
                 memcpy(piece, rest, fit < sizeof(piece) - 1 ? fit : sizeof(piece) - 1);
                 piece[fit < sizeof(piece) - 1 ? fit : sizeof(piece) - 1] = '\0';

@@ -931,7 +931,7 @@ static const Row __attribute__((unused)) STATION_CREDITS_FIRST[] = {
 #elif defined(STATION_SNES)
 #define CREDITS_EMULATOR_HELP "The Super Nintendo emulator (bsnes 115), with its libretro core and libco. GNU GPL v3 or later."
 #elif defined(STATION_STEREO)
-#define CREDITS_EMULATOR_HELP "Gearsystem (Ignacio Sanchez): the Master System emulator, its SegaScope 3-D Glasses support giving each eye. Mesen (Sour): the NES and Famicom emulator, with StereoStation's Famicom 3D System. Each with its libretro core; GNU GPL v3."
+#define CREDITS_EMULATOR_HELP "Gearsystem (Ignacio Sanchez): the Master System emulator, its SegaScope 3-D Glasses support giving each eye. Mesen (Sour): the NES and Famicom emulator, with StereoStation's Famicom 3D System. MAME (MAMEdev): the arcade emulator, with just its four 3D games, each frame's eye from their shutters. Each with its libretro core; Gearsystem and Mesen GNU GPL v3, MAME GNU GPL v2 or later."
 #elif defined(STATION_VB)
 #define CREDITS_EMULATOR_HELP "The Virtual Boy emulator (Mednafen's, as Beetle VB), with its libretro core. GNU GPL v2 or later, used under v3. With SoftFloat (its own permissive licence) and Blip_Buffer (LGPL 2.1 or later)."
 #else

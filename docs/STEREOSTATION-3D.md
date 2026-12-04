@@ -1,6 +1,7 @@
 # StereoStation's 3D: how each kind is found
 
-StereoStation runs the 3D games of the Master System, the NES, the Famicom and the Famicom Disk System with two cores,
+StereoStation runs the 3D games of the Master System, the NES, the Famicom, the Famicom Disk System and the arcade with
+three cores (Gearsystem, Mesen and MAME),
 and turns each kind of 3D they used into a picture for each eye. From there the eyes take the same road as
 RedStation's: the TV's views (`src/core/stereo_rgb.c`, `stereo_rgb_view`) and the PS VR2 headset (`src/core/vr_eyes.c`,
 `src/platform/vr/vr.cpp`; see [REDSTATION-VR.md](REDSTATION-VR.md)). This is a map of the code for each kind, and how
@@ -33,7 +34,7 @@ callbacks are set (it crashed on load otherwise). Options (`apply_stereo_options
 
 Both cores get the console's own pad in both ports, `RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 0)`
 (`apply_devices_for`, src/core/host.c): the app's analog default, analog subclass 1, is Gearsystem's Sports Pad, a trackball. For
-Gearsystem `input_state_cb` sends Options as button 1 (the Master System's games start with it), Create as the
+Gearsystem `input_state_cb` sends Options as button 1 (the Master System's games start with it), a tap of the touchpad as the
 console's Pause (Gearsystem's Start), and never Select (Gearsystem's Reset).
 
 The Light Phaser (`controls_gun_for`: Missile Defense 3-D, or Settings >
@@ -111,8 +112,8 @@ and Wyvern F-0:
     in 2D, once SubRoc-3D's or Thunder Ceptor II's hasn't changed for 8 frames; both when Continental Circus's are
     both shut); each game's 3D switch on by default (its DIP switch: SubRoc-3D's "Screen", Thunder Ceptor II's
     "Mode", Continental Circus's "3D Effect"); which eye is which as MAME's own layouts for the games show them
-    (`subroc3d.lay`, `tceptor2.lay`, `contcirc.lay`); samples looked for in a `samples` folder beside the game's zip
-    first, and a game's flip said either way, as MAME's options outlast a game (SubRoc-3D's flip mirrored the game
+    (`subroc3d.lay`, `tceptor2.lay`, `contcirc.lay`); samples looked for in a `samples` folder beside the game's zip,
+    then in `/data/StereoStation/samples` (beside the system folder, `bios`), and a game's flip said either way, as MAME's options outlast a game (SubRoc-3D's flip mirrored the game
     played after it) (retro_init.cpp).
   - `0002`: Wyvern F-0's cabinet showed the ground (the background and the ground's sprites) on one monitor and the
     air (your jet, the air's sprites, the score) on another, seen floating over it in a half-silvered mirror. Its
@@ -125,14 +126,14 @@ and Wyvern F-0:
   softlists, no .ini or .cfg files, its own threads off.
 - The zips are passed to MAME as they are (`stereo_arcade` in `src/core/host.c`); they must be MAME 0.289's sets.
   SubRoc-3D's sounds are all samples (MAME's `subroc3d.zip` samples set): in a `samples` folder beside the game's zip,
-  or `/data/StereoStation/bios/mame/samples/subroc3d.zip`. Without them it plays in silence (checked on the PC:
+  or `/data/StereoStation/samples/subroc3d.zip`. Without them it plays in silence (checked on the PC:
   `tests/mame_stereo_test.c` prints how loud the sound was).
 - On the shelf: an Arcade tab, and each game as a flat poster in a black frame (`draw_poster`, `src/ui/coverflow.c`):
   its flyer when the art beside the game has one, else a poster made from its name, maker and year.
 - A game's ROM sets (Continental Circus's World, USA and Japanese ones; Wyvern F-0's two) are one game on the shelf, its
   best set beside it (`stereo_arcade_set`, `src/core/stereo_titles.h`); as it starts, a menu offers the others, on the
   best one or the one picked last. No quick resume for those games: a state of one set doesn't fit another.
-- Controls: MAME's own pad. Create is the coin, Options is start; Continental Circus steers with the left stick, with
+- Controls: MAME's own pad. A tap of the touchpad (Select) is the coin, Options is start; Continental Circus steers with the left stick, with
   the accelerator on R2 and the brake on L2.
 - Checked on the PC (`tests/mame_stereo_test.c`, with MAME's libretro core built for the PC): SubRoc-3D and Thunder
   Ceptor II alternate eyes frame by frame, Continental Circus once a race starts; Wyvern F-0's two eyes side by side,

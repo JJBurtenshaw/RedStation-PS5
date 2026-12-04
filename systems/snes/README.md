@@ -200,7 +200,7 @@ Settings > Library > Download missing covers is on.
 | Cross, Circle | B, A |
 | Square, Triangle | Y, X |
 | L1, R1 | L, R |
-| Create, Options | Select, Start |
+| Touchpad (a tap), Options | Select, Start |
 | D-pad (or the left stick) | D-pad |
 
 **Light guns:** for a Super Scope or Justifier game, point the DualSense at the screen to aim (motion sensor), R2 fires,
