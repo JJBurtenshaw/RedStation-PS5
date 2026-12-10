@@ -18,7 +18,9 @@ zlib_archive="$zlib_directory/zlib-$zlib_version.tar.gz"
 zlib_stamp="$zlib_root/.source-version"
 sdk_url="https://github.com/ps5-payload-dev/sdk/releases/download/v0.42/ps5-payload-sdk.zip"
 sdk_hash="8cfbc7cd5811e719eb4f0c47eea668d3dc7b40bc8ab11c4a5031d40c23ec02da"
-zlib_url="https://zlib.net/fossils/zlib-$zlib_version.tar.gz"
+# zlib's own GitHub release first (the same file as zlib.net's, which has been sending CI something else), then zlib.net
+zlib_url="https://github.com/madler/zlib/releases/download/v$zlib_version/zlib-$zlib_version.tar.gz"
+zlib_mirror="https://zlib.net/fossils/zlib-$zlib_version.tar.gz"
 zlib_hash="bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16"
 skip_sdk=false
 
@@ -44,11 +46,19 @@ ranlib=$(command -v llvm-ranlib-18 || command -v llvm-ranlib || command -v ranli
 }
 
 # a download that fails (its source gone or unreachable): the project's own copy, tools/station/restore-deps.sh
+# A download whose sha256 isn't the pinned one counts as failed; MIRROR, when set, is tried before the project's copy.
 fetch() { # url file sha256
     if [[ -f $2 ]] && printf '%s  %s\n' "$3" "$2" | sha256sum --check --strict >/dev/null 2>&1; then return 0; fi
     rm -f -- "$2"
-    if wget -q "$1" -O "$2.download"; then mv "$2.download" "$2"; return 0; fi
-    rm -f -- "$2.download"
+    local url
+    for url in "$1" ${MIRROR:-}; do
+        if wget -q "$url" -O "$2.download" &&
+            printf '%s  %s\n' "$3" "$2.download" | sha256sum --check --strict >/dev/null 2>&1; then
+            mv "$2.download" "$2"; return 0
+        fi
+        rm -f -- "$2.download"
+        echo "==> [deps] $url: no download with the pinned sha256" >&2
+    done
     echo "==> [deps] $1 can't be downloaded: the project's own copy" >&2
     bash "$root/tools/station/restore-deps.sh" downloads >&2 && [[ -f $2 ]]
 }
@@ -69,7 +79,7 @@ if [[ -z $zlib_library || ! -f $zlib_root/usr/include/zlib.h ||
     ! -f $zlib_stamp || $(<"$zlib_stamp") != "$zlib_version" ]]; then
     echo "==> [deps] Building pinned zlib $zlib_version from source" >&2
     mkdir -p "$zlib_directory"
-    fetch "$zlib_url" "$zlib_archive" "$zlib_hash"
+    MIRROR=$zlib_mirror fetch "$zlib_url" "$zlib_archive" "$zlib_hash"
     printf '%s  %s\n' "$zlib_hash" "$zlib_archive" | sha256sum --check --strict >/dev/null
     rm -rf -- "$zlib_source" "$zlib_root"
     tar -xzf "$zlib_archive" -C "$zlib_directory"
