@@ -52,6 +52,15 @@ StereoStation a été conçu autour du PS VR2 et testé avec lui (firmware 13.40
 - **Firmware** : le casque fonctionne du firmware 5.50 au 13.60. Sur un autre firmware, ou sans casque, le jeu se joue
   sur la TV comme d'habitude.
 
+## Nouveautés
+
+Les dernières améliorations de l'interface, communes à toutes les applications Station :
+
+- **Portugais du Brésil** partout : la traduction portugaise est le Português (Brasil), chaque ligne relue.
+- **L'espace libre des disques** s'affiche sur les consoles où il ne se lisait pas : il est relu par les appels de fichiers du système lui-même, et jamais deviné.
+- **Réglages > Bibliothèque** : Arrière-plan et Trier par sont avec Thème, dans le groupe Étagère en haut.
+- **Une interface pour toutes les applications** : celle de StereoStation est celle que partagent toutes les applications Station, utilisée aussi comme étagère d'un portage de Supermodel (Sega Model 3) en cours, donc chacune reçoit les mêmes corrections.
+
 ## Comment marchaient les lunettes 3D
 
 <p align="center">

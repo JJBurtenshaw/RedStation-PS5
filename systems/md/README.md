@@ -60,6 +60,24 @@ MegaStation is built to play games as the consoles do:
 - **Games on NFS servers**, on USB drives and extended storage, as well as on the console.
 - In English, French, Brazilian Portuguese, Spanish and Japanese.
 
+## What's new
+
+The interface's latest round of improvements, shared by every Station app:
+
+- **Brazilian Portuguese** throughout: the Portuguese translation is Português (Brasil), every line reread (tela,
+  console, arquivo, controle, salvar).
+- **After an update**, a notice gives the new version and says your settings were kept; *Reset to Factory Settings* is
+  in Settings > System, asked first. The game menu's *Reset* asks first too, so a stray press doesn't lose your
+  progress.
+- **The shelf's tabs**: the chosen tab says how many games it holds, whichever tab it is.
+- **Settings from your phone**: a page at a time, each ending with Continue and the last with Done; the keyboard stays
+  open while you type, and a new NFS share starts with your last one's server and folder.
+- **Drives' free space** shows on consoles where it read nothing before: it's read again through the system's own file
+  calls, and never guessed.
+- **Settings > Library**: Background and Sort by sit with Theme, in the Shelf group at the top.
+- **One interface for every app**: this app's interface is the one every Station app shares, also used as the shelf of a
+  Supermodel (Sega Model 3) port in progress, so every app gets the same fixes.
+
 ## Also in the app
 
 - **Built for NFS shares**: games play straight from a NAS or PC on your network; a disc is read ahead into the
@@ -250,7 +268,6 @@ touchpad + R3, L3 + R3 or Options + touchpad.
 - No RetroAchievements, cheats, rewind or run-ahead yet.
 - Save states belong to the BlastEm version that made them: states from another MegaStation version may not load.
   Saves (battery saves and backup RAM) always carry over.
-- Surgical Strike (Brazil), a Sega CD 32X disc, doesn't start: it runs in no emulator yet.
 
 ## Building from source
 

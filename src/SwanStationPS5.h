@@ -37,6 +37,8 @@
 #include "profiles/pce.h"
 #elif defined(STATION_SYSTEM_STUB)
 #include "profiles/stub.h"
+#elif defined(STATION_SYSTEM_SUPERMODEL)
+#include "profiles/supermodel.h"
 #elif defined(STATION_SYSTEM_MD)
 #include "profiles/md.h"
 #elif defined(STATION_SYSTEM_SNES)
@@ -310,6 +312,10 @@ enum CoverStyle
     /* COVER_BOX3D,    pre-rendered 3D jewel case (no longer used) */
     COVER_STYLE_COUNT
 };
+
+#ifndef STATION_SCREENSHOTS
+#define STATION_SCREENSHOTS "screenshots" /* below the root */
+#endif
 
 /* Data layout below the SwanStationPS5 root (default SwanStationPS5_DATA_ROOT on PS5). */
 typedef struct

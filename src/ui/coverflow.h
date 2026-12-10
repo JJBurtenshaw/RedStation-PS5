@@ -22,6 +22,11 @@ enum ShelfCategory
     CAT_DISC,
     CAT_32X,
     CAT_32X_DISC,
+    CAT_MODEL1, /* Supermodel's shelf: the arcade boards, each with its steppings and variants (Game.board) */
+    CAT_MODEL2,
+    CAT_MODEL3,
+    CAT_SYSTEM32,
+    CAT_PRO1000,
     CAT_SEGA,        /* StereoStation: the Master System's games (Gearsystem), and the NES's, Famicom's and Disk System's */
     CAT_NINTENDO,
     CAT_ARCADE, /* StereoStation's arcade games */
@@ -48,6 +53,9 @@ const char *shelf_game_title(const Game *g);
 const Game *shelf_current_game(void);
 /* "Folder: '/data'", the storage a game is loaded from; "" when unknown. */
 void shelf_folder_tag(const Game *g, char *out, size_t size);
+#if defined(STATION_SUPERMODEL)
+void shelf_controls_tag(const Game *g, char *out, size_t size); /* "Joystick, 3 buttons", "Light gun"... */
+#endif
 const char *shelf_sort_name(int sort);
 
 #endif

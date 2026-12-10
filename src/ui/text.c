@@ -90,7 +90,10 @@ static bool load_fonts(const char *regular, const char *bold)
     for (int w = 0; w < 2; ++w)
     {
         char path[SwanStationPS5_PATH_MAX];
-        plat_asset_path(path, sizeof(path), files[w]);
+        if (files[w][0] == '/')
+            snprintf(path, sizeof(path), "%s", files[w]); /* a custom theme's own font */
+        else
+            plat_asset_path(path, sizeof(path), files[w]);
         unsigned char *data = read_file(path);
         stbtt_fontinfo info;
         bool ok = data && stbtt_InitFont(&info, data, stbtt_GetFontOffsetForIndex(data, 0));

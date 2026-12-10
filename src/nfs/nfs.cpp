@@ -122,6 +122,7 @@ std::atomic<bool> g_any{false};
 std::atomic<bool> g_lost{false};
 std::atomic<bool> g_watching{false};
 std::atomic<int> g_timeout_ms{15000}; // how long a read may take (the setting)
+thread_local bool t_no_read_ahead; // this thread copies a file through (nfs_copy_through): no thread reads ahead
 std::atomic<bool> g_whole{true};      // a big file read whole into memory (the setting), not only a window ahead
 // Keep disc copies on the console: a big file read whole is written to <dir>, and read from there the next time
 std::mutex g_copy_m;
@@ -1060,7 +1061,7 @@ size_t block_bytes(File *f, uint64_t number, size_t offset, uint8_t *dst, size_t
         if (f->share->dead || c->failed)
             return 0;
         c->want = number;
-        if (!c->worker_on && f->size > kReadAhead && !c->stop)
+        if (!c->worker_on && f->size > kReadAhead && !c->stop && !t_no_read_ahead)
         {
             c->worker_on = true;
             ++g_workers;
@@ -1603,6 +1604,11 @@ extern "C" bool nfs_mount_finished(void)
 extern "C" void nfs_set_read_timeout(int seconds)
 {
     g_timeout_ms = std::max(seconds, 3) * 1000;
+}
+
+extern "C" void nfs_copy_through(bool on)
+{
+    t_no_read_ahead = on;
 }
 
 extern "C" void nfs_set_whole_file(bool on)

@@ -59,7 +59,10 @@ extern "C"
     /* True while the mount begun by nfs_mount_begin has not finished. */
     bool nfs_mount_running(void);
     bool nfs_mount_busy(void);
-    void nfs_set_whole_file(bool on); /* Settings > System > Load whole disc into memory */
+    void nfs_set_whole_file(bool on);
+/* This thread reads files from start to end once (a copy): each block as it's asked for, without a thread reading
+ * ahead or the whole file kept in memory. */
+void nfs_copy_through(bool on); /* Settings > System > Load whole disc into memory */
     /* Settings > System > Keep disc copies on the console: a disc read whole is written to dir, and read from there the
      * next time; the least recently played go past limit_bytes (0: none kept, the ones there removed) */
     void nfs_set_disc_copies(const char *dir, uint64_t limit_bytes); /* mounting, or mounted and the rescan for it not run yet */
