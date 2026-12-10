@@ -4278,6 +4278,13 @@ void host_run_frame(void)
 
 void host_reset(void)
 {
+#if defined(STATION_EMBEDDED)
+    if (embedded_host_active())
+    {
+        embedded_host_reset();
+        return;
+    }
+#endif
     emu_sync();
     if (loaded)
         core->reset();
@@ -4477,6 +4484,10 @@ const void *host_frame(int *width, int *height, size_t *pitch, int *format, bool
 
 bool host_save_state(const char *path)
 {
+#if defined(STATION_EMBEDDED)
+    if (embedded_host_active())
+        return embedded_host_save_state(path);
+#endif
     size_t size = host_state_size();
     if (size == 0)
     {
@@ -4554,6 +4565,10 @@ bool host_unserialize(const void *buffer, size_t size)
 
 bool host_capture(uint8_t *rgba, int w, int h)
 {
+#if defined(STATION_EMBEDDED)
+    if (embedded_host_active())
+        return embedded_host_capture(rgba, w, h);
+#endif
 #if defined(SwanStationPS5_VULKAN)
     if (loaded && hw_running && !frame_data && frame_w && frame_h) /* rendered on the GPU */
         return vkp_capture_game(rgba, w, h, (int)frame_w, (int)frame_h);
@@ -4608,6 +4623,10 @@ int host_capture_poll(uint8_t *rgba, int w, int h, bool wait)
 
 bool host_load_state(const char *path)
 {
+#if defined(STATION_EMBEDDED)
+    if (embedded_host_active())
+        return embedded_host_load_state(path);
+#endif
     emu_sync();
     if (!loaded)
         return false;

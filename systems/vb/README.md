@@ -58,6 +58,18 @@ RedStation was designed around the PS VR2 and tested with it (firmware 13.40):
 - **Games on NFS servers**, on USB drives and extended storage, as well as on the console.
 - In English, French, Brazilian Portuguese, Spanish and Japanese.
 
+## What's new
+
+The interface's latest round of improvements, shared by every Station app:
+
+- **Brazilian Portuguese** throughout: the Portuguese translation is Português (Brasil), every line reread (tela,
+  console, arquivo, controle, salvar).
+- **Drives' free space** shows on consoles where it read nothing before: it's read again through the system's own file
+  calls, and never guessed.
+- **Settings > Library**: Background and Sort by sit with Theme, in the Shelf group at the top.
+- **One interface for every app**: this app's interface is the one every Station app shares, also used as the shelf of a
+  Supermodel (Sega Model 3) port in progress, so every app gets the same fixes.
+
 ## Also in the app
 
 - **Your scraped art**: covers, box backs and sides, cartridge scans, screenshots, title screens and logos already

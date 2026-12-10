@@ -2518,8 +2518,13 @@ void plat_asset_path(char *out, size_t size, const char *relative)
     /* /app0 exists only inside the sandbox. Once the HEN frees SwanStationPS5 its
      * file system is the console's real one, where the title is mounted at
      * /system_ex/app/<id> (ShadowMountPlus) and stored in /data/homebrew/<id>. */
-    static const char *const bases[] = {"/app0/assets", "/system_ex/app/" SwanStationPS5_TITLE_ID "/assets",
-                                        "/data/homebrew/" SwanStationPS5_TITLE_ID "/assets"};
+#if defined(STATION_EMBEDDED)
+#define STATION_ASSETS "/assets/station" /* beside the host's own assets */
+#else
+#define STATION_ASSETS "/assets"
+#endif
+    static const char *const bases[] = {"/app0" STATION_ASSETS, "/system_ex/app/" SwanStationPS5_TITLE_ID STATION_ASSETS,
+                                        "/data/homebrew/" SwanStationPS5_TITLE_ID STATION_ASSETS};
     static int chosen = -1;
     if (chosen < 0)
     {

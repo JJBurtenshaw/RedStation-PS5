@@ -11,6 +11,9 @@
 #include "../i18n.h"
 #include "../platform/platform.h"
 #include "../remote.h"
+#if defined(STATION_EMBEDDED)
+#include "../embed.h"
+#endif
 #include "coverflow.h"
 #include "draw.h"
 #include "icons.h"
@@ -33,9 +36,12 @@ enum
     PG_SCREEN,
     PG_CONTROLS,
     PG_ONLINE,
+    PG_ARCADE, /* Supermodel's shelf: the in-game Screenshot for the shelf's pictures */
     PG_COUNT
 };
 static int page_step(int page, int step); /* the next page shown (a system without a BIOS has no BIOS page) */
+
+
 
 static struct
 {
@@ -91,6 +97,7 @@ static int rows_of(int page)
     case PG_ONLINE: return 4;   /* covers, update checks, the phone page */
     case PG_BIOS: return BIOS_CHOOSABLE + 1; /* each BIOS (where there is a choice) */
     case PG_VR: return 4;      /* use PS VR2, the screen's size and distance */
+    case PG_ARCADE: return 1;   /* (only Continue) */
     default: return 1;
     }
 }
@@ -116,8 +123,8 @@ static void set_both_int(int *global, int *current, int v)
 
 void setup_open(enum Screen back_to)
 {
-    U.page = PG_LANGUAGE;
-    U.row = app.global.language;
+    U.page = page_step(-1, 1); /* the first page shown */
+    U.row = U.page == PG_LANGUAGE ? app.global.language : U.page == PG_THEME ? app.global.theme : 0;
     U.t = 0.0f;
     U.games_changed = false;
     U.back_to = back_to;
@@ -129,6 +136,13 @@ void setup_open(enum Screen back_to)
  * settings (STATION_VR_UI) its PS VR2 page: a page not shown is stepped over and not counted */
 static bool page_shown(int page)
 {
+#if defined(STATION_SUPERMODEL)
+    /* Supermodel's shelf has its own few pages (the host keeps the rest: BIOS, screen, game menu) */
+    return page == PG_THEME || page == PG_GAMES || page == PG_ARCADE;
+#else
+    if (page == PG_ARCADE)
+        return false;
+#endif
 #if defined(STATION_NO_BIOS)
     if (page == PG_BIOS)
         return false;
@@ -538,9 +552,9 @@ void setup_screen(uint32_t pressed)
         draw_rrect(dx - (i == U.page ? 10 : 5), card_y + 34, i == U.page ? 20 : 10, 10, 5, i <= U.page ? TH_FOCUS : TH_PILL);
     }
     static const char *const TITLES[PG_COUNT] = {"Language", "Settings from your phone", "Theme", "Your games", "BIOS", "PS VR2", "Screen and sound",
-                                                  "Game menu", "Online"};
+                                                  "Game menu", "Online", "Pictures"};
     static const int ICONS[PG_COUNT] = {ICON_LANGUAGE, ICON_WIFI, ICON_PALETTE, ICON_FOLDER, ICON_CPU, ICON_CARDBOARDS, ICON_DEVICE_TV,
-                                        ICON_DEVICE_GAMEPAD_2, ICON_WORLD};
+                                        ICON_DEVICE_GAMEPAD_2, ICON_WORLD, ICON_PHOTO};
     icon_draw(ICONS[U.page], card_x + 56, card_y + 78, 48, TH_FOCUS);
     text_draw(card_x + 124, card_y + 76, 40, FONT_BOLD, TH_TEXT, ALIGN_LEFT, tr(TITLES[U.page]));
     char buf[600];
@@ -732,6 +746,19 @@ void setup_screen(uint32_t pressed)
         if (app.global.remote)
             phone_code();
         break;
+#if defined(STATION_EMBEDDED)
+    case PG_ARCADE:
+    {
+        text_draw_fit(card_x + 60, line_y, 28, FONT_BOLD, TH_TEXT, ALIGN_LEFT, card_w - 120, tr("Your own pictures"));
+        line_y += 50;
+        line(tr("A game's picture on the shelf, or its screenshot in Details, can be one you take:"), TH_TEXT, 24);
+        line(tr("1. Play the game to the moment you want: its title screen for the shelf, the action for Details."), TH_TEXT_SOFT, 22);
+        line(tr("2. Open the game menu ({L3} + {R3}) and choose Screenshot."), TH_TEXT_SOFT, 22);
+        line(tr("3. Choose Use on the shelf, Use in Details, or Just save it (a PNG in the Screenshots folder)."), TH_TEXT_SOFT, 22);
+        line(tr("Only the game's picture is kept, without the black bars at its sides."), TH_TEXT_DIM, 22);
+        break;
+    }
+#endif
     default: break;
     }
     continue_row();
@@ -755,7 +782,7 @@ void setup_screen(uint32_t pressed)
         glyphs[n] = GLYPH_R1;
         labels[n++] = "Next";
     }
-    if (U.page)
+    if (page_step(U.page, -1) >= 0) /* a page shown before this one */
     {
         glyphs[n] = GLYPH_CIRCLE;
         labels[n++] = "Back";

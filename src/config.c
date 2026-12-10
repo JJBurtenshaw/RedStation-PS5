@@ -208,7 +208,11 @@ static bool config_apply(Settings *s, const char *path)
         else if (strcmp(key, "upscale_filter") == 0)
             s->upscale_filter = atoi(value) % UPSCALE_FILTER_COUNT;
         else if (strcmp(key, "cover_style") == 0)
+#if defined(STATION_SUPERMODEL)
+            s->cover_style = atoi(value) & 3; /* Supermodel's shelf: the art shown (flyer, logo, cabinet, title) */
+#else
             s->cover_style = atoi(value) % COVER_STYLE_COUNT;
+#endif
         else if (strcmp(key, "cover_download") == 0)
             s->cover_download = as_bool(value);
         else if (strcmp(key, "local_art") == 0)
@@ -255,7 +259,11 @@ static bool config_apply(Settings *s, const char *path)
         else if (strcmp(key, "theme") == 0)
         {
             int theme = atoi(value); /* a number that is not a theme (an older or newer file) leaves the default */
+#if defined(STATION_SUPERMODEL)
+            if (theme >= 0 && theme < THEME_MAX) /* (a custom theme's: kept, its file read once the shares are up) */
+#else
             if (theme >= 0 && theme < THEME_COUNT)
+#endif
                 s->theme = theme;
         }
         else if (strcmp(key, "hd_textures") == 0)
@@ -545,7 +553,7 @@ static bool config_apply(Settings *s, const char *path)
 #endif
             );
         else if (strcmp(key, "shelf_category") == 0)
-            s->shelf_category = atoi(value) % 16;
+            s->shelf_category = atoi(value) % 32;
         else if (strcmp(key, "button_map") == 0)
         {
             char *p = value;
@@ -815,6 +823,15 @@ void config_paths(Paths *p, const char *root)
     path_join(p->cheats, sizeof(p->cheats), root, "cheats");
     path_join(p->covers, sizeof(p->covers), root, "covers");
     path_join(p->logs, sizeof(p->logs), root, "logs");
+#if defined(STATION_EMBEDDED)
+    /* inside Supermodel's data folder: its own folders where they are the same thing, and no empty ones of ours
+     * (bios, saves, states, cheats: Supermodel keeps its games' saves itself) */
+    path_join(p->logs, sizeof(p->logs), root, "log");
+    path_join(p->saves, sizeof(p->saves), root, "saves");
+    str_copy(p->states, sizeof(p->states), p->saves);
+    str_copy(p->bios, sizeof(p->bios), p->cache);
+    str_copy(p->cheats, sizeof(p->cheats), p->cache);
+#endif
     settings_file(p->config, sizeof(p->config), root);
     str_copy(p->user, sizeof(p->user), root);
 }

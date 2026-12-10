@@ -451,6 +451,9 @@ static bool ui_create(char *error, size_t size)
     gp.pDynamicState = &ds;
     gp.layout = U.layout;
     gp.renderPass = V.pass;
+#if defined(VKP_UI_PIPELINE_PNEXT)
+    gp.pNext = VKP_UI_PIPELINE_PNEXT; /* a Station inside another app: the host's dynamic rendering */
+#endif
     VkResult r = vkCreateGraphicsPipelines(V.device, VK_NULL_HANDLE, 1, &gp, NULL, &U.pipeline);
     if (r == VK_SUCCESS)
     {

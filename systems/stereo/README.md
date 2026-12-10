@@ -14,7 +14,9 @@ English · [Français](systems/stereo/docs/README.fr.md) · [Português](systems
 StereoStation runs [Gearsystem](https://github.com/drhelius/Gearsystem) (Master System),
 [Mesen](https://github.com/SourMesen/Mesen) (NES, Famicom and Famicom Disk System) and
 [MAME](https://www.mamedev.org/) (arcade) inside the interface of
-[SwanStationPS5](https://github.com/darkxex/SwanStationPS5) by AngelXex. In the late 1980s, Sega and Nintendo both sold
+[SwanStationPS5](https://github.com/darkxex/SwanStationPS5) by AngelXex.
+
+In the late 1980s, Sega and Nintendo both sold
 3D glasses for their consoles, and a few American NES games came with red and blue glasses or one dark lens. In the
 arcades, four games had their 3D built into the cabinet: a viewer or glasses with shutters, or two monitors and a
 mirror. StereoStation was made for the PS VR2 and tested with it: put the headset on and all of these games are in 3D
@@ -53,6 +55,18 @@ StereoStation was designed around the PS VR2 and tested with it (firmware 13.40)
 - **Switch the headset off** and the game carries on on the TV.
 - **Firmware**: the headset works on firmware 5.50 to 13.60. On other firmware, or with no headset, the game plays on
   the TV as usual.
+
+## What's new
+
+The interface's latest round of improvements, shared by every Station app:
+
+- **Brazilian Portuguese** throughout: the Portuguese translation is Português (Brasil), every line reread (tela,
+  console, arquivo, controle, salvar).
+- **Drives' free space** shows on consoles where it read nothing before: it's read again through the system's own file
+  calls, and never guessed.
+- **Settings > Library**: Background and Sort by sit with Theme, in the Shelf group at the top.
+- **One interface for every app**: this app's interface is the one every Station app shares, also used as the shelf of a
+  Supermodel (Sega Model 3) port in progress, so every app gets the same fixes.
 
 ## How the 3D glasses worked
 

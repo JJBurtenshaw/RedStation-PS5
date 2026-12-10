@@ -82,6 +82,10 @@ void covers_file_name(const Game *g, char *out, size_t size);
  * with its progress (false once it's over). */
 /* (-1: the app has no list of box art names to search) */
 int covers_candidates(int index, const char *query, char (*names)[200], int max);
+/* Every picture of a game in another frontend's media folders beside it (Skraper's media/<kind>/<name>.png, and its
+ * "<name> <checksum>.png"), whatever the kind: for the cover picker. How many, at most `max`. */
+int covers_local_all(const char *folder, const char *file_name, const char *disc_name, char (*out)[SwanStationPS5_PATH_MAX],
+                     int max);
 bool covers_fetch_candidate(int index, const char *name, char *path, size_t size);
 /* again: every game's downloaded cover fetched anew (the old one kept when no other comes; picks stay) */
 bool covers_fetch_all(bool again);

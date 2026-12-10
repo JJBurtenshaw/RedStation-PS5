@@ -275,13 +275,21 @@ static uint8_t *downscale(uint8_t *src, int *w, int *h)
         for (int x = 0; x < nw; ++x)
         {
             int sx0 = x * *w / nw, sx1 = (x + 1) * *w / nw;
-            unsigned sum[4] = {0, 0, 0, 0}, n = 0;
+            /* colours weighted by their alpha: a logo's clear pixels (often black) don't darken its edges */
+            uint64_t sum[3] = {0, 0, 0};
+            unsigned alpha = 0, n = 0;
             for (int sy = sy0; sy < sy1; ++sy)
                 for (int sx = sx0; sx < sx1; ++sx, ++n)
-                    for (int c = 0; c < 4; ++c)
-                        sum[c] += src[((size_t)sy * *w + sx) * 4 + c];
-            for (int c = 0; c < 4; ++c)
-                dst[((size_t)y * nw + x) * 4 + c] = (uint8_t)(n ? sum[c] / n : 0);
+                {
+                    const uint8_t *p = src + ((size_t)sy * *w + sx) * 4;
+                    for (int c = 0; c < 3; ++c)
+                        sum[c] += (uint64_t)p[c] * p[3];
+                    alpha += p[3];
+                }
+            uint8_t *d = dst + ((size_t)y * nw + x) * 4;
+            for (int c = 0; c < 3; ++c)
+                d[c] = (uint8_t)(alpha ? sum[c] / alpha : 0);
+            d[3] = (uint8_t)(n ? alpha / n : 0);
         }
     }
     stbi_image_free(src);
@@ -372,7 +380,7 @@ static uint8_t *load_image_kept(const char *path, int *w, int *h)
     path_join(kept, sizeof(kept), dir, file);
     snprintf(file, sizeof(file), "%08x.txt", (unsigned)hash);
     path_join(stamp_path, sizeof(stamp_path), dir, file);
-    snprintf(stamp, sizeof(stamp), "%lld %lld", (long long)st.st_size, (long long)st.st_mtime);
+    snprintf(stamp, sizeof(stamp), "a %lld %lld", /* ("a": kept with its alpha) */ (long long)st.st_size, (long long)st.st_mtime);
     FILE *f = fopen(stamp_path, "r");
     if (f)
     {
@@ -413,13 +421,19 @@ static uint8_t *load_image_kept(const char *path, int *w, int *h)
             wrote = fwrite(bytes, 1, (size_t)st.st_size, out) == (size_t)st.st_size;
         else
         {
-            /* RGB: a cover has no transparency worth a quarter more */
-            uint8_t *rgb = malloc((size_t)*w * *h * 3);
+            /* RGB, unless the picture has see-through parts (a logo's, a cabinet's): then RGBA */
+            const size_t count = (size_t)*w * *h;
+            bool clear = false;
+            for (size_t i = 0; i < count && !clear; ++i)
+                clear = px[i * 4 + 3] < 255;
+            uint8_t *rgb = clear ? NULL : malloc(count * 3);
             size_t len = 0;
             void *png = NULL;
-            if (rgb)
+            if (clear)
+                png = tdefl_write_image_to_png_file_in_memory(px, *w, *h, 4, &len);
+            else if (rgb)
             {
-                for (size_t i = 0, n = (size_t)*w * *h; i < n; ++i)
+                for (size_t i = 0; i < count; ++i)
                     memcpy(rgb + i * 3, px + i * 4, 3);
                 png = tdefl_write_image_to_png_file_in_memory(rgb, *w, *h, 3, &len);
                 free(rgb);
@@ -541,9 +555,15 @@ static struct
 } dir_cache[512]; /* until the library is scanned again (covers_local_forget) */
 
 static void hashed_forget(void);
+#if defined(STATION_SUPERMODEL)
+static void flyers_forget(void);
+#endif
 
 void covers_local_forget(void)
 {
+#if defined(STATION_SUPERMODEL)
+    flyers_forget();
+#endif
     if (dir_lock)
         SDL_LockMutex(dir_lock);
     memset(dir_cache, 0, sizeof(dir_cache));
@@ -611,6 +631,20 @@ static bool is_checksum_tail(const char *stem, size_t n)
     return true;
 }
 
+#if defined(STATION_SUPERMODEL)
+/* "-20261207-183512": the date and time after the game's set in the name of a screenshot Supermodel's shelf saves
+ * (screenshots/<set>-<date>-<time>.png) */
+static bool is_dated_tail(const char *stem, size_t n)
+{
+    if (n < 17 || stem[n - 16] != '-' || stem[n - 7] != '-')
+        return false;
+    for (size_t i = n - 15; i < n; ++i)
+        if (i != n - 7 && !isdigit((unsigned char)stem[i]))
+            return false;
+    return true;
+}
+#endif
+
 /* Skraper's media/boxes holds a game's box back, spine and top together, each "<game> <checksum>.png": told apart by
  * shape. A spine is narrow, a top (the box's end) is wide, a back is shaped like a box; a picture the same size as the
  * game's front cover is the front again, not its back. */
@@ -667,7 +701,15 @@ static bool hashed_image(const char *dir, const char *name, char *out, size_t si
             if (dot)
                 *dot = '\0';
             const size_t n = strlen(stem);
-            if (!is_checksum_tail(stem, n) || n - 33 >= 160)
+            size_t tail = 33;
+#if defined(STATION_SUPERMODEL)
+            if (is_dated_tail(stem, n))
+                tail = 16;
+            else
+#endif
+            if (!is_checksum_tail(stem, n))
+                continue;
+            if (n - tail >= 160)
                 continue;
             if (hashed[at].count == cap)
             {
@@ -680,8 +722,8 @@ static bool hashed_image(const char *dir, const char *name, char *out, size_t si
                     break;
                 hashed[at].files = b;
             }
-            memcpy(hashed[at].stems[hashed[at].count], stem, n - 33);
-            hashed[at].stems[hashed[at].count][n - 33] = '\0';
+            memcpy(hashed[at].stems[hashed[at].count], stem, n - tail);
+            hashed[at].stems[hashed[at].count][n - tail] = '\0';
             str_copy(hashed[at].files[hashed[at].count], sizeof(hashed[at].files[0]), e->d_name);
             ++hashed[at].count;
         }
@@ -694,6 +736,17 @@ static bool hashed_image(const char *dir, const char *name, char *out, size_t si
     for (int i = 0; i < hashed[at].count && match_count < 4; ++i)
         if (!strcmp(hashed[at].stems[i], name))
             str_copy(matches[match_count++], sizeof(matches[0]), hashed[at].files[i]);
+#if defined(STATION_SUPERMODEL)
+    /* several screenshots of a game: the newest (the date in their names) first */
+    for (int i = 1; i < match_count; ++i)
+        for (int j = i; j > 0 && strcmp(matches[j], matches[j - 1]) > 0; --j)
+        {
+            char t[200];
+            str_copy(t, sizeof(t), matches[j]);
+            str_copy(matches[j], sizeof(matches[j]), matches[j - 1]);
+            str_copy(matches[j - 1], sizeof(matches[j - 1]), t);
+        }
+#endif
     if (dir_lock)
         SDL_UnlockMutex(dir_lock);
     const bool by_shape = kind == LOCAL_ART_BACK || kind == LOCAL_ART_SPINE || kind == LOCAL_ART_TOP;
@@ -719,6 +772,290 @@ static bool named_image(const char *dir, const char *name, char *out, size_t siz
     return hashed_image(dir, name, out, size, kind, front_size);
 }
 
+#if defined(STATION_SUPERMODEL)
+#include "embed.h"
+/* Supermodel's shelf: flyers saved from The Arcade Flyer Archive, named "<title>-<flyer id>-<page>.jpg" as it names
+ * them ("out-run-2-05741-01.jpg"), matched by the game's title made the same way. Each folder is listed once. */
+typedef struct
+{
+    char slug[96];
+    int page;
+    char file[128];
+} Flyer;
+typedef struct
+{
+    char dir[SwanStationPS5_PATH_MAX];
+    Flyer *flyers;
+    int count;
+} FlyerDir;
+static FlyerDir flyer_dirs[8];
+static int flyer_dir_count;
+static SDL_mutex *flyer_lock;
+
+/* "Daytona USA 2: Battle on the Edge" -> "daytona-usa-2-battle-on-the-edge"; apostrophes go ("Virtua Striker 2 '99"
+ * -> "virtua-striker-2-99"), "&" is "and" */
+static void flyer_slug(const char *title, char *out, size_t size)
+{
+    size_t n = 0;
+    bool dash = false;
+    for (const char *c = title; *c && n + 4 < size; ++c)
+    {
+        const unsigned char ch = (unsigned char)*c;
+        if (ch == '\'')
+            continue;
+        if (ch == '&')
+        {
+            if (n)
+                out[n++] = '-';
+            memcpy(out + n, "and", 3);
+            n += 3;
+            dash = true;
+            continue;
+        }
+        if (isalnum(ch))
+        {
+            if (dash && n)
+                out[n++] = '-';
+            dash = false;
+            out[n++] = (char)tolower(ch);
+        }
+        else
+            dash = true;
+    }
+    out[n] = '\0';
+}
+
+/* "out-run-2-05741-01.jpg": its title's part and page; false for a file not named that way */
+static bool flyer_parse(const char *file, Flyer *f)
+{
+    if (!covers_is_image(file))
+        return false;
+    const char *dot = strrchr(file, '.');
+    size_t len = (size_t)(dot - file);
+    /* from the end: -<digits page>, -<digits id> */
+    size_t i = len;
+    size_t page_digits = 0, id_digits = 0;
+    while (i > 0 && isdigit((unsigned char)file[i - 1]))
+        --i, ++page_digits;
+    if (!page_digits || i == 0 || file[i - 1] != '-')
+        return false;
+    const size_t page_at = i;
+    --i;
+    while (i > 0 && isdigit((unsigned char)file[i - 1]))
+        --i, ++id_digits;
+    if (id_digits < 3 || i < 2 || file[i - 1] != '-')
+        return false;
+    const size_t slug_len = i - 1;
+    if (slug_len >= sizeof(f->slug) || strlen(file) >= sizeof(f->file))
+        return false;
+    memcpy(f->slug, file, slug_len);
+    f->slug[slug_len] = '\0';
+    for (char *c = f->slug; *c; ++c)
+        *c = (char)tolower((unsigned char)*c);
+    f->page = atoi(file + page_at);
+    str_copy(f->file, sizeof(f->file), file);
+    return true;
+}
+
+static const FlyerDir *flyer_dir(const char *dir)
+{
+    for (int i = 0; i < flyer_dir_count; ++i)
+        if (!strcmp(flyer_dirs[i].dir, dir))
+            return &flyer_dirs[i];
+    if (flyer_dir_count >= (int)(sizeof(flyer_dirs) / sizeof(flyer_dirs[0])))
+        return NULL;
+    FlyerDir *d = &flyer_dirs[flyer_dir_count];
+    str_copy(d->dir, sizeof(d->dir), dir);
+    d->flyers = NULL;
+    d->count = 0;
+    int capacity = 0;
+    DIR *listing = opendir(dir);
+    struct dirent *e;
+    while (listing && (e = readdir(listing)))
+    {
+        Flyer f;
+        if (!flyer_parse(e->d_name, &f))
+            continue;
+        if (d->count == capacity)
+        {
+            capacity = capacity ? capacity * 2 : 64;
+            Flyer *grown = realloc(d->flyers, sizeof(Flyer) * (size_t)capacity);
+            if (!grown)
+                break;
+            d->flyers = grown;
+        }
+        d->flyers[d->count++] = f;
+    }
+    if (listing)
+        closedir(listing);
+    ++flyer_dir_count;
+    if (d->count)
+        SwanStationPS5_log("covers: %d flyers in %s", d->count, dir);
+    return d;
+}
+
+/* How well a flyer's title fits a game's, 0 for not at all. The same words or letters ("outrun-2" is "out-run-2"):
+ * best. Else they must start with the same words, one ending there ("daytona-usa" for "daytona-usa-special-edition",
+ * "virtua-fighter-3" for "virtua-fighter-3-team-battle") or both going on after three or more ("daytona-usa-2-battle-
+ * on-the-edge" for "daytona-usa-2-power-edition"), and never where a number follows on one side: "out-run" isn't
+ * "out-run-2"'s, "sega-rally" isn't "sega-rally-2"'s. */
+static int flyer_score(const char *flyer, const char *title)
+{
+    {
+        const char *x = flyer, *y = title;
+        for (;; ++x, ++y)
+        {
+            while (*x == '-')
+                ++x;
+            while (*y == '-')
+                ++y;
+            if (*x != *y || !*x)
+                break;
+        }
+        if (!*x && !*y)
+            return 1000;
+    }
+    int words = 0;
+    const char *x = flyer, *y = title;
+    for (;;)
+    {
+        const char *xe = strchr(x, '-'), *ye = strchr(y, '-');
+        const size_t xl = xe ? (size_t)(xe - x) : strlen(x), yl = ye ? (size_t)(ye - y) : strlen(y);
+        if (!xl || xl != yl || strncmp(x, y, xl))
+            break;
+        ++words;
+        x += xl + (xe ? 1 : 0);
+        y += yl + (ye ? 1 : 0);
+        if (!xe || !ye)
+            break;
+    }
+    /* where they part: what follows on each side */
+    const bool x_end = !*x, y_end = !*y;
+    if (x_end && y_end)
+        return 1000;
+    if ((!x_end && isdigit((unsigned char)*x)) || (!y_end && isdigit((unsigned char)*y)))
+        return 0;
+    if (x_end || y_end)
+        return words >= 1 && (x_end ? strlen(flyer) : strlen(title)) >= 4 ? 100 + words : 0;
+    return words >= 3 ? words : 0;
+}
+
+/* the best flyer of a title in a folder (its first page, else its lowest) */
+static bool flyer_for(const FlyerDir *d, const char *slug, char *out, size_t size)
+{
+    const Flyer *best = NULL;
+    int best_score = 0;
+    for (int i = 0; i < d->count; ++i)
+    {
+        const Flyer *f = &d->flyers[i];
+        const int score = flyer_score(f->slug, slug);
+        if (score > best_score || (score && score == best_score && f->page < best->page))
+        {
+            best = f;
+            best_score = score;
+        }
+    }
+    if (best)
+        path_join(out, size, d->dir, best->file);
+    return best != NULL;
+}
+
+static void flyers_forget(void)
+{
+    if (flyer_lock)
+        SDL_LockMutex(flyer_lock);
+    for (int i = 0; i < flyer_dir_count; ++i)
+        free(flyer_dirs[i].flyers);
+    flyer_dir_count = 0;
+    if (flyer_lock)
+        SDL_UnlockMutex(flyer_lock);
+}
+
+__attribute__((unused)) static bool flyer_of_game(const char *base, const char *file_name, char *out, size_t size)
+{
+    EmbedGame info;
+    if (!file_name || !file_name[0] || !embed_game_info(file_name, &info))
+        return false;
+    char slugs[2][96];
+    flyer_slug(info.title, slugs[0], sizeof(slugs[0]));
+    flyer_slug(info.set, slugs[1], sizeof(slugs[1]));
+    static const char *const DIRS[] = {"media/flyers", "media/flyer", "media", "flyers"};
+    bool found = false;
+    SDL_LockMutex(flyer_lock);
+    for (size_t k = 0; k < sizeof(DIRS) / sizeof(DIRS[0]) && !found; ++k)
+    {
+        char dir[SwanStationPS5_PATH_MAX];
+        path_join(dir, sizeof(dir), base, DIRS[k]);
+        if (!dir_exists_cached(dir))
+            continue;
+        const FlyerDir *d = flyer_dir(dir);
+        for (int t = 0; t < 2 && d && !found; ++t)
+            found = slugs[t][0] && (t == 0 || strcmp(slugs[0], slugs[1])) && flyer_for(d, slugs[t], out, size);
+    }
+    SDL_UnlockMutex(flyer_lock);
+    return found;
+}
+
+/* every flyer that fits the game (each page, each variant) for the picker: the best first */
+static int flyers_of_game_all(const char *base, const char *file_name, char (*out)[SwanStationPS5_PATH_MAX], int max)
+{
+    EmbedGame info;
+    if (max <= 0 || !file_name || !file_name[0] || !embed_game_info(file_name, &info))
+        return 0;
+    char slugs[2][96];
+    flyer_slug(info.title, slugs[0], sizeof(slugs[0]));
+    flyer_slug(info.set, slugs[1], sizeof(slugs[1]));
+    static const char *const DIRS[] = {"media/flyers", "media/flyer", "media", "flyers"};
+    int scores[64];
+    int pages[64];
+    int count = 0;
+    if (max > 64)
+        max = 64;
+    if (!flyer_lock)
+        return 0;
+    SDL_LockMutex(flyer_lock);
+    for (size_t k = 0; k < sizeof(DIRS) / sizeof(DIRS[0]); ++k)
+    {
+        char dir[SwanStationPS5_PATH_MAX];
+        path_join(dir, sizeof(dir), base, DIRS[k]);
+        if (!dir_exists_cached(dir))
+            continue;
+        const FlyerDir *d = flyer_dir(dir);
+        for (int i = 0; d && i < d->count; ++i)
+        {
+            int score = flyer_score(d->flyers[i].slug, slugs[0]);
+            if (slugs[1][0])
+            {
+                const int by_set = flyer_score(d->flyers[i].slug, slugs[1]);
+                score = by_set > score ? by_set : score;
+            }
+            if (!score)
+                continue;
+            /* in order: higher score, then lower page */
+            int at = count;
+            while (at > 0 && (scores[at - 1] < score || (scores[at - 1] == score && pages[at - 1] > d->flyers[i].page)))
+                --at;
+            if (at >= max)
+                continue;
+            const int last = count < max ? count : max - 1;
+            for (int j = last; j > at; --j)
+            {
+                memcpy(out[j], out[j - 1], SwanStationPS5_PATH_MAX);
+                scores[j] = scores[j - 1];
+                pages[j] = pages[j - 1];
+            }
+            path_join(out[at], SwanStationPS5_PATH_MAX, d->dir, d->flyers[i].file);
+            scores[at] = score;
+            pages[at] = d->flyers[i].page;
+            if (count < max)
+                ++count;
+        }
+    }
+    SDL_UnlockMutex(flyer_lock);
+    return count;
+}
+#endif
+
 bool covers_local_art(const char *folder, const char *file_name, const char *disc_name, int kind, char *out,
                       size_t size)
 {
@@ -726,6 +1063,10 @@ bool covers_local_art(const char *folder, const char *file_name, const char *dis
         return false;
     if (!dir_lock)
         dir_lock = SDL_CreateMutex(); /* (first from the covers' start, before any worker) */
+#if defined(STATION_SUPERMODEL)
+    if (!flyer_lock)
+        flyer_lock = SDL_CreateMutex();
+#endif
     /* the names: the game's file's, its disc's, and either as RetroArch names its thumbnails (&*:`<>?\|"/ as _) */
     char names[4][160];
     int count = 0;
@@ -767,6 +1108,28 @@ bool covers_local_art(const char *folder, const char *file_name, const char *dis
         *up = '\0';
     for (int l = 0; l < levels; ++l)
     {
+#if defined(STATION_SUPERMODEL)
+        /* Supermodel's shelf: each game's title screen (Skraper's screenshottitle), or with none its screenshot, the
+         * shelf's pictures all the same shape; with neither, the shelf makes one from its name (draw_poster). Flyers,
+         * logos and other art are picked by hand (Details, then Square). */
+        if (kind == LOCAL_ART_COVER)
+        {
+            static const char *const SHOTS[] = {"media/screenshottitle", "media/titlescreens", "media/titles",
+                                                "media/screenshot",      "media/screenshots",  "media/snap",
+                                                "media/snaps"};
+            for (size_t k = 0; k < sizeof(SHOTS) / sizeof(SHOTS[0]); ++k)
+            {
+                path_join(dir, sizeof(dir), bases[l], SHOTS[k]);
+                if (!dir_exists_cached(dir))
+                    continue;
+                for (int n = 0; n < count; ++n)
+                    if (names[n][0] && (named_image(dir, names[n], out, size, kind, front_size) ||
+                                        hashed_image(dir, names[n], out, size, kind, front_size)))
+                        return true;
+            }
+            continue;
+        }
+#endif
         for (int d = 0; d < 8 && LOCAL_DIRS[kind][d]; ++d)
         {
             path_join(dir, sizeof(dir), bases[l], LOCAL_DIRS[kind][d]);
@@ -776,6 +1139,24 @@ bool covers_local_art(const char *folder, const char *file_name, const char *dis
                 if (names[n][0] && named_image(dir, names[n], out, size, kind, front_size))
                     return true;
         }
+#if defined(STATION_SUPERMODEL)
+        /* Supermodel's shelf: flyers the player saved themselves, ahead of Skraper's choice ("<set>.jpg", or
+         * "<set> <checksum>.jpg" as Skraper names them) */
+        if (kind == LOCAL_ART_COVER)
+        {
+            static const char *const FLYERS[] = {"media/flyers", "media/flyer", "flyers"};
+            for (size_t f = 0; f < sizeof(FLYERS) / sizeof(FLYERS[0]); ++f)
+            {
+                path_join(dir, sizeof(dir), bases[l], FLYERS[f]);
+                if (!dir_exists_cached(dir))
+                    continue;
+                for (int n = 0; n < count; ++n)
+                    if (names[n][0] && (named_image(dir, names[n], out, size, kind, front_size) ||
+                                        hashed_image(dir, names[n], out, size, kind, front_size)))
+                        return true;
+            }
+        }
+#endif
         /* Skraper's media/images: in its RetroPie and Recalbox defaults the "4 images mix" (a cover, a screenshot and a
          * logo in one picture), so not a cover; with a media/mix folder beside it, the mix went there and images holds
          * the box (Skraper's Recalbox layout with Box 2D chosen). Without one, the mix is the picture named as the game
@@ -795,6 +1176,46 @@ bool covers_local_art(const char *folder, const char *file_name, const char *dis
                         return true;
             }
         }
+#if defined(STATION_SUPERMODEL)
+        if (kind == LOCAL_ART_COVER)
+        {
+            /* Supermodel's shelf: what Skraper keeps beside an arcade game's set, said once a folder, then its mix (a
+             * flyer and screenshots in one picture) as the poster when it has no flyer */
+            static char logged[4][SwanStationPS5_PATH_MAX];
+            path_join(dir, sizeof(dir), bases[l], "media");
+            bool seen = false;
+            for (int k = 0; k < 4 && !seen; ++k)
+                seen = !strcmp(logged[k], dir);
+            if (!seen && dir_exists_cached(dir))
+            {
+                static int next_log;
+                str_copy(logged[next_log], sizeof(logged[0]), dir);
+                next_log = (next_log + 1) % 4;
+                char list[400] = "";
+                DIR *d = opendir(dir);
+                struct dirent *e;
+                while (d && (e = readdir(d)))
+                    if (e->d_name[0] != '.' && strlen(list) + strlen(e->d_name) + 3 < sizeof(list))
+                    {
+                        strcat(list, list[0] ? ", " : "");
+                        strcat(list, e->d_name);
+                    }
+                if (d)
+                    closedir(d);
+                SwanStationPS5_log("covers: %s holds: %s", dir, list[0] ? list : "(nothing)");
+            }
+            static const char *const MIXES[] = {"media/mixrbv2", "media/mixrbv1", "media/mix", "media/images"};
+            for (size_t m = 0; m < sizeof(MIXES) / sizeof(MIXES[0]); ++m)
+            {
+                path_join(dir, sizeof(dir), bases[l], MIXES[m]);
+                if (!dir_exists_cached(dir))
+                    continue;
+                for (int n = 0; n < count; ++n)
+                    if (names[n][0] && named_image(dir, names[n], out, size, kind, front_size))
+                        return true;
+            }
+        }
+#endif
         if (!LOCAL_SUFFIXES[kind][0])
             continue;
         path_join(dir, sizeof(dir), bases[l], "images");
@@ -810,6 +1231,80 @@ bool covers_local_art(const char *folder, const char *file_name, const char *dis
             }
     }
     return false;
+}
+
+/* a file of a folder that is the game's picture: "<name>.<image>" or "<name> <checksum>.<image>" */
+static bool picture_of(const char *file, const char *name)
+{
+    const size_t n = strlen(name);
+    if (!n || strncasecmp(file, name, n) != 0 || !covers_is_image(file))
+        return false;
+    const char *rest = file + n;
+    if (*rest == '.')
+        return !strchr(rest + 1, '.');
+    if (*rest != ' ')
+        return false;
+    size_t hex = 0;
+    for (++rest; isxdigit((unsigned char)rest[hex]); ++hex)
+        ;
+    return hex == 32 && rest[hex] == '.';
+}
+
+int covers_local_all(const char *folder, const char *file_name, const char *disc_name, char (*out)[SwanStationPS5_PATH_MAX],
+                     int max)
+{
+    int count = 0;
+    if (!folder || !folder[0])
+        return 0;
+#if defined(STATION_SUPERMODEL)
+    {
+        /* the flyer matched by title, in the game's folder or the one above */
+        char up_dir[SwanStationPS5_PATH_MAX];
+        str_copy(up_dir, sizeof(up_dir), folder);
+        char *cut = strrchr(up_dir, '/');
+        if (cut && cut != up_dir)
+            *cut = '\0';
+        count += flyers_of_game_all(folder, file_name, out + count, max - count);
+        if (cut)
+            count += flyers_of_game_all(up_dir, file_name, out + count, max - count);
+    }
+#endif
+    char bases[2][SwanStationPS5_PATH_MAX];
+    str_copy(bases[0], sizeof(bases[0]), folder);
+    str_copy(bases[1], sizeof(bases[1]), folder);
+    char *up = strrchr(bases[1], '/');
+    const int levels = up && up != bases[1] ? 2 : 1;
+    if (up)
+        *up = '\0';
+    for (int l = 0; l < levels && count < max; ++l)
+    {
+        char media[SwanStationPS5_PATH_MAX];
+        path_join(media, sizeof(media), bases[l], "media");
+        DIR *d = opendir(media);
+        if (!d)
+            continue;
+        char kinds[32][64];
+        int nk = 0;
+        struct dirent *e;
+        while ((e = readdir(d)) && nk < 32)
+            if (e->d_name[0] != '.' && strcasecmp(e->d_name, "videos") && strcasecmp(e->d_name, "manuals") &&
+                strlen(e->d_name) < sizeof(kinds[0]))
+                str_copy(kinds[nk++], sizeof(kinds[0]), e->d_name);
+        closedir(d);
+        for (int k = 0; k < nk && count < max; ++k)
+        {
+            char dir[SwanStationPS5_PATH_MAX];
+            path_join(dir, sizeof(dir), media, kinds[k]);
+            DIR *kd = opendir(dir);
+            if (!kd)
+                continue;
+            while ((e = readdir(kd)) && count < max)
+                if ((file_name && picture_of(e->d_name, file_name)) || (disc_name && picture_of(e->d_name, disc_name)))
+                    path_join(out[count++], SwanStationPS5_PATH_MAX, dir, e->d_name);
+            closedir(kd);
+        }
+    }
+    return count;
 }
 
 void covers_custom_dir(char *out, size_t size)
@@ -1043,6 +1538,16 @@ static uint8_t *produce(const Slot *job, int *w, int *h, bool *placeholder, int 
                 *source = COVER_FROM_SCRAPED;
                 return px;
             }
+#if defined(STATION_SUPERMODEL)
+            /* or named as the shelf keeps the pictures picked on it (covers/custom/Dead_or_Alive.png), copied to the
+             * games' media folders (screenshottitle...) to share them */
+            if (covers_local_art(job->folder, job->key, job->legacy, LOCAL_ART_COVER, local, sizeof(local)) &&
+                (px = load_image_kept(local, w, h)) != NULL)
+            {
+                *source = COVER_FROM_SCRAPED;
+                return px;
+            }
+#endif
         }
     }
     if (job->serial[0] && !ART_BY_NAME) /* YmirStation: no Saturn covers by serial (xlenore's are PlayStation ones) */
@@ -1285,7 +1790,11 @@ void covers_start(const Library *lib, const Paths *p, const Settings *settings)
     ++generation;
     paths = *p;
     style = settings->cover_style;
+#if defined(STATION_SUPERMODEL)
+    download_enabled = false; /* the PlayStation's cover sites have no arcade flyers: the share's own art only */
+#else
     download_enabled = settings->cover_download && net_available();
+#endif
     local_art_enabled = settings->local_art;
     covers_local_forget(); /* a rescan (and every restart of the covers): the art folders are looked for again */
     network_failures = 0;
@@ -1688,7 +2197,12 @@ int covers_clear_local(void)
     if (SDL_AtomicGet(&fetch_all_running))
         return -1;
     /* the downloaded covers (by serial, by name, looked at in the picker) and the copies of scraped art */
+#if defined(STATION_EMBEDDED)
+    /* Supermodel's shelf: the covers picked by hand too */
+    static const char *const covers_dirs[] = {"default", "3d", "boxart", "online", "custom"};
+#else
     static const char *const covers_dirs[] = {"default", "3d", "boxart", "online"};
+#endif
     char dir[SwanStationPS5_PATH_MAX];
     int removed = 0;
     for (size_t i = 0; i < sizeof(covers_dirs) / sizeof(covers_dirs[0]); ++i)
@@ -1709,6 +2223,11 @@ bool covers_fetch_all(bool again)
      * are only tried when they're on and the network is there (produce) */
     if (!slots || !SDL_AtomicCAS(&fetch_all_running, 0, 1))
         return false;
+#if defined(STATION_SUPERMODEL)
+    /* Supermodel's shelf: no downloads, every game's flyer and scraped art looked for again, on the console and the
+     * shares (their folders listed again too) */
+    covers_local_forget();
+#endif
     misses_forget(); /* asked for: every cover looked for again */
     SDL_AtomicSet(&fetch_all_again, again);
     SDL_AtomicSet(&fetch_all_done, 0);

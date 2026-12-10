@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "library.h"
+#if defined(STATION_EMBEDDED)
+#include "embed.h"
+#endif
 
 #include "disc.h"
 #include "gamedb.h"
@@ -1544,12 +1547,61 @@ static void drop_same_path(Library *lib)
     lib->count = kept;
 }
 
+#if defined(STATION_EMBEDDED)
+/* Inside another app: the host names its games (Supermodel: Games.xml's titles); a file it doesn't know as a game (a
+ * BIOS, a part of another set) is left off the shelf. A game's sets (its regions and revisions) are one game on the
+ * shelf: its best set (the host's first, the console's before a share's), the others hidden and offered as it starts. */
+static void host_titles(Library *lib)
+{
+    int kept = 0;
+    for (int i = 0; i < lib->count; ++i)
+    {
+        EmbedGame info;
+        memset(&info, 0, sizeof(info));
+        if (!embed_game_info(lib->games[i].path, &info))
+            continue;
+        if (kept != i)
+            lib->games[kept] = lib->games[i];
+        Game *g = &lib->games[kept];
+        str_copy(g->title, sizeof(g->title), info.title);
+        str_copy(g->set, sizeof(g->set), info.set[0] ? info.set : g->path);
+        str_copy(g->version, sizeof(g->version), info.version);
+        str_copy(g->maker, sizeof(g->maker), info.maker);
+        str_copy(g->board, sizeof(g->board), info.board);
+        str_copy(g->about, sizeof(g->about), info.about);
+        g->year = info.year;
+        g->set_rank = info.rank * 2 + (strncmp(g->path, "/nfs/", 5) == 0);
+        g->set_hidden = false;
+        ++kept;
+    }
+    if (kept != lib->count)
+        SwanStationPS5_log("library: %d files that are not games left off the shelf", lib->count - kept);
+    lib->count = kept;
+    int hidden = 0;
+    for (int i = 0; i < lib->count; ++i)
+        for (int k = 0; k < lib->count && !lib->games[i].set_hidden; ++k)
+        {
+            const Game *a = &lib->games[i], *b = &lib->games[k];
+            if (k != i && !strcmp(a->set, b->set) && (b->set_rank < a->set_rank || (b->set_rank == a->set_rank && k < i)))
+            {
+                lib->games[i].set_hidden = true;
+                ++hidden;
+            }
+        }
+    if (hidden)
+        SwanStationPS5_log("library: %d other sets of games kept for their games' version menus", hidden);
+}
+#endif
+
 void library_scan_append(Library *lib, const char *const *roots, int root_count)
 {
     for (int i = 0; i < root_count; ++i)
         if (path_is_dir(roots[i]))
             scan_root(lib, roots[i]);
     drop_same_path(lib);
+#if defined(STATION_EMBEDDED)
+    host_titles(lib);
+#endif
     if (lib->count > 1)
         qsort(lib->games, (size_t)lib->count, sizeof(Game), cmp_games);
     serial_cache_save();

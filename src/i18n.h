@@ -9,7 +9,7 @@ enum Lang
 {
     LANG_EN,
     LANG_FR,
-    LANG_PT, /* Brazilian Portuguese */
+    LANG_PT, /* Brazilian Portuguese (pt-BR) */
     LANG_ES, /* Latin America */
     LANG_JA,
     LANG_COUNT

@@ -103,6 +103,11 @@ void app_restart_covers(void);
 int app_nav_pad(void);
 /* resume: continue from the quick-resume save */
 void app_start_game(int index, bool resume);
+#if defined(STATION_EMBEDDED)
+/* The next app_start_game hands the host this file instead of the game's own: the set picked in its version menu
+ * (NULL: the game's own) */
+void app_embedded_set(const char *path);
+#endif
 /* X on a game that stands for a disc in the drive not in the library yet: asks about it again (true: nothing else starts) */
 bool app_disc_pending(int index);
 /* Boots the console's BIOS with no disc (Settings > System > Start BIOS) */

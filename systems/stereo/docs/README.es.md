@@ -51,6 +51,15 @@ StereoStation se diseñó alrededor de PS VR2 y se probó con él (firmware 13.4
 - **Firmware**: el visor funciona del firmware 5.50 al 13.60. Con otro firmware, o sin visor, el juego se ve en la TV
   como siempre.
 
+## Novedades
+
+Las últimas mejoras de la interfaz, compartidas por todas las apps Station:
+
+- **Portugués de Brasil** en todo: la traducción portuguesa es Português (Brasil), cada línea revisada.
+- **El espacio libre de las unidades** se muestra en las consolas donde antes no se leía: se vuelve a leer con las llamadas de archivo del propio sistema, y nunca se adivina.
+- **Configuración > Biblioteca**: Fondo y Ordenar por están junto a Tema, en el grupo Estantería arriba.
+- **Una interfaz para todas las apps**: la de StereoStation es la que comparten todas las apps Station, usada también como estantería de un port de Supermodel (Sega Model 3) en curso, así que todas reciben las mismas correcciones.
+
 ## Cómo funcionaban las gafas 3D
 
 <p align="center">

@@ -153,7 +153,7 @@ bool play_screenshot(void)
     if (!png)
         return false;
     char dir[SwanStationPS5_PATH_MAX], name[160], path[SwanStationPS5_PATH_MAX];
-    path_join(dir, sizeof(dir), app.paths.root, "screenshots");
+    path_join(dir, sizeof(dir), app.paths.root, STATION_SCREENSHOTS);
     make_dirs(dir);
     struct tm tm;
     char when[32] = "0";
@@ -231,6 +231,9 @@ bool play_has_resume(const Game *g, long *age_seconds)
 
 void play_save_resume(bool background)
 {
+#if defined(STATION_EMBEDDED)
+    return; /* the host's game: no quick resume */
+#endif
     if (!app.game || game_is_bios(app.game) || !app.settings.quick_resume || ra_hardcore() || host_core_stopped())
         return;
     char path[SwanStationPS5_PATH_MAX];
