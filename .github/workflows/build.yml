@@ -29,6 +29,16 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      # Every Station repository holds every system; make builds StubStation unless SYSTEM says otherwise.
+      - name: Pick this repository's system
+        run: |
+          case "${GITHUB_REPOSITORY#*/}" in
+            MegaStation*) system=md ;; CycleStation*) system=snes ;; TurboStation*) system=pce ;;
+            RedStation*) system=vb ;; StereoStation*) system=stereo ;; YmirStation*) system=saturn ;;
+            *) system=stub ;;
+          esac
+          echo "SYSTEM=$system" >> "$GITHUB_ENV"
+          echo "Building SYSTEM=$system"
       # SwanStation is the PS5 emulator.
       - name: Fetch submodules
         run: |
