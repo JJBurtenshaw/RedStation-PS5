@@ -291,6 +291,7 @@ bool vkp_adopt_device(VkDevice device, VkQueue queue, uint32_t family, char *err
     return false;
 }
 void vkp_set_game_image(VkImage image, VkImageView view, VkImageLayout layout) { (void)image, (void)view, (void)layout; }
+bool vkp_ui_game_texture(int id) { (void)id; return false; }
 bool vkp_capture_game(uint8_t *rgba, int w, int h, int src_w, int src_h)
 {
     (void)rgba, (void)w, (void)h, (void)src_w, (void)src_h;
