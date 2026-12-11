@@ -135,6 +135,8 @@ static struct
     VkImageView game_view;
     VkImage game_image; /* for thumbnails: blitted down and read back */
     VkImageLayout game_layout;
+    bool game_graded; /* the game image is the software renderer's picture (vkp_ui_game_texture), its colours already
+                         graded on the CPU */
     bool game_shown; /* plat asked for the picture this frame */
     float game_rect[4];
     float game_crop; /* share of the picture's height hidden at top and bottom */
@@ -2238,6 +2240,9 @@ static void present_frame(bool ui, const uint32_t *pixels, size_t pitch_bytes)
     if (fsr_view)
         point_set(V.fg_sets[f], fsr_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     const VkImageView shaded_source = fsr_view ? fsr_view : fg_show; /* what the shader reads instead of the core's picture */
+    /* the software renderer's picture was graded on the CPU: only the sharpening here */
+    const float graded[4] = {1.0f, 1.0f, 0.0f, colour_k[3]};
+    const float *game_colour = V.game_graded ? graded : colour_k;
 
     /* CRT Royale: its passes first, each into an image, before the swapchain's render pass */
     int royale_rect[4] = {0, 0, 0, 0};
@@ -2304,7 +2309,7 @@ static void present_frame(bool ui, const uint32_t *pixels, size_t pitch_bytes)
         else
             game_info(info, sh, w, h, w, h, true);
         draw_quad(cb, V.fg_sets[f], V.game_rect[0] * gkx, V.game_rect[1] * gky, w, h, cropped ? 0.0f : V.game_crop,
-                  cropped ? 1.0f : 1.0f - V.game_crop, info, colour_k);
+                  cropped ? 1.0f : 1.0f - V.game_crop, info, game_colour);
         vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, V.blended);
     }
     else if (game)
@@ -2320,7 +2325,7 @@ static void present_frame(bool ui, const uint32_t *pixels, size_t pitch_bytes)
             royale_final(cb, f, royale_rect[0], royale_rect[1], royale_rect[2], royale_rect[3]);
         else
             draw_quad(cb, V.game_sets[f], V.game_rect[0] * kx, V.game_rect[1] * ky, V.game_rect[2] * kx,
-                      V.game_rect[3] * ky, V.game_crop, 1.0f - V.game_crop, info, colour_k);
+                      V.game_rect[3] * ky, V.game_crop, 1.0f - V.game_crop, info, game_colour);
         vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, V.blended);
     }
     else
@@ -2493,6 +2498,7 @@ static void destroy_device_objects(void)
     V.canvas_ready = false;
     V.game_view = VK_NULL_HANDLE;
     V.game_image = VK_NULL_HANDLE;
+    V.game_graded = false;
     V.frame = 0;
 }
 
@@ -2588,6 +2594,31 @@ void vkp_set_game_image(VkImage image, VkImageView view, VkImageLayout layout)
     V.game_image = image;
     V.game_view = view;
     V.game_layout = layout;
+    V.game_graded = false;
+}
+
+/* The software renderer's picture (a texture of the GPU interface, plat_sdl.c) as the game's image for this frame, so
+ * that Settings > Display > Shader draws it as it draws a core's own Vulkan image. Its colours were graded on the CPU
+ * already. id < 0, or a texture that can't be uploaded: no picture of the software renderer any more (false). */
+bool vkp_ui_game_texture(int id)
+{
+    UiTex *t = id >= 0 && id < U.tex_cap ? U.tex[id] : NULL;
+    if (!t || !U.ready || !V.device || !ui_texture_ready(t))
+    {
+        if (V.game_graded)
+        {
+            V.game_image = VK_NULL_HANDLE;
+            V.game_view = VK_NULL_HANDLE;
+            V.game_layout = VK_IMAGE_LAYOUT_UNDEFINED;
+            V.game_graded = false;
+        }
+        return false;
+    }
+    V.game_image = t->image;
+    V.game_view = t->view;
+    V.game_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    V.game_graded = true;
+    return true;
 }
 
 uint32_t vkp_sync_index(void)
@@ -2799,6 +2830,11 @@ void vkp_ui_texture_free(int id)
 void vkp_ui_texture_update(int id, const uint8_t *rgba)
 {
     (void)id, (void)rgba;
+}
+bool vkp_ui_game_texture(int id)
+{
+    (void)id;
+    return false;
 }
 void vkp_ui_begin(uint32_t clear_argb)
 {

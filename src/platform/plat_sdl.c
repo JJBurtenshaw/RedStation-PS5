@@ -1834,6 +1834,49 @@ void plat_prepare_game(const Settings *settings)
 #endif
 }
 
+#if defined(SS5_CANVAS)
+/* The software renderer's picture as a texture of the GPU interface, its pixels updated (one call a frame); -1: none */
+static int soft_texture(bool smooth)
+{
+    static int soft_tex = -1, soft_w, soft_h;
+    static bool soft_smooth;
+    static uint8_t *rgba;
+    if (soft_tex < 0 || soft_w != game_image_w || soft_h != game_image_h || soft_smooth != smooth)
+    {
+        if (soft_tex >= 0)
+            vkp_ui_texture_free(soft_tex);
+        free(rgba);
+        rgba = malloc((size_t)game_image_w * game_image_h * 4);
+        soft_tex = -1;
+        if (rgba)
+        {
+            memset(rgba, 255, (size_t)game_image_w * game_image_h * 4);
+            soft_tex = vkp_ui_texture_create(rgba, game_image_w, game_image_h, smooth, false, true);
+        }
+        soft_w = game_image_w;
+        soft_h = game_image_h;
+        soft_smooth = smooth;
+    }
+    if (soft_tex < 0 || !rgba)
+        return -1;
+    for (int y = 0; y < game_image_h; ++y)
+    {
+        const uint32_t *src = game_image + (size_t)y * game_image_pitch;
+        uint8_t *dst = rgba + (size_t)y * game_image_w * 4;
+        for (int x = 0; x < game_image_w; ++x)
+        {
+            uint32_t c = src[x];
+            dst[x * 4] = (uint8_t)(c >> 16);
+            dst[x * 4 + 1] = (uint8_t)(c >> 8);
+            dst[x * 4 + 2] = (uint8_t)c;
+            dst[x * 4 + 3] = 255;
+        }
+    }
+    vkp_ui_texture_update(soft_tex, rgba);
+    return soft_tex;
+}
+#endif
+
 void plat_draw_game(const Settings *settings, float display_aspect, uint8_t dim)
 {
 #if defined(SS5_CANVAS)
@@ -1895,7 +1938,20 @@ void plat_draw_game(const Settings *settings, float display_aspect, uint8_t dim)
     static const uint8_t scan_strength[] = {0, 110, 200};
     uint8_t scan = scan_strength[settings->crt % 3];
 #if defined(SS5_CANVAS)
-    if (game_gpu && vkp_game_image_ready())
+    /* The software renderer's picture (every Station's emulator but SwanStation's GPU renderer) goes through the
+     * GPU's game picture too when Settings > Display > Shader or CRT scanlines are on: drawn as a plain texture of the
+     * interface, it never met the shader */
+    int tex_w = game_src_w, tex_h = game_src_h;
+    bool soft_shaded = false;
+    if (!game_gpu && game_image && gpu_ui && (settings->shader || scan))
+    {
+        soft_shaded = vkp_ui_game_texture(soft_texture(settings->smooth));
+        tex_w = game_image_w;
+        tex_h = game_image_h;
+    }
+    else if (!game_gpu)
+        vkp_ui_game_texture(-1);
+    if ((game_gpu && vkp_game_image_ready()) || soft_shaded)
     {
         /* the CPU canvas: a hole where the GPU draws the picture; its alpha darkens the picture for the menus
          * (premultiplied black). The GPU interface just draws that black over it. */
@@ -1941,53 +1997,20 @@ void plat_draw_game(const Settings *settings, float display_aspect, uint8_t dim)
         }
         /* supersampling: a picture bigger than its place on screen, averaged down */
         int shader = settings->shader;
-        if (!shader && settings->supersampling && (game_src_w > dw || game_src_h > dh))
+        if (!shader && settings->supersampling && (tex_w > dw || tex_h > dh))
             shader = 99; /* supersampling: its own shader, not one of the settings' choices */
         /* "Smooth final scaling" off: sharp pixels (the shaders need the bilinear sampler) */
         vkp_set_game_nearest(!settings->smooth && !shader);
-        vkp_show_game((float)hole.x, (float)hole.y, (float)hole.w, (float)hole.h, crop, shader, game_src_w,
-                                      game_src_h, lines);
+        vkp_show_game((float)hole.x, (float)hole.y, (float)hole.w, (float)hole.h, crop, shader, tex_w, tex_h, lines);
         return;
     }
     if (game_image && gpu_ui)
     {
         /* the picture of the software renderer as a texture of the GPU interface, updated every frame */
-        static int soft_tex = -1, soft_w, soft_h;
-        static bool soft_smooth;
-        static uint8_t *rgba;
-        const int cut = (int)(game_image_h * crop), vis_h = game_image_h - 2 * cut;
-        if (soft_tex < 0 || soft_w != game_image_w || soft_h != game_image_h || soft_smooth != settings->smooth)
+        const int soft_tex = soft_texture(settings->smooth);
+        if (soft_tex >= 0)
         {
-            if (soft_tex >= 0)
-                vkp_ui_texture_free(soft_tex);
-            free(rgba);
-            rgba = malloc((size_t)game_image_w * game_image_h * 4);
-            soft_tex = -1;
-            if (rgba)
-            {
-                memset(rgba, 255, (size_t)game_image_w * game_image_h * 4);
-                soft_tex = vkp_ui_texture_create(rgba, game_image_w, game_image_h, settings->smooth, false, true);
-            }
-            soft_w = game_image_w;
-            soft_h = game_image_h;
-            soft_smooth = settings->smooth;
-        }
-        if (soft_tex >= 0 && rgba)
-        {
-            for (int y = 0; y < game_image_h; ++y)
-            {
-                const uint32_t *src = game_image + (size_t)y * game_image_pitch;
-                uint8_t *dst = rgba + (size_t)y * game_image_w * 4;
-                for (int x = 0; x < game_image_w; ++x)
-                {
-                    uint32_t c = src[x];
-                    dst[x * 4] = (uint8_t)(c >> 16);
-                    dst[x * 4 + 1] = (uint8_t)(c >> 8);
-                    dst[x * 4 + 2] = (uint8_t)c;
-                    dst[x * 4 + 3] = 255;
-                }
-            }
-            vkp_ui_texture_update(soft_tex, rgba);
+            const int cut = (int)(game_image_h * crop), vis_h = game_image_h - 2 * cut;
             gpu_quad(soft_tex, (float)dx, (float)dy, (float)(dx + dw), (float)(dy + dh), 0.0f, (float)cut / game_image_h, 1.0f,
                      (float)(cut + vis_h) / game_image_h, 0xff000000u | (uint32_t)dim << 16 | (uint32_t)dim << 8 | dim);
         }

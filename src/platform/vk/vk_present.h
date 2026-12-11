@@ -57,6 +57,9 @@ bool vkp_ui_active(void);
 int vkp_ui_texture_create(const uint8_t *rgba, int w, int h, bool smooth, bool mips, bool copy); /* -1: failed; copy: else rgba must outlive it */
 void vkp_ui_texture_free(int id);
 void vkp_ui_texture_update(int id, const uint8_t *rgba);
+/* The software renderer's picture, a texture made above, as this frame's game image (vkp_show_game then draws it
+ * with the picture's shader, as it draws a core's Vulkan image); -1: none. False when it can't be. */
+bool vkp_ui_game_texture(int id);
 void vkp_ui_blend(bool on);                 /* the next draws are blended (default) or copied, ignoring the texture's alpha */
 void vkp_ui_game_here(void);                /* the game's picture goes here in the list: the border drawn so far is under it */
 void vkp_ui_begin(uint32_t clear_argb);     /* a new frame's list; the colour the screen is cleared to under it and the game (alpha 0: black) */
