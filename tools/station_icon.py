@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Every Station app's icon on the PS5 home screen, made the same way so they sit together on the shelf: the app's logo
-alone (no name: the home screen shows it), its widest side 468 of the 512 pixels, centred both ways, on one shared
-near-black. Used by tools/make-station-art.py, make-turbostation-art.py and make-ymirstation-art.py; run alone, it
+alone (no name: the home screen shows it), its widest side 468 of the 512 pixels, centred both ways, on a transparent
+background (the home screen shows through around it). Used by tools/make-station-art.py, make-turbostation-art.py and make-ymirstation-art.py; run alone, it
 makes one app's icon again from its logo:
 
   python3 tools/station_icon.py <system>      (stub, saturn, pce, md, snes...)
@@ -18,11 +18,10 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 SIZE = 512
 LOGO_SIDE = 468  # the logo's widest side
-BACKGROUND = (8, 9, 14)
 
 
 def make_icon(logo):
-    """The icon (512x512, RGB) from a logo transparent around it"""
+    """The icon (512x512, RGBA, transparent around the logo) from a logo transparent around it"""
     logo = logo.convert("RGBA")
     a = np.asarray(logo)
     box = Image.fromarray(((a[..., 3] > 8) * 255).astype(np.uint8)).getbbox()
@@ -32,8 +31,8 @@ def make_icon(logo):
     size = (max(1, round(logo.width * scale)), max(1, round(logo.height * scale)))
     # shrunk with premultiplied alpha, so the transparent pixels' colour doesn't fringe the edges
     small = logo.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
-    icon = Image.new("RGB", (SIZE, SIZE), BACKGROUND)
-    icon.paste(small, ((SIZE - small.width) // 2, (SIZE - small.height) // 2), small)
+    icon = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    icon.paste(small, ((SIZE - small.width) // 2, (SIZE - small.height) // 2))
     return icon
 
 
