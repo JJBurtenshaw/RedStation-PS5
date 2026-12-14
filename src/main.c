@@ -1027,7 +1027,7 @@ static void toast_game_count(void)
     app_toast(msg);
 }
 
-#define SCAN_ROOTS_MAX (3 + DRIVE_COUNT * 2 * 2 + DRIVE_COUNT * 2 + NFS_MAX_SHARES + NTFSFS_MAX_VOLUMES * 3)
+#define SCAN_ROOTS_MAX (3 + DRIVE_COUNT * 2 * 2 + DRIVE_COUNT * 2 + GAME_FOLDERS_MAX + NFS_MAX_SHARES + NTFSFS_MAX_VOLUMES * 3)
 #define SCAN_PATH_MAX (NFS_PATH_MAX > SwanStationPS5_PATH_MAX ? NFS_PATH_MAX : SwanStationPS5_PATH_MAX)
 
 /* The scan that follows an NFS mount lists the shares over the network: it runs on its own thread, into a library of its
@@ -1334,8 +1334,9 @@ void app_rescan(void)
             roots[root_count++] = plain;
             roots[root_count++] = games;
         }
-    /* Settings > System > SwanStationPS5 > Games folder on drives: that name on every drive at once, as the drive's
-     * number changes with the ones plugged in */
+    /* The system's folder name on every drive at once (/mnt/usb0/md...), as the drive's number changes with the ones
+     * plugged in: usb_folder, no longer in Settings (Games folders took its place) but kept as saved, so a name chosen
+     * before still finds its games */
     if (app.global.usb_folder[0])
         for (int u = 0; u < DRIVE_COUNT; ++u)
         {
@@ -1346,6 +1347,23 @@ void app_rescan(void)
             roots[root_count++] = usb_roots[u * 2];
             roots[root_count++] = usb_roots[u * 2 + 1]; /* like <drive>/PSXS5/games: the folder is read the same way */
         }
+    /* Settings > System > Games folders: the user's own folders, by their full path ("/data/roms/md", "/mnt/usb0/Sega").
+     * One that isn't there (a drive not plugged in) is passed over by the scan. */
+    static char folder_roots[GAME_FOLDERS_MAX][SwanStationPS5_PATH_MAX];
+    int folder_count = 0;
+    for (const char *p = app.global.game_folders; *p && folder_count < GAME_FOLDERS_MAX;)
+    {
+        const size_t len = strcspn(p, ";");
+        if (len && len < SwanStationPS5_PATH_MAX && p[0] == '/')
+        {
+            memcpy(folder_roots[folder_count], p, len);
+            folder_roots[folder_count][len] = '\0';
+            roots[root_count++] = folder_roots[folder_count++];
+        }
+        p += len;
+        if (*p == ';')
+            ++p;
+    }
     /* Settings > System > NFS shares: the ones that are not mounted are tried on their own thread, so a rescan never
      * waits for a server; the library is scanned again (in the main loop) when that is over */
     if (app.global.nfs_shares[0] && !app.game && !nfs_rescan_from_mount)
@@ -1561,6 +1579,7 @@ static void keep_setup(Settings *d, const Settings *was)
     d->nfs_whole_disc = was->nfs_whole_disc;
     d->nfs_disc_copies = was->nfs_disc_copies;
     str_copy(d->usb_folder, sizeof(d->usb_folder), was->usb_folder);
+    str_copy(d->game_folders, sizeof(d->game_folders), was->game_folders);
     d->ntfs_enabled = was->ntfs_enabled;
     d->install_to_ext = was->install_to_ext;
     memcpy(d->md_bios, was->md_bios, sizeof(d->md_bios));
@@ -1586,6 +1605,7 @@ static void reset_to_factory(bool keep)
         keep_setup(&d, &app.global);
     /* the same folders as before (drives kept): the games are the same, no need to list them again */
     const bool same_folders = !strcmp(d.usb_folder, app.global.usb_folder) && !strcmp(d.nfs_shares, app.global.nfs_shares) &&
+                              !strcmp(d.game_folders, app.global.game_folders) &&
                               d.ntfs_enabled == app.global.ntfs_enabled;
     d.last_game = app.global.last_game; /* only where the shelf is stays; the rest, language included, is the factory's */
     app.global = d;

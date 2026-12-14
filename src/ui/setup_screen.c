@@ -48,12 +48,12 @@ static struct
     int page, row;
     float t;           /* the page's fade in */
     float switch_t[4]; /* the page's switches, sliding */
-    bool games_changed; /* a drives folder or a share was set: the library is scanned again at the end */
+    bool games_changed; /* a games folder or a share was added: the library is scanned again at the end */
     enum Screen back_to;
 } U;
 
 void settings_nfs_shares_set(const char *text); /* settings_screen.c */
-void settings_usb_folder_set(const char *text);
+void settings_game_folders_set(const char *text);
 void settings_draw_url_qr(const char *text, float x, float y, float size);
 
 static const char *const MENU_COMBO_NAMES[] = {"{Touchpad} + {R3}", "{L3} + {R3}", "{Options} + {Touchpad}"};
@@ -201,9 +201,15 @@ static void finish(bool skipped)
     app_toast(skipped ? "Setup skipped: Settings > About > Run setup again" : "All set");
 }
 
-static void drives_folder_set(const char *text)
+static void folder_added(const char *text)
 {
-    settings_usb_folder_set(text);
+    while (*text == ' ')
+        ++text;
+    if (!text[0])
+        return;
+    char list[sizeof(app.global.game_folders)];
+    snprintf(list, sizeof(list), "%s%s%s", app.global.game_folders, app.global.game_folders[0] ? ";" : "", text);
+    settings_game_folders_set(list);
     U.games_changed = true;
 }
 
@@ -373,9 +379,9 @@ static void input(uint32_t pressed)
     {
         sfx_play(SFX_SELECT);
         if (U.row == 0)
-            textinput_open(SCREEN_SETUP, "Games folder on drives",
-                           "Type the folder name: games are looked for on /mnt/ext0/, /mnt/ext1/ and /mnt/usb0/ to /mnt/usb7/",
-                           app.global.usb_folder, drives_folder_set);
+            textinput_open(SCREEN_SETUP, "Add a games folder",
+                           "Type the folder's full path. Example: /mnt/usb0/roms/" STATION_USB_FOLDER, "/mnt/usb0/",
+                           folder_added);
         else
             textinput_open(SCREEN_SETUP, "Add an NFS share",
                            "Type the share's nfs:// address. Example: nfs://192.168.1.85/" STATION_USB_FOLDER,
@@ -617,25 +623,31 @@ void setup_screen(uint32_t pressed)
         line(tr(STATION_SHELF_TIP), TH_TEXT_DIM, 22);
 #endif
         line_y += 10;
-        row(0, tr("Games folder on drives"), app.global.usb_folder[0] ? app.global.usb_folder : tr("Off"));
+        int folders = 0;
+        for (const char *p = app.global.game_folders; *p; ++p)
+            folders += p == app.global.game_folders || p[-1] == ';';
+        snprintf(buf, sizeof(buf), tr("%d folders"), folders);
+        row(0, tr("Add a games folder"), buf);
         int shares = 0;
         for (const char *p = app.global.nfs_shares; *p; ++p)
             shares += p == app.global.nfs_shares || p[-1] == ';';
         snprintf(buf, sizeof(buf), tr("%d shares"), shares);
         row(1, tr("Add an NFS share"), buf);
         line_y += 10;
-        line(tr("{Cross} on a row to type it. Games on extended storage and USB drives are found in that folder; "
-                "an NFS share is a folder on a computer or a NAS of your network."),
+        line(tr("{Cross} on a row to type it. A games folder is a folder's full path, on the console (/data/roms) or a drive "
+                "(/mnt/usb0/roms); an NFS share is a folder on a computer or a NAS of your network."),
              TH_TEXT_DIM, 22);
-        for (const char *p = app.global.nfs_shares; *p && line_y < card_bottom - 150;)
-        {
-            const size_t n = strcspn(p, ";");
-            snprintf(buf, sizeof(buf), "%.*s", (int)n, p);
-            line(buf, TH_TEXT_SOFT, 22);
-            p += n;
-            if (*p == ';')
-                ++p;
-        }
+        /* the folders, then the shares, added so far */
+        for (int list = 0; list < 2; ++list)
+            for (const char *p = list ? app.global.nfs_shares : app.global.game_folders; *p && line_y < card_bottom - 150;)
+            {
+                const size_t n = strcspn(p, ";");
+                snprintf(buf, sizeof(buf), "%.*s", (int)n, p);
+                line(buf, TH_TEXT_SOFT, 22);
+                p += n;
+                if (*p == ';')
+                    ++p;
+            }
         break;
     }
     case PG_BIOS:

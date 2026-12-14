@@ -156,8 +156,9 @@ Arcade Card, which is emulated). The older cards are for a game set to one in Se
 └── TurboStation.ini          settings
 ```
 
-Also read: on USB drives and extended storage (`/mnt/usb0` to `/mnt/usb7`, `/mnt/ext0`, `/mnt/ext1`) a `pce/` folder
-(Settings > System > Games folder on drives), and the NFS shares of Settings > System > NFS shares.
+Also read: on USB drives and extended storage (`/mnt/usb0` to `/mnt/usb7`, `/mnt/ext0`, `/mnt/ext1`) a `pce/` folder, and the NFS shares of Settings > System > NFS shares.
+Settings > System > Games folders adds folders of your own, by their full path: `/data/roms` on the console or
+`/mnt/usb0/roms/pce` on one drive, for example (up to 8).
 
 ## Covers: scrape your games with Skraper
 

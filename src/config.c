@@ -526,6 +526,8 @@ static bool config_apply(Settings *s, const char *path)
         }
         else if (strcmp(key, "nfs_shares") == 0)
             snprintf(s->nfs_shares, sizeof(s->nfs_shares), "%s", value);
+        else if (strcmp(key, "game_folders") == 0)
+            snprintf(s->game_folders, sizeof(s->game_folders), "%s", value);
         else if (strcmp(key, "fsr") == 0)
             s->fsr = as_bool(value);
         else if (strcmp(key, "rewind") == 0)
@@ -619,6 +621,7 @@ bool config_load_game(Settings *out, const Settings *global, const char *path)
     out->update_check = global->update_check;
     snprintf(out->usb_folder, sizeof(out->usb_folder), "%s", global->usb_folder);
     snprintf(out->nfs_shares, sizeof(out->nfs_shares), "%s", global->nfs_shares);
+    snprintf(out->game_folders, sizeof(out->game_folders), "%s", global->game_folders);
     memcpy(out->md_bios, global->md_bios, sizeof(out->md_bios));
     memcpy(out->saturn_bios, global->saturn_bios, sizeof(out->saturn_bios));
     out->nfs_timeout = global->nfs_timeout;
@@ -719,6 +722,7 @@ bool config_save(const Settings *s, const char *path)
     fprintf(f, "ntfs_enabled=%d\nsound_latency=%d\n", s->ntfs_enabled, s->sound_latency);
     fprintf(f, "renderer=%d\nusb_folder=%s\nnfs_timeout=%d\nnfs_shares=%s\n", s->renderer, s->usb_folder, s->nfs_timeout, s->nfs_shares);
     fprintf(f, "nfs_whole_disc=%d\nnfs_disc_copies=%d\n", s->nfs_whole_disc ? 1 : 0, s->nfs_disc_copies);
+    fprintf(f, "game_folders=%s\n", s->game_folders);
     fprintf(f, "md_bios_j=%s\nmd_bios_u=%s\nmd_bios_e=%s\n", s->md_bios[0], s->md_bios[1], s->md_bios[2]);
     fprintf(f, "saturn_bios_japan=%s\nsaturn_bios_overseas=%s\n", s->saturn_bios[0], s->saturn_bios[1]);
     fprintf(f, "version=%s\n", SwanStationPS5_VERSION); /* a newer version starts with clean settings (main.c) */

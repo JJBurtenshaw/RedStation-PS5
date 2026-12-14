@@ -173,7 +173,9 @@ is still used, after the known ones, by the region its header gives.
 ```
 
 Also read: on USB drives and extended storage (`/mnt/usb0` to `/mnt/usb7`, `/mnt/ext0`, `/mnt/ext1`) an `md/` or
-`MegaStation/` folder (Settings > System > Games folder on drives), and the NFS shares of Settings > System > NFS shares.
+`MegaStation/` folder, and the NFS shares of Settings > System > NFS shares.
+Settings > System > Games folders adds folders of your own, by their full path: `/data/roms` on the console or
+`/mnt/usb0/roms/md` on one drive, for example (up to 8).
 
 ## Covers: scrape your games with Skraper
 

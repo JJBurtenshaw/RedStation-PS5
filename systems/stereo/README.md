@@ -261,8 +261,10 @@ Put it in `/data/StereoStation/bios/`:
 ```
 
 Also read: on USB drives and extended storage (`/mnt/usb0` to `/mnt/usb7`, `/mnt/ext0`, `/mnt/ext1`) a `stereo/` or
-`StereoStation/` folder (Settings > System > Games folder on drives), and the NFS shares of Settings > System > NFS
+`StereoStation/` folder, and the NFS shares of Settings > System > NFS
 shares.
+Settings > System > Games folders adds folders of your own, by their full path: `/data/roms` on the console or
+`/mnt/usb0/roms/stereo` on one drive, for example (up to 8).
 
 ## Covers: scrape your games with Skraper
 

@@ -131,7 +131,9 @@ The interface's latest round of improvements, shared by every Station app:
 ```
 
 Also read: on USB drives and extended storage (`/mnt/usb0` to `/mnt/usb7`, `/mnt/ext0`, `/mnt/ext1`) a `vb/` or
-`RedStation/` folder (Settings > System > Games folder on drives), and the NFS shares of Settings > System > NFS shares.
+`RedStation/` folder, and the NFS shares of Settings > System > NFS shares.
+Settings > System > Games folders adds folders of your own, by their full path: `/data/roms` on the console or
+`/mnt/usb0/roms/vb` on one drive, for example (up to 8).
 
 ## Covers: scrape your games with Skraper
 

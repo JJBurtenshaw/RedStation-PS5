@@ -86,8 +86,8 @@ enum Special
     SP_PROFILE,
     SP_WHO,
     SP_HDTEX, /* drives the two core options for texture packs */
-    SP_USBFOLDER, /* the games folder on USB drives, typed */
     SP_NFSHARES,  /* the NFS servers that hold games, typed */
+    SP_GAMEFOLDERS, /* folders of the user's own to look for games in, by full path, typed */
     SP_DRIVES,    /* the extended and USB drives found, with their free space */
     SP_FIRMWARE,  /* CycleStation: one coprocessor's firmware, its files and whether they're in the BIOS folder */
     SP_PAGE,      /* opens a system's page of rows (STATION_PAGE in its settings_<system>.inc), Circle back */
@@ -414,11 +414,11 @@ static const Row SYSTEM[] = {
      APPLY_NOW, SP_NONE, true, BOOL_FIELD(install_to_ext), OFF_ON, 2, 0},
     {NULL, "Restart after a game", "Closing a game starts " SwanStationPS5_TITLE " again, which gives back all the memory the game used.", K_TOGGLE,
      APPLY_NOW, SP_NONE, true, BOOL_FIELD(restart_after_game), OFF_ON, 2, 0},
-    {NULL, "Games folder on drives", "A folder name to look for games in on drives. It is looked for on /mnt/ext0/, /mnt/ext1/ and /mnt/usb0/ to /mnt/usb7/ at once, as the number changes with the drives plugged in: " STATION_USB_FOLDER " searches /mnt/usb0/" STATION_USB_FOLDER ", /mnt/usb1/" STATION_USB_FOLDER " and so on. Leave it empty to turn it off.",
-     K_ACTION, APPLY_NOW, SP_USBFOLDER, true, NO_FIELD, NULL, 0, 0},
+    {NULL, "Games folders", "Folders of your own to look for games in, by their full path: on the console (/data/roms) or on one drive (/mnt/usb0/roms). The list, to add one, change one or take one off. The folders in them are looked in too.",
+     K_ACTION, APPLY_NOW, SP_GAMEFOLDERS, true, NO_FIELD, NULL, 0, 0},
     {NULL, "NFS shares", "Games on NFS servers of your network: the list of their nfs:// addresses, to add one, change one or take one off. Example: nfs://192.168.1.85/" STATION_USB_FOLDER ". The shelf lists them like a drive's; only " SwanStationPS5_TITLE " sees them. The server has to export the folder to the console. Rescan library connects the ones that did not.",
      K_ACTION, APPLY_NOW, SP_NFSHARES, true, NO_FIELD, NULL, 0, 0},
-    {NULL, "NTFS disks", "Games on a USB disk formatted as NTFS, read straight from the disk and never copied. The shelf lists the Games folder on drives (and " SwanStationPS5_TITLE "/games) of each disk; only " SwanStationPS5_TITLE " sees them. Rescan library looks for disks plugged in after the start. A disk Windows left in Fast Startup may not show its latest changes.", K_TOGGLE,
+    {NULL, "NTFS disks", "Games on a USB disk formatted as NTFS, read straight from the disk and never copied. The shelf lists the " STATION_USB_FOLDER "/ and " SwanStationPS5_TITLE "/games folders of each disk; only " SwanStationPS5_TITLE " sees them. Rescan library looks for disks plugged in after the start. A disk Windows left in Fast Startup may not show its latest changes.", K_TOGGLE,
      APPLY_NOW, SP_NONE, true, BOOL_FIELD(ntfs_enabled), OFF_ON, 2, 0},
     {NULL, "Load whole disc into memory", "A disc game on an NFS share: after what the game reads next, the rest of its image is read too, until it is all in memory (up to 1 GB), so no later read waits for the server: no hitch when a game jumps across its disc. Off: only what is just ahead (128 MB). Nothing is written to the console; it is let go when the game ends.",
      K_TOGGLE, APPLY_NOW, SP_NONE, true, BOOL_FIELD(nfs_whole_disc), OFF_ON, 2, 0},
@@ -1165,7 +1165,8 @@ static struct
     bool remap;      /* the button-mapping page */
     bool players;    /* the player-order page */
     bool who;        /* the profiles page */
-    bool nfs;        /* the NFS shares page */
+    bool nfs;        /* the NFS shares page, or the Games folders page with `folders` */
+    bool folders;    /* that page lists the Games folders instead of the NFS shares */
     int page;        /* a page of rows over its tab: 1 the system's (STATION_PAGE), 2 the credits (CREDITS_PAGE), 3 the
                       * drives (DRIVES_PAGE) */
     int page_return; /* the row that opened it */
@@ -1755,7 +1756,18 @@ static const char *value_label(const Row *r, char *buf, size_t size)
 #else
     case SP_HOTKEYS: return tr("{Touchpad} + {R2} / {L2}");
 #endif
-    case SP_USBFOLDER: return app.global.usb_folder[0] ? app.global.usb_folder : tr("Off");
+    case SP_GAMEFOLDERS:
+    {
+        int folders = 0;
+        for (const char *p = app.global.game_folders; *p; ++p)
+            folders += *p == ';';
+        if (!app.global.game_folders[0])
+            return tr("Off");
+        if (folders == 0)
+            return app.global.game_folders;
+        snprintf(buf, size, tr("%d folders"), folders + 1);
+        return buf;
+    }
     case SP_NFSHARES:
     {
         /* several: how many, the first one's address too long to show beside them */
@@ -2210,13 +2222,28 @@ static void who_page(uint32_t pressed)
 /* ---------------------------------------------------------------- NFS shares page */
 
 void settings_nfs_shares_set(const char *text);
+void settings_game_folders_set(const char *text);
 
-/* The shares, one address each (app.global.nfs_shares: separated by ';') */
-static int nfs_list(char out[NFS_MAX_SHARES][NFS_PATH_MAX])
+/* The page also lists the Games folders (S.folders): the same list of paths, ';' between them */
+#define LIST_MAX (NFS_MAX_SHARES > GAME_FOLDERS_MAX ? NFS_MAX_SHARES : GAME_FOLDERS_MAX)
+_Static_assert(SwanStationPS5_PATH_MAX <= NFS_PATH_MAX, "a games folder's path fits a row of the list");
+
+static const char *list_source(void)
+{
+    return S.folders ? app.global.game_folders : app.global.nfs_shares;
+}
+
+static int list_limit(void)
+{
+    return S.folders ? GAME_FOLDERS_MAX : NFS_MAX_SHARES;
+}
+
+/* The shares (or folders), one address each (app.global.nfs_shares: separated by ';') */
+static int nfs_list(char out[LIST_MAX][NFS_PATH_MAX])
 {
     int n = 0;
-    const char *p = app.global.nfs_shares;
-    while (*p && n < NFS_MAX_SHARES)
+    const char *p = list_source();
+    while (*p && n < list_limit())
     {
         size_t len = strcspn(p, ";");
         if (len)
@@ -2236,10 +2263,11 @@ static int nfs_list(char out[NFS_MAX_SHARES][NFS_PATH_MAX])
 /* The list again, share `index` replaced by `text` (taken out if NULL or empty; added at the end past the last) */
 static void nfs_put(int index, const char *text)
 {
-    static char shares[NFS_MAX_SHARES][NFS_PATH_MAX];
+    static char shares[LIST_MAX][NFS_PATH_MAX];
     int n = nfs_list(shares);
     while (text && (*text == ' ' || *text == '\t'))
         ++text;
+    _Static_assert(sizeof(app.global.nfs_shares) == sizeof(app.global.game_folders), "one list buffer for both");
     char list[sizeof(app.global.nfs_shares)] = "";
     int written = 0;
     for (int i = 0; i <= n; ++i)
@@ -2247,24 +2275,43 @@ static void nfs_put(int index, const char *text)
         const char *one = i == index ? (text && text[0] ? text : NULL) : i < n ? shares[i] : NULL;
         if (!one)
             continue;
-        if (strlen(list) + strlen(one) + 2 >= sizeof(list) || written == NFS_MAX_SHARES)
+        if (strlen(list) + strlen(one) + 2 >= sizeof(list) || written == list_limit())
         {
-            app_toast(tr("No room for another share"));
+            app_toast(tr(S.folders ? "No room for another folder" : "No room for another share"));
             return;
         }
         if (written++)
             strncat(list, ";", sizeof(list) - strlen(list) - 1);
         strncat(list, one, sizeof(list) - strlen(list) - 1);
     }
-    settings_nfs_shares_set(list);
+    if (S.folders)
+        settings_game_folders_set(list);
+    else
+        settings_nfs_shares_set(list);
+}
+
+/* What a new folder starts as: the last one's parent folder, or the first USB drive */
+static void folder_new_start(char *out, size_t size)
+{
+    static char folders[LIST_MAX][NFS_PATH_MAX];
+    const int have = nfs_list(folders);
+    str_copy(out, size, have ? folders[have - 1] : "");
+    char *slash = strrchr(out, '/');
+    if (slash && slash > out)
+        slash[1] = '\0';
+    else
+        str_copy(out, size, "/mnt/usb0/");
 }
 
 /* What a new share starts as, typed or on the phone page (remote.html): the last share's address up to its last folder
  * (nfs://server/path/), or with none the Synology NAS's first volume */
 static void nfs_new_start(char *out, size_t size)
 {
-    static char shares[NFS_MAX_SHARES][NFS_PATH_MAX];
+    static char shares[LIST_MAX][NFS_PATH_MAX];
+    const bool folders = S.folders;
+    S.folders = false; /* the shares, even with the Games folders page open (the phone page asks for it) */
     const int have = nfs_list(shares);
+    S.folders = folders;
     str_copy(out, size, have ? shares[have - 1] : "");
     size_t n = strlen(out);
     while (n && out[n - 1] == '/')
@@ -2285,9 +2332,9 @@ static void nfs_edited(const char *text)
  * server and folder), {Square} takes it off the list */
 static void nfs_page(uint32_t pressed)
 {
-    static char shares[NFS_MAX_SHARES][NFS_PATH_MAX];
+    static char shares[LIST_MAX][NFS_PATH_MAX];
     const int have = nfs_list(shares);
-    const int rows = have + (have < NFS_MAX_SHARES);
+    const int rows = have + (have < list_limit());
     int before = S.nfs_cursor;
     if (pressed & BIT(BTN_UP))
         S.nfs_cursor = (S.nfs_cursor + rows - 1) % rows;
@@ -2309,23 +2356,30 @@ static void nfs_page(uint32_t pressed)
         S.nfs_editing = S.nfs_cursor;
         if (S.nfs_cursor < have)
             str_copy(start, sizeof(start), shares[S.nfs_cursor]);
+        else if (S.folders)
+            folder_new_start(start, sizeof(start));
         else
             nfs_new_start(start, sizeof(start));
         sfx_play(SFX_SELECT);
-        textinput_open(SCREEN_SETTINGS, S.nfs_cursor < have ? "NFS shares" : "Add an NFS share",
-                       "Type the share's nfs:// address. Example: nfs://192.168.1.85/" STATION_USB_FOLDER, start, nfs_edited);
+        if (S.folders)
+            textinput_open(SCREEN_SETTINGS, S.nfs_cursor < have ? "Games folders" : "Add a games folder",
+                           "Type the folder's full path. Example: /mnt/usb0/roms/" STATION_USB_FOLDER, start, nfs_edited);
+        else
+            textinput_open(SCREEN_SETTINGS, S.nfs_cursor < have ? "NFS shares" : "Add an NFS share",
+                           "Type the share's nfs:// address. Example: nfs://192.168.1.85/" STATION_USB_FOLDER, start, nfs_edited);
         return;
     }
     if ((pressed & BIT(BTN_SQUARE)) && S.nfs_cursor < have)
     {
         nfs_put(S.nfs_cursor, NULL);
-        app_toast(tr("Share removed: its games leave the shelf, nothing is deleted"));
+        app_toast(tr(S.folders ? "Folder removed: its games leave the shelf, nothing is deleted"
+                               : "Share removed: its games leave the shelf, nothing is deleted"));
         sfx_play(SFX_BACK);
         return;
     }
 
     const float w = 1100, x = (plat_width() - w) * 0.5f, top = 230, row_h = 76;
-    text_draw(plat_width() * 0.5f, 150, 30, FONT_BOLD, TH_TEXT, ALIGN_CENTER, tr("NFS shares"));
+    text_draw(plat_width() * 0.5f, 150, 30, FONT_BOLD, TH_TEXT, ALIGN_CENTER, tr(S.folders ? "Games folders" : "NFS shares"));
     draw_rrect(x - 16, top - 16, w + 32, rows * row_h + 24, TH_RADIUS, TH_CARD);
     const float target_y = top + S.nfs_cursor * row_h;
     if (S.nfs_y == 0)
@@ -2338,7 +2392,7 @@ static void nfs_page(uint32_t pressed)
         const bool add = i >= have;
         icon_draw(add ? ICON_PLUS : ICON_FOLDER, x + 24, y + 18, 32, add ? TH_TEXT_DIM : TH_FOCUS);
         text_draw_fit(x + 76, y + 19, 26, FONT_REGULAR, add ? TH_TEXT_SOFT : TH_TEXT, ALIGN_LEFT, w - 110,
-                      add ? tr("Add an NFS share") : shares[i]);
+                      add ? tr(S.folders ? "Add a games folder" : "Add an NFS share") : shares[i]);
     }
     static const int glyphs[] = {GLYPH_CROSS, GLYPH_SQUARE, GLYPH_CIRCLE};
     static const char *const labels[] = {"Change", "Remove", "Back"};
@@ -2860,8 +2914,8 @@ static void draw_rows(void)
         }
         case K_ACTION:
             icon_draw(ICON_CHEVRON_RIGHT, right - 36, ry + 21, 34, TH_TEXT_SOFT);
-            if (r->special == SP_UPDATE || r->special == SP_USBFOLDER || r->special == SP_NFSHARES ||
-                r->special == SP_DRIVES_PAGE)
+            if (r->special == SP_UPDATE || r->special == SP_NFSHARES ||
+                r->special == SP_GAMEFOLDERS || r->special == SP_DRIVES_PAGE)
                 text_draw_fit(right - 50, ry + 24, 22, FONT_REGULAR, TH_TEXT_SOFT, ALIGN_RIGHT, w - 520,
                               value_label(r, buf, sizeof(buf)));
             else if ((r->special == SP_COVERS_CLEAR || r->special == SP_HOST_ACTION) && clear_armed(r)) /* the second {Cross} to be sure */
@@ -2884,32 +2938,6 @@ static void draw_rows(void)
 }
 
 /* The text typed for the USB folder: without slashes at its ends or spaces around, no ".." */
-static void usb_folder_set(const char *text);
-
-/* the setup's Games folder on drives (ui/setup_screen.c) */
-void settings_usb_folder_set(const char *text)
-{
-    usb_folder_set(text);
-}
-
-static void usb_folder_set(const char *text)
-{
-    char name[sizeof(app.global.usb_folder)];
-    str_copy(name, sizeof(name), text);
-    size_t start = 0, end = strlen(name);
-    while (start < end && (name[start] == '/' || name[start] == ' '))
-        ++start;
-    while (end > start && (name[end - 1] == '/' || name[end - 1] == ' '))
-        --end;
-    name[end] = '\0';
-    memmove(name, name + start, end - start + 1);
-    if (strstr(name, ".."))
-        name[0] = '\0';
-    str_copy(app.global.usb_folder, sizeof(app.global.usb_folder), name);
-    str_copy(app.settings.usb_folder, sizeof(app.settings.usb_folder), name);
-    app_save_settings();
-    app_rescan();
-}
 
 void settings_nfs_shares_set(const char *text)
 {
@@ -2944,6 +2972,50 @@ void settings_nfs_shares_set(const char *text)
     }
     if (list[0])
         app_nfs_notify();
+    app_rescan();
+}
+
+/* Settings > System > Games folders: each path trimmed of spaces and of a last '/'; one that is not a full path ("/...")
+ * or that climbs out of its folder ("..") is left out */
+void settings_game_folders_set(const char *text)
+{
+    char list[sizeof(app.global.game_folders)] = "";
+    bool refused = false;
+    for (const char *p = text; *p;)
+    {
+        size_t len = strcspn(p, ";\r\n");
+        const char *one = p;
+        p += len;
+        if (*p)
+            ++p;
+        while (len && (*one == ' ' || *one == '\t'))
+            ++one, --len;
+        while (len && (one[len - 1] == ' ' || one[len - 1] == '\t' || (one[len - 1] == '/' && len > 1)))
+            --len;
+        if (!len)
+            continue;
+        char path[SwanStationPS5_PATH_MAX];
+        if (len >= sizeof(path))
+        {
+            refused = true;
+            continue;
+        }
+        memcpy(path, one, len);
+        path[len] = '\0';
+        if (path[0] != '/' || !path[1] || strstr(path, "..") || strlen(list) + len + 2 >= sizeof(list))
+        {
+            refused = true;
+            continue;
+        }
+        if (list[0])
+            strncat(list, ";", sizeof(list) - strlen(list) - 1);
+        strncat(list, path, sizeof(list) - strlen(list) - 1);
+    }
+    if (refused)
+        app_toast(tr("A games folder is a full path, starting with /"));
+    str_copy(app.global.game_folders, sizeof(app.global.game_folders), list);
+    str_copy(app.settings.game_folders, sizeof(app.settings.game_folders), list);
+    app_save_settings();
     app_rescan();
 }
 
@@ -2990,14 +3062,21 @@ static void activate(const Row *r)
         }
         sfx_play(SFX_SELECT);
         S.nfs = true;
+        S.folders = false;
         S.nfs_cursor = 0;
         S.nfs_y = 0;
         return;
-    case SP_USBFOLDER:
+    case SP_GAMEFOLDERS:
+        if (app.game)
+        {
+            app_toast("Quit the game first");
+            return;
+        }
         sfx_play(SFX_SELECT);
-        textinput_open(SCREEN_SETTINGS, "Games folder on drives",
-                       "Type the folder name: games are looked for on /mnt/ext0/, /mnt/ext1/ and /mnt/usb0/ to /mnt/usb7/",
-                       app.global.usb_folder, usb_folder_set);
+        S.nfs = true;
+        S.folders = true;
+        S.nfs_cursor = 0;
+        S.nfs_y = 0;
         return;
 #if defined(STATION_SUPERMODEL)
     case SP_EXPORT_ART:

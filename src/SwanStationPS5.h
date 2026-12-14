@@ -63,6 +63,7 @@
 #define STATION_NO_SERIAL_TAG tr("No serial")
 #endif
 #define SwanStationPS5_PATH_MAX 512
+#define GAME_FOLDERS_MAX 8 /* Settings > System > Games folders: how many of them */
 
 /* Pad bits use RetroPad numbering so the host can hand the mask to the core
  * unchanged. PlayStation names: Cross = B, Circle = A, Square = Y, Triangle = X. */
@@ -288,6 +289,8 @@ typedef struct
     char md_bios[3][128];
     char saturn_bios[2][128]; /* YmirStation: the Saturn BIOS chosen for Japanese games and for the others ("": Automatic) */  /* MegaStation: the Sega CD BIOS chosen for Japan, USA and Europe, a file of the BIOS folder ("": Automatic) */
     char nfs_shares[512]; /* nfs:// addresses of the servers that hold games, ';' between them (empty: none); src/nfs/nfs.h */
+    char game_folders[512]; /* Games folders: full paths of folders of the user's own to look for games in, ';' between
+                             * them (empty: none), up to GAME_FOLDERS_MAX */
     bool nostalgia;       /* while a game is played: no sound of the app, no notices or trophies, and the game is silent */
     bool frame_pacing;    /* Video sync: one game frame per screen refresh, the sound stretched by a hair to keep up; off: synchronised to the sound */
     bool black_frames;    /* dim intervening refreshes at 120 Hz */
