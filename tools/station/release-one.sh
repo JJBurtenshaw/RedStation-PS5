@@ -105,6 +105,15 @@ else
 step "The $branch branch ($TS_DIR)"
 git_id=()
 [[ -n $(git config user.email || true) ]] || git_id=(-c user.name="JJBurtenshaw" -c user.email="jonburtenshaw@gmail.com")
+# The app's folder may be a worktree of an earlier checkout of this source, deleted and cloned again since: its .git
+# points at a repository that is gone. It only ever holds what this script puts there, so it is moved aside (nothing
+# is deleted) and made again from this checkout; GitHub's main is merged into it below as always.
+if [[ -f $TS_DIR/.git ]] && ! git -C "$TS_DIR" rev-parse --git-dir >/dev/null 2>&1; then
+    stale=$TS_DIR.stale-$(date +%Y%m%d-%H%M%S)
+    mv "$TS_DIR" "$stale"
+    echo "$TS_DIR was a worktree of a checkout that is gone: moved to $stale, made again"
+fi
+git worktree prune
 git rev-parse --verify --quiet "$branch" >/dev/null || git branch "$branch" "$SRC"
 [[ -d $TS_DIR ]] || git worktree add --quiet "$TS_DIR" "$branch"
 cd "$TS_DIR"
