@@ -30,8 +30,18 @@ if [[ ! -f $work/radv-release.tar.zst || ! -f $work/ps5-payload-sdk.tar.zst ]]; 
     if ! gh release download "$tag" -R "${GITHUB_REPOSITORY:-darkxex/SwanStationPS5}" -p '*.tar.zst' -D "$work" 2>/dev/null; then
         rm -f "$work"/*.tar.zst
         echo "==> [vulkan] SwanStationPS5's release can't be downloaded: $own's copy"
-        [[ $(gh release download deps -R "$own" -p radv-tag.txt -O - 2>/dev/null || true) == "$tag" ]] &&
-            gh release download deps -R "$own" -p radv-release.tar.zst -p ps5-payload-sdk.tar.zst -D "$work" ||
+        # gh's own message is kept, so a token that can't read the copy (a CI secret DEPS_TOKEN missing, or without
+        # read access to its contents) says so instead of failing in silence
+        own_err=$(mktemp)
+        own_tag=$(gh release download deps -R "$own" -p radv-tag.txt -O - 2>"$own_err" || true)
+        if [[ $own_tag != "$tag" ]]; then
+            echo "==> [vulkan] $own's copy: ${own_tag:+tag $own_tag, not $tag; }$(head -c 400 "$own_err")" >&2
+            rm -f "$own_err"
+            echo "==> [vulkan] no copy of $tag to be had" >&2
+            exit 1
+        fi
+        rm -f "$own_err"
+        gh release download deps -R "$own" -p radv-release.tar.zst -p ps5-payload-sdk.tar.zst -D "$work" ||
             { echo "==> [vulkan] no copy of $tag to be had" >&2; exit 1; }
     fi
 fi

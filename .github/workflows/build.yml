@@ -1,4 +1,4 @@
-# SwanStationPS5 - cloud build: the PS5 app and the disc daemon payload.
+# Station app - cloud build: the PS5 app (the one this repository is named after) and the disc daemon payload.
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Download the results from the run's page, under Artifacts:
@@ -6,7 +6,8 @@
 #   SwanStationPS5-DiscDaemon    SwanStationPS5-DiscDaemon.elf, the payload to send to the console's ELF loader
 #                                (port 9021); see payload/discd.c
 
-name: Build SwanStationPS5
+name: Build
+run-name: Build ${{ github.event.repository.name }}
 
 on:
   pull_request:
