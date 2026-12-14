@@ -65,6 +65,20 @@ jobs:
       - name: Build the disc daemon payload
         run: make disc-daemon
 
+      # Says whether the DEPS_TOKEN secret reached the build and can read Station-deps (it is needed only when the
+      # cache above has no copy of the RADV release, as on a repository's first build)
+      - name: Check DEPS_TOKEN
+        env:
+          DEPS_TOKEN: ${{ secrets.DEPS_TOKEN }}
+        run: |
+          if [ -z "$DEPS_TOKEN" ]; then
+            echo "DEPS_TOKEN: not set for this repository (Settings > Secrets and variables > Actions > Repository secrets)"
+          elif GH_TOKEN=$DEPS_TOKEN gh api repos/JJBurtenshaw/Station-deps --silent 2>/tmp/deps-err; then
+            echo "DEPS_TOKEN: set, and it can read JJBurtenshaw/Station-deps"
+          else
+            echo "DEPS_TOKEN: set, but it can't read JJBurtenshaw/Station-deps: $(head -c 300 /tmp/deps-err)"
+          fi
+
       - name: Build
         env:
           GH_TOKEN: ${{ secrets.DEPS_TOKEN || github.token }} # DEPS_TOKEN: reads Station-deps's copy of the RADV release
