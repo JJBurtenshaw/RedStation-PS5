@@ -545,10 +545,14 @@ static void message_box_draw(void)
     text_draw(hx + gw + hs * 0.35f, hy, hs, FONT_REGULAR, argb_alpha(TH_TEXT, box_t), ALIGN_LEFT, close);
 }
 
+static bool hints_hidden(void); /* a card is open: its own buttons are in it, the screen's bar is not drawn */
+
 static float hint_size = 26; /* smaller only while both sides of a crowded bar are drawn (app_draw_hints_both) */
 
 void app_draw_hints(const int *glyphs, const char *const *labels, int count, const char *right)
 {
+    if (hints_hidden())
+        return;
     draw_rect(TH_MARGIN, TH_HINT_Y - 22, plat_width() - 2 * TH_MARGIN, 2, TH_DIVIDER);
     float x = TH_MARGIN;
     for (int i = 0; i < count; ++i)
@@ -560,6 +564,8 @@ void app_draw_hints(const int *glyphs, const char *const *labels, int count, con
 
 void app_draw_hints_right(const HintCombo *items, int count)
 {
+    if (hints_hidden())
+        return;
     const float size = hint_size, gap = size * 1.4f;
     float total = 0;
     for (int i = 0; i < count; ++i)
@@ -1741,6 +1747,12 @@ static struct
     char title[128], message[512], yes[64];
     void (*action)(void);
 } confirm;
+
+/* the screen's hint bar is left out while a card (draw_card) is up: the card shows the buttons that work */
+static bool hints_hidden(void)
+{
+    return confirm.open || question_open;
+}
 
 void app_confirm_open(int icon, const char *title, const char *message, const char *yes, void (*action)(void))
 {
