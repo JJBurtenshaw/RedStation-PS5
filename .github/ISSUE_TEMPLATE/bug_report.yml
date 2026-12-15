@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in SwanStationPS5 doesn't work as it should
+description: Something in RedStation doesn't work as it should
 labels: [bug]
 body:
   - type: markdown
@@ -13,7 +13,7 @@ body:
     attributes:
       label: What happened?
       description: What you saw, and what you expected instead.
-      placeholder: When I talk to an NPC in Toy Story 2, a gray box covers the screen instead of the text.
+      placeholder: In the second level the background flickers, and the sound stops after a minute.
     validations:
       required: true
 
@@ -21,20 +21,20 @@ body:
     id: steps
     attributes:
       label: How to make it happen
-      description: The steps from starting SwanStationPS5. Does it happen every time?
+      description: The steps from starting RedStation. Does it happen every time?
       placeholder: |
-        1. Start Toy Story 2
-        2. Walk up to Mr. Potato Head and press X
-        3. A gray box appears (every time)
+        1. Start the game from the shelf
+        2. Play to the second level
+        3. The background flickers (every time)
     validations:
       required: true
 
   - type: input
     id: game
     attributes:
-      label: Game and serial
-      description: Only if it's about a game. The serial is on the shelf under the title (Triangle shows details).
-      placeholder: Toy Story 2 (SLUS-00893)
+      label: Game
+      description: Only if it's about a game. Its name as on the shelf, and its file name (Triangle shows details).
+      placeholder: The game's name (its file name)
 
   - type: dropdown
     id: kind
@@ -44,12 +44,12 @@ body:
         - A game looks wrong (graphics)
         - A game sounds wrong
         - A game crashes, freezes or won't start
-        - SwanStationPS5 crashes or closes
+        - RedStation crashes or closes
         - The PS5 crashes or freezes
-        - Storage / "can't open /data/SwanStationPS5"
+        - Storage / "can't open /data/RedStation"
         - Controls or button mapping
         - Menus, shelf or settings
-        - Covers, cheats or memory cards
+        - Covers, cheats or saves
         - RetroAchievements
         - Other
     validations:
@@ -58,7 +58,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: SwanStationPS5 version
+      label: RedStation version
       description: Settings → About → Version
       placeholder: 1.2.0
     validations:
@@ -77,18 +77,18 @@ body:
     id: settings
     attributes:
       label: Settings that might matter
-      description: Anything you changed, especially Internal resolution, Upscale filter, BIOS, Fast CD loading, Widescreen, Rewind. Does it still happen with the default settings?
-      placeholder: Internal resolution 2x, Upscale 4x sharp. With Native it doesn't happen.
+      description: Anything you changed, especially display, upscaling, BIOS and Rewind settings. Does it still happen with the default settings?
+      placeholder: Upscale 4x sharp. With the default it doesn't happen.
 
   - type: textarea
     id: log
     attributes:
       label: Log
       description: |
-        Attach `/data/SwanStationPS5/logs/SwanStationPS5.log`. Copy it with FTP **right after** the problem,
-        before starting SwanStationPS5 again (each start replaces it). After a crash it ends with a
+        Attach `/data/RedStation/logs/RedStation.log`. Copy it with FTP **right after** the problem,
+        before starting RedStation again (each start replaces it). After a crash it ends with a
         `crash:` section; that's the most useful part.
-      placeholder: Drag the SwanStationPS5.log file here.
+      placeholder: Drag the RedStation.log file here.
     validations:
       required: true
 

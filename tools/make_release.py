@@ -10,7 +10,7 @@ The zip holds just the app folder, PPSA98510/, as the releases have since 1.0.0:
 in-app updater installs, and what you copy to /data/homebrew. The release tag is the version from
 SwanStationPS5_VERSION in src/SwanStationPS5.h, without a "v" (1.0.1).
 
-The disc daemon payload (payload/discd.c) is built too, to dist/SwanStationPS5-DiscDaemon.elf; it is not in the zip:
+The disc daemon payload (payload/discd.c) is built too, to dist/<App>-DiscDaemon.elf; it is not in the zip:
 it is sent to the console's ELF loader (port 9021), not installed with the app.
 
 SPDX-License-Identifier: GPL-3.0-or-later
@@ -81,10 +81,11 @@ def refresh_cheat_indexes():
 
 
 def build_daemon():
-    """The disc daemon payload, dist/SwanStationPS5-DiscDaemon.elf (make disc-daemon)."""
+    """The disc daemon payload, dist/<App>-DiscDaemon.elf (make disc-daemon)."""
     print("==> make disc-daemon", flush=True)
     result = subprocess.run(["make", "disc-daemon"], cwd=ROOT)
-    elf = ROOT / "dist" / "SwanStationPS5-DiscDaemon.elf"
+    elves = sorted((ROOT / "dist").glob("*-DiscDaemon.elf"))
+    elf = elves[0] if elves else ROOT / "dist" / "DiscDaemon.elf"
     if result.returncode != 0 or not elf.is_file():
         sys.exit(f"error: the disc daemon payload did not build (make exit code {result.returncode})")
     return elf

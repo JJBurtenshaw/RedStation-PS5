@@ -5,8 +5,9 @@ body:
   - type: input
     id: game
     attributes:
-      label: Game and serial
-      placeholder: Crash Bandicoot (SCUS-94900)
+      label: Game
+      description: Its name as on the shelf, and its file name.
+      placeholder: The game's name (its file name)
     validations:
       required: true
   - type: dropdown
@@ -24,18 +25,12 @@ body:
     id: notes
     attributes:
       label: Notes
-      description: How far you played, what goes wrong, settings that help (for example "Native resolution fixes the menus").
+      description: How far you played, what goes wrong, and any settings that help.
   - type: input
     id: version
     attributes:
-      label: SwanStationPS5 version
+      label: RedStation version
+      description: Settings → About → Version
       placeholder: 1.2.0
     validations:
       required: true
-  - type: dropdown
-    id: bios
-    attributes:
-      label: BIOS
-      options:
-        - OpenBios
-        - My own BIOS dump
