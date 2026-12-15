@@ -574,9 +574,10 @@ sync-version:
 	@python3 tools/make_release.py --sync-version
 
 .PHONY: disc-daemon
-# The disc daemon payload (payload/discd.c): dist/SwanStationPS5-DiscDaemon.elf, sent once to the console's ELF loader.
+# The disc daemon payload (payload/discd.c): dist/<App>-DiscDaemon.elf for this SYSTEM's app, sent once to the console's
+# ELF loader.
 disc-daemon:
-	@bash tools/build-disc-daemon.sh
+	@SYSTEM="$(SYSTEM)" STATION_DEFINITIONS="$(STATION_DEFINITIONS)" bash tools/build-disc-daemon.sh
 
 .PHONY: core
 # The core is rebuilt by its own Makefile; this only forwards to it.

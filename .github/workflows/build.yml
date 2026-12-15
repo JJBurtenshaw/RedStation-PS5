@@ -3,8 +3,8 @@
 #
 # Download the results from the run's page, under Artifacts:
 #   <title id>                   <title id>.zip, the app folder as the releases carry it
-#   SwanStationPS5-DiscDaemon    SwanStationPS5-DiscDaemon.elf, the payload to send to the console's ELF loader
-#                                (port 9021); see payload/discd.c
+#   <App>-DiscDaemon             <App>-DiscDaemon.elf, the payload to send to the console's ELF loader (port 9021),
+#                                which starts this app; see payload/discd.c
 
 name: Build
 run-name: Build ${{ github.event.repository.name }}
@@ -40,7 +40,7 @@ jobs:
           esac
           echo "SYSTEM=$system" >> "$GITHUB_ENV"
           echo "Building SYSTEM=$system"
-      # SwanStation is the PS5 emulator.
+      # third_party/swanstation: only its libretro headers are used (libretro.h, libretro-common)
       - name: Fetch submodules
         run: |
           git submodule update --init --recursive --depth=1 third_party/rcheevos
@@ -102,9 +102,14 @@ jobs:
           path: dist/${{ env.APP_ID }}.zip
           if-no-files-found: error
 
+      - name: Find the disc daemon payload
+        run: |
+          elf=$(ls dist/*-DiscDaemon.elf | head -n 1)
+          echo "DAEMON=$(basename "$elf" .elf)" >> "$GITHUB_ENV"
+
       - name: Upload the disc daemon payload
         uses: actions/upload-artifact@v4
         with:
-          name: SwanStationPS5-DiscDaemon
-          path: dist/SwanStationPS5-DiscDaemon.elf
+          name: ${{ env.DAEMON }}
+          path: dist/${{ env.DAEMON }}.elf
           if-no-files-found: error

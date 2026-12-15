@@ -9,6 +9,8 @@ static const char *const drive_paths[DRIVE_COUNT] = {"/mnt/ext0", "/mnt/ext1", "
                                                      "/mnt/usb3", "/mnt/usb4", "/mnt/usb5", "/mnt/usb6", "/mnt/usb7"};
 
 
+#include "SwanStationPS5.h" /* SwanStationPS5_TITLE */
+
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -149,7 +151,7 @@ static inline bool drives_ext_games(char *out, size_t size)
         if (drive_free_mb(drive_paths[d]) >= 1024)
         {
             char base[64];
-            snprintf(base, sizeof(base), "%s/SwanStationPS5", drive_paths[d]);
+            snprintf(base, sizeof(base), "%s/" SwanStationPS5_TITLE, drive_paths[d]); /* the folder the shelf scans (main.c) */
             snprintf(out, size, "%s/games", base);
             mkdir(base, 0777);
             mkdir(out, 0777);

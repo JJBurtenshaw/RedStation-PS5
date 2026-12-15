@@ -984,8 +984,10 @@ void cheats_screen(uint32_t pressed)
         char where[SwanStationPS5_PATH_MAX + 64];
         snprintf(where, sizeof(where), tr("Put .cht files in %s, or one next to the game."), app.paths.cheats);
         text_draw_fit(plat_width() * 0.5f, by + 168, 22, FONT_REGULAR, TH_TEXT_DIM, ALIGN_CENTER, bw - 80, where);
+#if !defined(SwanStationPS5_STATION) /* the PC tool is SwanStationPS5's: it uploads to its folder, not a Station app's */
         text_draw(plat_width() * 0.5f, by + 206, 22, FONT_REGULAR, TH_TEXT_DIM, ALIGN_CENTER,
                   tr("tools/SwanStationPS5_sync.py cheats installs the libretro cheat library."));
+#endif
     }
     else
     {

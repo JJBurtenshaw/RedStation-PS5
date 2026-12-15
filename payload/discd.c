@@ -33,9 +33,10 @@
 #include <ps5/kernel.h>
 #include <ps5/klog.h>
 
-#define TITLE_ID "PPSA98510"
-#define ROOT "/data/SwanStationPS5"
-#define CONFIG ROOT "/SwanStationPS5.ini"
+/* the app this payload starts, from its profile (make disc-daemon passes the system's STATION_SYSTEM_*) */
+#define TITLE_ID SwanStationPS5_TITLE_ID
+#define ROOT SwanStationPS5_DATA_ROOT
+#define CONFIG ROOT "/" SwanStationPS5_NAME ".ini"
 #define APP_ALIVE ROOT "/app-alive" /* the app writes the time in here every couple of seconds */
 #define LAUNCH_MARK ROOT "/daemon-launch" /* tells the app that this daemon opened it, so it keeps quiet at first */
 #define PID_FILE ROOT "/disc-daemon.pid"
@@ -96,7 +97,7 @@ static void say(const char *fmt, ...)
     va_start(ap, fmt);
     vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
-    klog_printf("[SwanStationPS5 disc] %s\n", buf);
+    klog_printf("[" SwanStationPS5_NAME " disc] %s\n", buf);
     SwanStationPS5_log("daemon: %s", buf);
 }
 
