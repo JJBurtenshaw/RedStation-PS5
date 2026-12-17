@@ -91,8 +91,8 @@ bool covers_fetch_candidate(int index, const char *name, char *path, size_t size
 bool covers_fetch_all(bool again);
 bool covers_fetch_all_progress(int *done, int *total, int *found);
 /* Settings > Library > Clear all local covers: deletes the covers the app keeps on the console (downloaded, and its copies
- * of art scraped beside the games) and what it noted as missing; covers picked by hand and the player's own images in
- * covers/ stay. Returns how many files went (-1: not now, every cover is being looked for). The covers are started again
+ * of art scraped beside the games, and the covers picked by hand in covers/custom) and what it noted as missing; the
+ * player's own images in covers/ stay. Returns how many files went (-1: not now, every cover is being looked for). The covers are started again
  * afterwards by the caller (app_restart_covers). */
 int covers_clear_local(void);
 /* deletes the files directly in `dir` (not its folders), and the folder when it's empty then; how many went */
