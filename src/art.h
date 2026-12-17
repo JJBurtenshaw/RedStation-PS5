@@ -26,8 +26,8 @@ enum ArtKind
 PlatTexture *art_get(const Game *g, int kind);
 /* A download for it is waiting or running. */
 bool art_pending(const Game *g, int kind);
-/* Settings > Library > Clear all local covers: the copies of scraped art and the downloaded screenshots and title screens
- * kept under <root>/art (not the bezels) are deleted and forgotten. Returns how many files went. */
+/* Settings > Library > Clear all local covers: the copies of scraped art, the downloaded screenshots and title screens,
+ * and the player's own pictures (art_set_own) kept under <root>/art (not the bezels) are deleted and forgotten. Returns how many files went. */
 int art_clear_local(void);
 /* The game's own picture of that kind, a PNG of the player's (the in-game menu's Screenshot): kept under <root>/art as
  * a download would be, and shown from now on. */
