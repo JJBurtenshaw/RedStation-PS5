@@ -2179,7 +2179,8 @@ static void draw_info(const Game *g, float alpha)
     text_draw_fit(CENTER_X, title_y, 52, FONT_BOLD, argb_alpha(TH_TEXT, alpha), ALIGN_CENTER, 1500,
                   display_title(g));
 
-    /* tags: region, serial, discs, play time, last played */
+    /* tags: region and discs; play time and last played on Recently played only (Details has all of them: the serial,
+     * the play time, when it was last played and where it's loaded from) */
     char discs[32], played[48] = "", played_tag[64] = "", when[48] = "";
     snprintf(discs, sizeof(discs), tr(g->discs == 1 ? "%d disc" : "%d discs"), g->discs);
 #if defined(STATION_PCE)
@@ -2211,7 +2212,7 @@ static void draw_info(const Game *g, float alpha)
             str_copy(discs, sizeof(discs), tr("1 version"));
     }
 #endif
-    if (st)
+    if (st && app.global.shelf_category == CAT_RECENT && !S.filter[0])
     {
         stats_format_time(st->seconds, played, sizeof(played));
         if (played[0])
@@ -2220,10 +2221,8 @@ static void draw_info(const Game *g, float alpha)
         stats_format_when(st->last_played, when, sizeof(when));
 #endif
     }
-    char source[64];
-    shelf_folder_tag(g, source, sizeof(source));
-    const char *tags[6] = {shelf_region_name(g), g->serial[0] ? g->serial : STATION_NO_SERIAL_TAG,
-                           discs, played_tag, when, source};
+    char source[64] = "";
+    const char *tags[6] = {shelf_region_name(g), "", discs, played_tag, when, source};
 #if defined(STATION_SUPERMODEL)
     /* an arcade game: its board, not a region (its sets are its regions: the version menu), and no serial; its
      * cabinet's controls in place of where it's loaded from (Details says that) */
