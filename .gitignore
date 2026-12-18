@@ -35,5 +35,6 @@ assets/*-bezels-index.txt
 assets/*-boxarts-index.txt
 assets/*-snaps-index.txt
 assets/*-titles-index.txt
+assets/*-players-index.txt
 third_party/cereal/
 ymirstation-kit/

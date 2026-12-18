@@ -270,6 +270,22 @@ else
     fi
 fi
 
+# How many players each game takes, for the shelf's "Players: X" pill (once; delete assets/*-players-index.txt to
+# refresh them). A system without such lists (the Saturn, the arcade boards) shows no pill.
+case $SYSTEM in
+snes | vb | pce | md | stereo)
+    step "$APP_NAME player counts"
+    first=$SYSTEM
+    [[ $SYSTEM == stereo ]] && first=nes
+    if [[ -s assets/$first-players-index.txt ]]; then
+        echo "already there"
+    else
+        python3 tools/make-players-index.py "$SYSTEM" ||
+            echo "warning: the lists couldn't be written; the shelf shows no Players pill (run again later to add them)"
+    fi
+    ;;
+esac
+
 # ---------------------------------------------------------------------------------------------------------------------
 if [[ $SYSTEM == saturn && -n ${SATURN_BIOS:-} && -n ${SATURN_GAME:-} ]]; then
     step "PC test of the Ymir core: $SATURN_GAME"

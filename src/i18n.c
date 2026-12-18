@@ -32,6 +32,7 @@ static const Entry ENTRIES[] = {
     {{"%d games", "%d jeux", "%d jogos", "%d juegos", "%d 本のゲーム"}},
     {{"%d disc", "%d disque", "%d disco", "%d disco", "%d 枚"}},
     {{"%d discs", "%d disques", "%d discos", "%d discos", "%d 枚"}},
+    {{"Players: %d", "Joueurs : %d", "Jogadores: %d", "Jugadores: %d", "プレイ人数：%d"}},
     {{"No serial", "Sans numéro", "Sem número de série", "Sin número de serie", "シリアルなし"}},
     {{"Unknown", "Inconnu", "Desconhecido", "Desconocido", "不明"}},
     {{"Unknown region", "Région inconnue", "Região desconhecida", "Región desconocida", "地域不明"}},

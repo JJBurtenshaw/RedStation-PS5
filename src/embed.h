@@ -122,6 +122,7 @@ typedef struct
     char about[240];  /* a line about the game, for Details ("" for none) */
     char controls[48]; /* its cabinet's controls, English, a %d the number of buttons ("Joystick, %d buttons") */
     int buttons;
+    int players;       /* how many play at once on one cabinet; 0 unknown (no "Players" pill on the shelf) */
 } EmbedGame;
 const char *embed_games_dir(void);
 /* The host's own settings, shown in the shelf's Settings (its Display, Controls, Sound and System tabs): each a choice

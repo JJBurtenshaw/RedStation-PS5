@@ -13,6 +13,7 @@
 #include "../art.h"
 #include "../config.h"
 #include "../core/host.h"
+#include "../cheats.h" /* cheats_best_in_index: the player-count lists */
 #include "../covers.h"
 #if defined(STATION_SUPERMODEL)
 #include "../embed.h" /* the host's games: their controls */
@@ -2159,6 +2160,65 @@ static void draw_header(void)
     }
 }
 
+/* How many players the game takes, from assets/<prefix>-players-index.txt (tools/make-players-index.py: libretro's
+ * lists, "<name>.<players>", matched like the picture lists), or an arcade game's list; 0 when unknown (no list for
+ * the system, or no match).
+ * Worked out once a game, as the shelf first shows it. */
+static int players_of(const Game *g)
+{
+#if defined(STATION_ARCADE_SHELF) || defined(STATION_ARCADE)
+    /* an arcade game: its cabinet's, from the game list (as its controls) */
+    EmbedGame info;
+    memset(&info, 0, sizeof(info));
+    return embed_game_info(g->path, &info) ? info.players : 0;
+#else
+#if defined(STATION_PCE)
+    static const char *const LISTS[LIBRARY_MEDIA_COUNT] = {"pce", "pcecd", "sgx"};
+#elif defined(STATION_MD)
+    static const char *const LISTS[LIBRARY_MEDIA_COUNT] = {"md", NULL, "32x", NULL}; /* (none for the Sega CD's) */
+#elif defined(STATION_STEREO)
+    static const char *const LISTS[LIBRARY_MEDIA_COUNT] = {"sms", "nes", "fds", NULL}; /* (none for the arcade's) */
+#elif defined(STATION_ART_PREFIX) && !defined(STATION_ARCADE_SHELF)
+    static const char *const LISTS[LIBRARY_MEDIA_COUNT] = {STATION_ART_PREFIX}; /* CycleStation, RedStation */
+#else
+    static const char *const LISTS[LIBRARY_MEDIA_COUNT] = {NULL}; /* the Saturn's: no list */
+#endif
+    static signed char *known; /* by game: -1 not looked up yet */
+    static const Game *games;
+    static int count;
+    const int i = (int)(g - app.library.games);
+    if (games != app.library.games || count != app.library.count)
+    {
+        free(known);
+        count = app.library.count;
+        games = app.library.games;
+        known = count > 0 ? malloc((size_t)count) : NULL;
+        if (known)
+            memset(known, -1, (size_t)count);
+    }
+    if (!known || i < 0 || i >= count)
+        return 0;
+    if (known[i] < 0)
+    {
+        known[i] = 0;
+        const int media = library_media(g);
+        const char *list = media >= 0 && media < LIBRARY_MEDIA_COUNT ? LISTS[media] : NULL;
+        char asset[64], name[256];
+        if (list)
+        {
+            snprintf(asset, sizeof(asset), "%s-players-index.txt", list);
+            if (cheats_best_in_index(g, asset, name, sizeof(name)))
+            {
+                const char *dot = strrchr(name, '.');
+                const int n = dot ? atoi(dot + 1) : 0;
+                known[i] = (signed char)(n > 0 && n < 100 ? n : 0);
+            }
+        }
+    }
+    return known[i];
+#endif
+}
+
 static void draw_info(const Game *g, float alpha)
 {
     GameStats *st = stats_get(g->id);
@@ -2179,7 +2239,8 @@ static void draw_info(const Game *g, float alpha)
     text_draw_fit(CENTER_X, title_y, 52, FONT_BOLD, argb_alpha(TH_TEXT, alpha), ALIGN_CENTER, 1500,
                   display_title(g));
 
-    /* tags: region, serial, discs, play time, last played */
+    /* tags: region, discs and players; play time and last played on Recently played only (Details has all of them: the serial,
+     * the play time, when it was last played and where it's loaded from) */
     char discs[32], played[48] = "", played_tag[64] = "", when[48] = "";
     snprintf(discs, sizeof(discs), tr(g->discs == 1 ? "%d disc" : "%d discs"), g->discs);
 #if defined(STATION_PCE)
@@ -2211,7 +2272,7 @@ static void draw_info(const Game *g, float alpha)
             str_copy(discs, sizeof(discs), tr("1 version"));
     }
 #endif
-    if (st)
+    if (st && app.global.shelf_category == CAT_RECENT && !S.filter[0])
     {
         stats_format_time(st->seconds, played, sizeof(played));
         if (played[0])
@@ -2220,16 +2281,19 @@ static void draw_info(const Game *g, float alpha)
         stats_format_when(st->last_played, when, sizeof(when));
 #endif
     }
-    char source[64];
-    shelf_folder_tag(g, source, sizeof(source));
-    const char *tags[6] = {shelf_region_name(g), g->serial[0] ? g->serial : STATION_NO_SERIAL_TAG,
-                           discs, played_tag, when, source};
+    char source[64] = "", players[32] = "";
+    const int player_count = players_of(g);
+    if (player_count > 0)
+        snprintf(players, sizeof(players), tr("Players: %d"), player_count);
+    const char *tags[6] = {shelf_region_name(g), discs, players, played_tag, when, source};
 #if defined(STATION_SUPERMODEL)
     /* an arcade game: its board, not a region (its sets are its regions: the version menu), and no serial; its
      * cabinet's controls in place of where it's loaded from (Details says that) */
     tags[0] = g->board;
     tags[1] = "";
-    tags[4] = ""; /* no "last played" pill (Today, Yesterday...) */
+    tags[2] = discs; /* its versions */
+    tags[3] = players;    /* after its versions */
+    tags[4] = played_tag; /* no "last played" pill (Today, Yesterday...): the play time in its place */
     shelf_controls_tag(g, source, sizeof(source));
 #elif defined(STATION_STEREO)
     if (library_media(g) == LIBRARY_STEREO_ARCADE)
