@@ -2161,10 +2161,17 @@ static void draw_header(void)
 }
 
 /* How many players the game takes, from assets/<prefix>-players-index.txt (tools/make-players-index.py: libretro's
- * lists, "<name>.<players>", matched like the picture lists); 0 when unknown (no list for the system, or no match).
+ * lists, "<name>.<players>", matched like the picture lists), or an arcade game's list; 0 when unknown (no list for
+ * the system, or no match).
  * Worked out once a game, as the shelf first shows it. */
 static int players_of(const Game *g)
 {
+#if defined(STATION_ARCADE_SHELF) || defined(STATION_ARCADE)
+    /* an arcade game: its cabinet's, from the game list (as its controls) */
+    EmbedGame info;
+    memset(&info, 0, sizeof(info));
+    return embed_game_info(g->path, &info) ? info.players : 0;
+#else
 #if defined(STATION_PCE)
     static const char *const LISTS[LIBRARY_MEDIA_COUNT] = {"pce", "pcecd", "sgx"};
 #elif defined(STATION_MD)
@@ -2174,7 +2181,7 @@ static int players_of(const Game *g)
 #elif defined(STATION_ART_PREFIX) && !defined(STATION_ARCADE_SHELF)
     static const char *const LISTS[LIBRARY_MEDIA_COUNT] = {STATION_ART_PREFIX}; /* CycleStation, RedStation */
 #else
-    static const char *const LISTS[LIBRARY_MEDIA_COUNT] = {NULL}; /* the Saturn's, the arcade boards': no lists */
+    static const char *const LISTS[LIBRARY_MEDIA_COUNT] = {NULL}; /* the Saturn's: no list */
 #endif
     static signed char *known; /* by game: -1 not looked up yet */
     static const Game *games;
@@ -2209,6 +2216,7 @@ static int players_of(const Game *g)
         }
     }
     return known[i];
+#endif
 }
 
 static void draw_info(const Game *g, float alpha)
@@ -2284,7 +2292,8 @@ static void draw_info(const Game *g, float alpha)
     tags[0] = g->board;
     tags[1] = "";
     tags[2] = discs; /* its versions */
-    tags[4] = ""; /* no "last played" pill (Today, Yesterday...) */
+    tags[3] = players;    /* after its versions */
+    tags[4] = played_tag; /* no "last played" pill (Today, Yesterday...): the play time in its place */
     shelf_controls_tag(g, source, sizeof(source));
 #elif defined(STATION_STEREO)
     if (library_media(g) == LIBRARY_STEREO_ARCADE)
