@@ -47,7 +47,7 @@
 #define STATION_NO_BIOS 1              /* no BIOS to describe (src/main.c, app_describe_bios): xbased stands in for the
                                         * board's kernel and needs none */
 #if !defined(STATION_XBASED)
-#define STATION_TEST_CORE 1            /* APP_CORE=stub: the built-in test core (src/core/stub_core.c) in xbased's place */
+#define STATION_TEST_CORE 1            /* APP_CORE=stub: the built-in test core (src/core/stub_core.c) in xbased's place */ 
 #endif
 
 /* Its settings rows (src/ui/) and its credits (Settings > About) */

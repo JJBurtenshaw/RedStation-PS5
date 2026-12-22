@@ -74,11 +74,6 @@ static const Row CHIHIRO_CASES[] = {
 };
 #endif
 
-static const Row CHIHIRO_NOTICE[] = {
-    {NULL, "Startup notice", "A notice when " SwanStationPS5_TITLE " starts, while its emulator is going in: the games start the built-in test core for now.",
-     K_TOGGLE, APPLY_NOW, SP_NONE, true, BOOL_FIELD(test_notice), OFF_ON, 2, 0, NULL},
-};
-
 static const Row CHIHIRO_VERSION[] = {
     {SwanStationPS5_TITLE, "Version", SwanStationPS5_TITLE "-PS5 by JJBurtenshaw: Sega Chihiro arcade games with xbased's Chihiro emulation, on the Station interface.",
      K_INFO, APPLY_NOW, SP_VERSION, true, NO_FIELD, NULL, 0, 0, NULL},
@@ -146,7 +141,6 @@ static const StationSwap STATION_SWAPS[] = {
 
 static const StationAdd STATION_ADDS[] = {
     ADD(ABOUT, true, STATION_CREDITS_FIRST),
-    ADD(ABOUT, false, CHIHIRO_NOTICE),
     ADD(DISPLAY, true, STATION_PICTURE),
     ADD(CONTROLS, false, STATION_GAME_MENU),
     ADD(CONTROLS, false, CHIHIRO_COINS),
