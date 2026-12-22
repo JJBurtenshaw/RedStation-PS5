@@ -1,44 +1,20 @@
 <!-- ChihiroStation's README: the README.md of the ChihiroStation repository (release-station.sh copies it there; its paths
      are from the repository's root). -->
-<p align="center"><img src="systems/chihiro/assets/logo.png" width="720" alt="ChihiroStation for PlayStation 5"></p>
+<p align="center">
+  <img src="systems/chihiro/assets/logo.png" width="60%" alt="ChihiroStation for PlayStation 5" />
+</p>
 
 # ChihiroStation-PS5
 
-**Sega Chihiro arcade games on a jailbroken PS5**, by JJBurtenshaw, with
-[xbased](https://github.com/crazyriddler/xbased)'s Chihiro emulation as the emulator and the arcade shelf of
-[Supermodel-PS5](https://github.com/JJBurtenshaw/Supermodel-PS5): each game standing as its title
-screen, its versions in one menu.
+**Sega Chihiro arcade games on a jailbroken PS5**, by JJBurtenshaw.
 
-The interface is [SwanStationPS5](https://github.com/darkxex/SwanStationPS5)'s, by AngelXex, as the Station apps
-share it: each app is a profile of the same code, chosen when building (`make SYSTEM=chihiro`).
+ChihiroStation runs the Chihiro emulation of [xbased](https://github.com/crazyriddler/xbased), crazyriddler's original
+Xbox emulator, drawn with Vulkan and opening on a shelf of the games' title screens. The shelf is the interface the
+Station apps share ([StubStation-PS5](https://github.com/JJBurtenshaw/StubStation-PS5), after
+[SwanStationPS5](https://github.com/darkxex/SwanStationPS5) by AngelXex), built into the app.
 
-**The games that play**, the nine xbased plays: The House of the Dead III, Crazy Taxi High Roller, Virtua Cop 3,
-OutRun 2, OutRun 2 Special Tours, Ollie King, Wangan Midnight Maximum Tune, Maximum Tune 2 and Ghost Squad. The other
-Chihiro sets don't play yet: the Gundam Card Builders and Quest of D (DVD-ROM games xbased doesn't run), and the cabinet
-games that wait for a touch panel or the shop's network of cabinets (the Sega Golf Clubs, the Mahjong MJs, Gundam
-Battle Operating Simulator). Settings > Library > Hide non-games (on at first) leaves them off the shelf.
-
-### What's in
-
-- **xbased on the PS5**: its x86 JIT, its Vulkan renderer through the app's screen, the media board and JVS I/O, the
-  games' own save data kept in `saves/`.
-- **Quick starts**: the disc is read at the media board's pace, not an Xbox drive's, and its folders are kept in memory:
-  a game's first picture comes in a few seconds instead of about 15, a loading card at the bottom until then.
-- **Sharp on a 4K TV**: Settings > Display > Internal resolution draws the 3D at 2, 3 or 4 times the games' 640x480.
-  Auto (the default) picks 4x on 4K, 3x on 1440p and 2x on 1080p; each game can keep its own.
-- **Coins, as on a cabinet**: the touchpad puts a coin in, Options starts. Settings > Controls > Free play plays every
-  game without coins.
-- **Rumble from the racers' force feedback**: OutRun 2 and OutRun 2 SP (hits, rough ground, road changes, spins, on
-  the side they come from) and both Wangan Midnight Maximum Tunes (crashes, scraping a wall). The other games send
-  none. Settings > Controls > Vibration and Rumble feel set it.
-- **The game pauses** under the game menu and the other screens over it.
-- **Savestates** from the game menu. xbased loads a state only as its game boots, so loading one (or Reset) starts
-  the app again with the game: a few seconds of black, then the game where it was saved.
-- **Each game's own Buttons** in the game menu, as Supermodel-PS5's: only its cabinet's controls (Accelerate, Brake,
-  Shift up..., or Trigger, Reload, Pedal...), each on the PS5 button you choose, kept for the game.
-- **Light guns** aimed with the controller's motion sensor (Gyro aiming), or the left stick; L3 centres the sight.
-- **Analog pedals** from L2 and R2, at rest until first pressed.
-- **The test menu** from the game menu's Enable Test Menu: then D-pad up is Test and down is Service.
+Based on [xbased](https://github.com/crazyriddler/xbased) by crazyriddler, and licensed like it under the
+[GPL-3.0](LICENSE).
 
 > **No games are included.** You need your own dumps of games you own.
 
@@ -49,109 +25,151 @@ Battle Operating Simulator). Settings > Library > Hide non-games (on at first) l
   <img src="systems/chihiro/docs/screenshots/gameplay.jpg" width="49%" alt="Virtua Cop 3 in play">
 </p>
 
+## The games
+
+| Cabinet | Games |
+|---|---|
+| **Racing** | OutRun 2, OutRun 2 Special Tours, Wangan Midnight Maximum Tune, Wangan Midnight Maximum Tune 2 |
+| **Light gun** | The House of the Dead III, Virtua Cop 3, Ghost Squad |
+| **Other** | Crazy Taxi High Roller, Ollie King |
+
+These are the nine games xbased plays. Each game's other sets (its revisions and regions) are in its version menu on
+the shelf. The other Chihiro sets don't play: the Gundam Card Builders and Quest of D, which xbased doesn't run, and
+the cabinet games that need a touch panel or a shop's network of cabinets (the Sega Golf Clubs, the Mahjong MJs and
+Gundam Battle Operating Simulator). Settings > Library > Hide non-games, on at first, leaves them off the shelf.
+
+## Highlights
+
+- **xbased on the PS5**: its x86 translator, its Vulkan renderer, the media board and the JVS I/O board, with the
+  games' own saved data kept for each game.
+- **Sharp on a 4K TV**: Settings > Display > Internal resolution draws the games' 3D at 2, 3 or 4 times their 640x480.
+  Auto, the default, picks 4x on a 4K screen, 3x on 1440p and 2x on 1080p, and each game can keep its own.
+- **Quick starts**: the disc's folders are kept in memory and read at the media board's pace, so a game's first
+  picture comes in a few seconds, with a loading card until then.
+- **Coins as on a cabinet**: the touchpad puts a coin in and Options starts. Settings > Controls > Free play plays every
+  game without coins.
+- **DualSense controls**: every game's buttons named on the game menu's Buttons page, where each can be moved to
+  another button for that game. The gun games are aimed with the motion sensor (Settings > Controls > Gyro aiming) or
+  the left stick, and L3 centres the sight. L2 and R2 are analog pedals in the racing games.
+- **Force feedback** on the DualSense's motors: OutRun 2 and OutRun 2 Special Tours (hits, rough ground, changes of road
+  and spins, on the side they come from) and both Maximum Tunes (crashes and scraping a wall). The other games send
+  none (Settings > Controls > Vibration).
+- **Enable Test Menu** (game menu, off for every game at first): D-pad up presses the board's TEST button and D-pad
+  down its SERVICE button, for the operator menus.
+- **Save states** from the game menu. xbased loads a state only as its game starts, so loading one (or Reset) restarts
+  the app into the game: a few seconds of black, then the game where it was saved.
+
+## Also in the app
+
+- **Games on NFS shares**, listed beside the console's own. A MAME ROMs folder and its CHDs folder can be added as two
+  shares as they are: the shelf shows only the Chihiro sets.
+- **Themes**: Xbox, Chihiro, Debug Kit, GD-ROM, Midnight (true black for OLED screens) and Crystal.
+- **Trigger effects**: R2 and L2 firm up like pedals in the racing games, or give one feel in every game
+  (Settings > Controls > Trigger effects).
+- **Button help**: as each game starts, its buttons show at the bottom left for a few seconds (Settings > Controls >
+  Help when a game starts).
+- **The game pauses** under the game menu and the other screens over it.
+- **Reset and Quit to shelf ask first**: press Cross to go ahead, so a stray press loses nothing.
+
 ## What you need
 
-- **A jailbroken PS5** with [etaHEN](https://github.com/etaHEN/etaHEN) and kstuff loaded.
+- **A jailbroken PS5** with [etaHEN](https://github.com/etaHEN/etaHEN) or kstuff loaded.
 - **[ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus)**, loaded at every boot: it puts ChihiroStation on the
   home screen from `/data/homebrew/PPSA98662/`.
 - **An FTP client**, such as etaHEN's FTP server on port 2121 with FileZilla.
-- **Your own game dumps, as MAME's Chihiro sets.** No BIOS is needed: xbased stands in for the board's kernel.
+- **Your own dumps, as MAME's Chihiro sets**: each game's zip with its disc's `.chd`. No BIOS is needed: xbased stands
+  in for the board's own system software.
 
-## Games
-
-Only Sega Chihiro games are on the shelf. Each one is its MAME zip (the PIC chip that holds the disc's key) with its
-disc's `.chd` in a folder named after the zip, as MAME keeps them:
-
-```text
-/data/ChihiroStation/games/
-├── outr2.zip              OutRun 2: the zip...
-├── outr2/
-│   └── gdx-0004a.chd      ...and its GD-ROM
-├── hotd3.zip              The House of the Dead III
-└── hotd3/
-    └── gdx-0001.chd
-```
-
-The shelf names each game from its set (`outr2.zip` is *OutRun 2*, Sega, 2003), with pills for its media board (Type 1
-or Type 3), what it came on and its cabinet's controls (steering wheel, light guns, twin levers...). A game's other sets
-(its revisions and regions: `outr2stj.zip` beside `outr2st.zip`) are one game on the shelf, offered as it starts. The
-list is `src/core/chihiro_games.inc`, made by `tools/make-chihiro-games.py` from MAME's `chihiro.cpp` (41 sets) and
-xbased's list of the games it knows. Settings > Library > Hide non-games hides the firmware, update and region discs,
-and the games that don't play yet.
-
-Each game stands as its title screen, as on Supermodel's shelf: Skraper's `media/screenshottitle/<set>.png` beside the
-games (or `media/screenshot/`), or a picture picked in Details with Square. With none, it gets a poster with its name,
-maker and year.
-
-### A whole MAME ROMs folder
-
-ChihiroStation can use MAME's own folders as they are: add two NFS shares, the ROMs folder and the CHDs folder beside
-it (`nfs://nas/games/mame/roms` and `nfs://nas/games/mame/chds`). The shelf shows only the Chihiro sets, and leaves
-`chihiro.zip` (MAME's BIOS set) and the disc folders off it.
-
-## Controls
-
-| DualSense | Arcade |
-|---|---|
-| Touchpad press (alone), or Insert coin in the game menu | insert coin (none needed with Settings > Controls > Free play) |
-| Options | start |
-| D-pad up, with Enable Test Menu on (game menu) | test (the operator menu) |
-| D-pad down, with Enable Test Menu on | service |
-| Cross, Circle, Square, Triangle, L1, R1, L2, R2 | the game's own buttons: see the game menu's Buttons |
-
-The gun games (The House of the Dead III, Virtua Cop 3, Ghost Squad) are aimed with the controller's motion sensor
-(Settings > Controls > Gyro aiming), as on Supermodel-PS5, or with the left stick; L3 centres the sight. R2 fires by
-default; a shot off the screen (or with L2 or Square held) reloads. As each game starts, its buttons show at the bottom left for
-a few seconds (Settings > Controls > Help when a game starts). The game menu (save states, settings) opens with the
-buttons chosen in Settings > Controls > Game menu.
+> **No ROMs, discs or game pictures are included with ChihiroStation-PS5, and none will be provided.**
 
 ## Getting started
 
-1. **Build it** (see *Building from source*): `dist/PPSA98662/`.
+1. **Download** `ChihiroStation-PS5-v<version>.zip` from the [latest release](../../releases/latest) and extract it: it
+   holds the `PPSA98662` folder.
 2. **Install the app**: copy the `PPSA98662` folder to `/data/homebrew/` over FTP, then set its permissions to `777`
-   (in FileZilla: right-click the folder → *File permissions* → `777`, recurse into subdirectories).
-3. **Restart ShadowMountPlus** (or the console), and start ChihiroStation once: it creates `/data/ChihiroStation/`.
-4. **Copy your games** in as above, and restart ChihiroStation.
+   (in FileZilla: right-click the folder → *File permissions* → `777`, recurse into subdirectories). Without this, the
+   PS5 says *"Can't start the game or app"* (CE-107750-0).
+3. **Restart ShadowMountPlus** (or the console). ChihiroStation appears on the home screen.
+4. **Start ChihiroStation once.** It creates its folders in `/data/ChihiroStation/`.
+5. **Add your games** to `/data/ChihiroStation/games/` as MAME keeps them: the zip, and its disc in a folder named
+   after the zip:
+   ```text
+   /data/ChihiroStation/games/outr2.zip
+   /data/ChihiroStation/games/outr2/gdx-0004a.chd
+   ```
+6. **Restart ChihiroStation.** The shelf opens with your games.
 
 ### Folders
 
 ```text
 /data/homebrew/PPSA98662/     the app
 /data/ChihiroStation/
-├── games/                    the games: MAME zips and their disc folders
+├── games/                    your games: MAME zips and their disc folders
 ├── saves/                    each game's saved data
 ├── states/                   save states
-├── covers/                   your own title screens
-├── buttons/                  each game's Buttons
-├── logs/                     the session log (and a crash's details)
-├── xbased.log                the emulator's own log
-└── ChihiroStation.ini        settings
+├── covers/                   title screens of your own
+├── buttons/                  each game's buttons
+├── logs/                     the logs (send them with bug reports)
+└── xbased.log                the emulator's own log
 ```
 
-## Building from source
+Each game stands as its title screen: Skraper's `media/screenshottitle/<set>.png` beside the games, or a picture picked
+in Details with Square. With none, it gets a poster with its name, maker and year.
 
-On Linux or WSL (Ubuntu 24.04):
+## Controls
+
+| Pad | Cabinet |
+|---|---|
+| Touchpad, or Insert coin in the game menu | Coin |
+| Options | Start |
+| Left stick | Wheel, or the gun's sight |
+| Motion sensor | The gun's sight (Settings > Controls > Gyro aiming) |
+| R2 / L2 | Accelerator / brake, or trigger in the gun games |
+| Cross, Circle, Square, Triangle, L1, R1 | The game's buttons, named on the game menu's Buttons page |
+| L3 + R3, held | The game menu (Settings > Controls changes it) |
+
+In the gun games, a shot off the screen (or with L2 or Square held) reloads.
+
+## Logs
+
+The logs are `/data/ChihiroStation/logs/ChihiroStation.log` for the app and `/data/ChihiroStation/xbased.log` for the
+emulator, each from the last run. To fetch them over etaHEN's FTP server (replace the address with your PS5's):
 
 ```bash
-sudo apt install clang-18 lld-18 llvm-18 libclang-rt-18-dev make ninja-build ccache pkg-config python3 python3-venv \
-  tar unzip wget curl cmake zstd
-git submodule update --init --recursive third_party/rcheevos
-git submodule update --init third_party/swanstation      # its libretro headers
-SYSTEM=chihiro bash tools/station/build-one.sh            # -> dist/PPSA98662/ and ChihiroStation-PS5-v<version>.zip
+curl -sS --fail -o ChihiroStation.log "ftp://192.168.1.10:2121/data/ChihiroStation/logs/ChihiroStation.log"
+curl -sS --fail -o xbased.log "ftp://192.168.1.10:2121/data/ChihiroStation/xbased.log"
 ```
 
-The build fetches xbased 1.3.9 (`XBASED_SOURCE`, default `~/xbased`) and its third-party sources, and applies
-`cores/xbased/patches/0001-ps5-host.patch`, the PS5 port.
+## Building
 
-## Credits
+This repository is StubStation-PS5's source with one more system, `chihiro`, as every Station app is
+([`docs/STATION.md`](docs/STATION.md)). On Linux or WSL (Ubuntu 24.04):
 
-- **ChihiroStation-PS5**: JJBurtenshaw.
-- **[xbased](https://github.com/crazyriddler/xbased)**, the emulator (GPL-3.0): crazyriddler.
-- **[SwanStationPS5](https://github.com/darkxex/SwanStationPS5)**, the interface: AngelXex.
-- Everything else, with its licence: [`systems/chihiro/THIRD-PARTY.txt`](systems/chihiro/THIRD-PARTY.txt).
+```bash
+git submodule update --init --recursive third_party/rcheevos
+git submodule update --init third_party/swanstation
+SYSTEM=chihiro bash tools/station/build-one.sh   # dist/PPSA98662/ and dist/ChihiroStation-PS5-v<version>.zip
+```
 
-## Licence
+- `tools/build-xbased.sh` fetches xbased 1.3.9 (into `XBASED_SOURCE`, `~/xbased` by default) and its third-party
+  sources, applies `cores/xbased/patches/0001-ps5-host.patch` (every change made to xbased for the PS5), and builds it
+  with the core (`cores/xbased/xbased_libretro.c`) with the PS5's clang for Zen 2.
+- `RC=N` builds a release candidate, `X.Y.Z-rcN`.
 
-ChihiroStation is free software under the GNU General Public License, version 3 or later, as SwanStationPS5 and xbased
-are. The release zip carries the licences (`licenses/` in the app folder), xbased's PS5 patch and `SOURCE.txt`, which
-says where the source of the build is.
+## Not done yet
+
+- The Chihiro games xbased doesn't run: the Gundam Card Builders, Quest of D, and the cabinet games that need a touch
+  panel or a network of cabinets.
+- The gun games have no recoil: xbased has no recoil output for them.
+
+## Credits and licences
+
+- [xbased](https://github.com/crazyriddler/xbased) by crazyriddler, GPL-3.0-or-later.
+- The Station interface: [SwanStationPS5](https://github.com/darkxex/SwanStationPS5) by AngelXex, reworked by
+  JJBurtenshaw as [StubStation-PS5](https://github.com/JJBurtenshaw/StubStation-PS5).
+- Everything else, with its licence: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and
+  [`systems/chihiro/THIRD-PARTY.txt`](systems/chihiro/THIRD-PARTY.txt).
+
+ChihiroStation is GPL-3.0-or-later. The release zip's `licenses/` folder holds the licences, xbased's PS5 patch and
+`SOURCE.txt`, which says where the source of each build is. It plays no games by itself: use your own dumps of arcade
+games you own.
