@@ -380,7 +380,7 @@ static void input(uint32_t pressed)
         else
             textinput_open(SCREEN_SETUP, "Add an NFS share",
                            "Type the share's nfs:// address. Example: nfs://192.168.1.85/" STATION_USB_FOLDER,
-                           "nfs://192.168.1.171/volume1/STORAGE/", share_added);
+                           "nfs://192.168.1.85/", share_added);
         return;
     }
     /* from the phone: ✕ puts its page up, and once up ✕ is Finished setting up */

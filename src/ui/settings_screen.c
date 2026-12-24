@@ -2423,7 +2423,7 @@ static void folder_new_start(char *out, size_t size)
 }
 
 /* What a new share starts as, typed or on the phone page (remote.html): the last share's address up to its last folder
- * (nfs://server/path/), or with none the Synology NAS's first volume */
+ * (nfs://server/path/), or with none the example address the help shows */
 static void nfs_new_start(char *out, size_t size)
 {
     static char shares[LIST_MAX][NFS_PATH_MAX];
@@ -2439,7 +2439,7 @@ static void nfs_new_start(char *out, size_t size)
     if (slash && slash - out > 6) /* past nfs:// */
         slash[1] = '\0';
     else
-        str_copy(out, size, "nfs://192.168.1.171/volume1/STORAGE/"); /* a Synology NAS's first volume */
+        str_copy(out, size, "nfs://192.168.1.85/"); /* the example address the help shows */
 }
 
 static void nfs_edited(const char *text)
