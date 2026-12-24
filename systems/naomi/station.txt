@@ -1,0 +1,8 @@
+# NaomiStation's own details, read by tools/make-station-art.py and tools/make-ymirstation-case-textures.py --system naomi
+name=NaomiStation
+title_id=PPSA98661
+label=NAOMI
+credit1=NaomiStation-PS5 by JJBurtenshaw
+credit2=the Station interface by AngelXex
+logo=station-logo.png
+accent=#f15a24

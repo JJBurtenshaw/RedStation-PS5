@@ -29,10 +29,15 @@ bool art_pending(const Game *g, int kind);
 /* Settings > Library > Clear all local covers: the copies of scraped art, the downloaded screenshots and title screens,
  * and the player's own pictures (art_set_own) kept under <root>/art (not the bezels) are deleted and forgotten. Returns how many files went. */
 int art_clear_local(void);
+/* The game's pictures kept under <root>/art (not its bezel), deleted and forgotten: fetched again as they're next
+ * shown. -1 while a picture is being fetched, else how many files went. */
+int art_clear_game(const Game *g);
+/* where the game's picture of that kind is kept: <root>/art/<kind's folder>/<id>.png */
+void art_path(const Game *g, int kind, char *out, size_t size);
 /* The game's own picture of that kind, a PNG of the player's (the in-game menu's Screenshot): kept under <root>/art as
  * a download would be, and shown from now on. */
 bool art_set_own(const Game *g, int kind, const void *png, size_t len);
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
 /* Every game's pictures kept on the console in a zip laid out as media/ folders (out: its path). The number of
  * pictures in it, 0 for none (no zip), -1 when it couldn't be written. */
 int art_export_zip(char *out, size_t size);

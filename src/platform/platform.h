@@ -103,6 +103,7 @@ double plat_display_hz(void);            /* the screen's refresh rate, 0 when un
 /* Drawing in output pixels (1920x1080 on PS5). */
 int plat_width(void);
 int plat_height(void);
+int plat_screen_height(void); /* the TV mode's height in pixels, e.g. 2160 on a 4K screen (0 when unknown) */
 /* False: no output image; skip emulation. */
 bool plat_begin_frame(uint32_t clear_argb);
 /* pixel_format: 0 = 0RGB1555, 1 = XRGB8888, 2 = RGB565 (libretro numbering). */

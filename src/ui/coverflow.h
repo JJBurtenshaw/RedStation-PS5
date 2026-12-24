@@ -30,6 +30,9 @@ enum ShelfCategory
     CAT_SEGA,        /* StereoStation: the Master System's games (Gearsystem), and the NES's, Famicom's and Disk System's */
     CAT_NINTENDO,
     CAT_ARCADE, /* StereoStation's arcade games */
+    CAT_NAOMI,  /* NaomiStation: its systems (Game.board) */
+    CAT_NAOMI2,
+    CAT_ATOMISWAVE,
     CAT_COUNT
 };
 
@@ -53,8 +56,14 @@ const char *shelf_game_title(const Game *g);
 const Game *shelf_current_game(void);
 /* "Folder: '/data'", the storage a game is loaded from; "" when unknown. */
 void shelf_folder_tag(const Game *g, char *out, size_t size);
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
 void shelf_controls_tag(const Game *g, char *out, size_t size); /* "Joystick, 3 buttons", "Light gun"... */
+void shelf_draw_launch_backdrop(void);     /* the launched game's title screen, zoomed, on black */
+void shelf_draw_loading(float progress); /* a game loading: its picture and the loading screen (progress < 0: unknown) */
+/* the arcade apps' loading screen (LindberghStation's) over what is drawn: heading over the game's name, a bar, a line
+ * with a spinner (progress < 0: unknown), a warning and a hint (each NULL for none), faded by alpha */
+void shelf_draw_loading_screen(const char *heading, float progress, const char *line, const char *warning,
+                               const char *hint, float alpha, bool moving); /* moving false: no spinner (a last frame) */
 #endif
 const char *shelf_sort_name(int sort);
 

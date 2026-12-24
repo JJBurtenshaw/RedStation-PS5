@@ -60,15 +60,15 @@ RedStation was designed around the PS VR2 and tested with it (firmware 13.40):
 
 ## What's new
 
-The interface's latest round of improvements, shared by every Station app:
+In 1.2.0:
 
-- **Brazilian Portuguese** throughout: the Portuguese translation is Português (Brasil), every line reread (tela,
-  console, arquivo, controle, salvar).
-- **Drives' free space** shows on consoles where it read nothing before: it's read again through the system's own file
-  calls, and never guessed.
-- **Settings > Library**: Background and Sort by sit with Theme, in the Shelf group at the top.
-- **One interface for every app**: this app's interface is the one every Station app shares, also used as the shelf of a
-  Supermodel (Sega Model 3) port in progress, so every app gets the same fixes.
+- **Pictures in Details**: press Square in a game's details for its title screen, in-game picture and saved screenshots
+  too. Triangle, pressed twice, deletes one kept on the console.
+- **Screenshot in the game menu**: keep the game's picture for the shelf, for Details, or as a file.
+- **Quit to shelf asks first**, so a wrong press doesn't lose what you haven't saved.
+- **Tidier Settings and shelf**: the Graphics settings are in Display, and All games shows only each game's region and
+  players.
+- **Clear all local covers** (Settings > Library) also clears the covers and screenshots you picked yourself.
 
 ## Also in the app
 

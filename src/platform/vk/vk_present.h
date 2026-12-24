@@ -38,6 +38,7 @@ void vkp_set_framegen(int generated, double core_hz, double speed, bool nominal)
                                                                                 the core's rate, the emulation's speed (%), and whether it is normal */
 void vkp_set_fsr(bool on);            /* Settings > Display > FSR 1 */
 double vkp_display_hz(void);         /* the screen's refresh rate (0 when unknown) */
+int vkp_screen_height(void);         /* the TV mode's height in pixels (0 when unknown) */
 int vkp_framegen_times(void);         /* the frames shown for each of the game's while frames are being generated (2 to 4), else 0 */
 double vkp_framegen_hz(void);         /* the display's rate while frames are being generated, else 0 */
 void vkp_frame_repeated(void);        /* the core's last frame repeats the picture of the one before */

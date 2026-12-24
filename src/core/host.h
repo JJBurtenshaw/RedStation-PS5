@@ -13,6 +13,9 @@
 bool host_load(const char *game_path, const char *serial, const Paths *paths, const Settings *settings,
                char *error, size_t error_size);
 void host_unload(void);
+/* Called over and over while a game loads on a thread of its own (NaomiStation: Flycast), with how far it is (0 to 1),
+ * to draw a frame; NULL: the game loads on the calling thread, nothing drawn meanwhile */
+void host_set_load_frame(void (*frame)(float progress));
 bool host_loaded(void);
 /* The core stopped the game on an emulation error it can't go on from: back to the shelf (no states of it are kept). */
 bool host_core_stopped(void);
@@ -24,6 +27,11 @@ const char *host_emulator_for(const Settings *settings, const char *serial);
 void host_set_pads(const PadState pads[SwanStationPS5_MAX_PADS]);
 /* Port 1's device for the next host_load: 0 a pad, 1 GunCon, 2 Justifier. */
 void host_set_gun(int device);
+#if defined(STATION_MD)
+/* MegaStation: the multitap in port 1 for the next host_load (controls_md_multitap_for): 0 none, 1 the Team Player, 2 the
+ * 4 Way Play */
+void host_set_md_multitap(int tap);
+#endif
 #if defined(STATION_MD) && defined(STATION_VR)
 /* MegaStation and PS VR2: the game's frames to the headset (on: Settings > PS VR2 on); the Sega VR headset in port 2
  * for the next game started (Nuclear Rush, with PS VR2 on), and where the player's head points (degrees turned right of
@@ -83,6 +91,16 @@ const struct retro_memory_map *host_memory_map(void);
 void *host_memory_data(unsigned id); /* retro_get_memory_data of the running core */
 size_t host_memory_size(unsigned id);
 
+/* The in-game menu's Screenshot, in every app: the game's picture as the menu opened over it (its letterbox left
+ * out), saved where asked: SHOT_SHELF the game's picture on the shelf (as a cover picked by hand), SHOT_DETAILS its
+ * gameplay picture in Details, SHOT_SAVE a new file in <root>/screenshots. False (and why, in msg) when it couldn't be. */
+enum
+{
+    SHOT_SHELF,
+    SHOT_DETAILS,
+    SHOT_SAVE
+};
+
 #if defined(STATION_EMBEDDED)
 /* the host app's game, under the in-game menu (main.c's station_embedded_menu): its states, reset and picture */
 bool embedded_host_active(void);
@@ -92,15 +110,6 @@ int embedded_buttons_count(void);
 /* Screens (a game on two): 0 for a game on one, else 1 (the left one shown) or 2 (both); set: both or the left */
 int embedded_screens(void);
 void embedded_screens_set(bool both);
-/* The in-game menu's Screenshot: the game's picture as the menu opened over it (its letterbox left out), saved where
- * asked: SHOT_SHELF the game's picture on the shelf (as a cover picked by hand), SHOT_DETAILS its gameplay picture in
- * Details, SHOT_SAVE a new file in <root>/screenshots. False (and why, in msg) when it couldn't be. */
-enum
-{
-    SHOT_SHELF,
-    SHOT_DETAILS,
-    SHOT_SAVE
-};
 bool embedded_screenshot(int where, char *msg, size_t size);
 const char *embedded_button_name(int index);
 int embedded_button_get(int index);

@@ -12,7 +12,7 @@
 //           Cross A, Circle B, R1 C, Square X, Triangle Y, L1 Z, L2 L, R2 R, OPTIONS Start. Each port takes what
 //           retro_set_controller_port_device asks for: the Control Pad (RETRO_DEVICE_JOYPAD), the 3D Control Pad
 //           (RETRO_DEVICE_ANALOG: the left stick, L2 and R2 as its analog triggers), the Arcade Racer wheel (analog
-//           subclass 1: the left stick steers) or the Virtua Gun (RETRO_DEVICE_LIGHTGUN, port 1: aimed where the
+//           subclass 1: the left stick steers) or the Virtua Gun (RETRO_DEVICE_LIGHTGUN, in either port: aimed where the
 //           frontend aims, R2 fires, Start; off the screen it reloads), with a crosshair drawn where it aims
 //           (ymir_crosshair).
 //   discs   a .m3u playlist's discs, swapped through the disk control interface (the tray opens, the disc changes,

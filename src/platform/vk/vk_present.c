@@ -34,6 +34,19 @@
 #include "shaders_ui_spv.h"
 
 #include <pthread.h>
+
+/* The one queue, shared with a core that submits from threads of its own (ChihiroStation's xbased: its render and
+ * present threads, through libretro's lock_queue): every submit, present and wait here holds this lock, as the
+ * core's do (host.c, hw_queue_lock) */
+static pthread_mutex_t vkp_queue_mutex = PTHREAD_MUTEX_INITIALIZER;
+void vkp_queue_lock(void)
+{
+    pthread_mutex_lock(&vkp_queue_mutex);
+}
+void vkp_queue_unlock(void)
+{
+    pthread_mutex_unlock(&vkp_queue_mutex);
+}
 #include <stdio.h>
 #include <time.h>
 #include <stdlib.h>
@@ -1018,6 +1031,11 @@ double vkp_display_hz(void)
     return V.display_hz;
 }
 
+int vkp_screen_height(void)
+{
+    return (int)V.extent.height;
+}
+
 int vkp_framegen_times(void)
 {
     return V.fg_wanted && V.fg_engaged && V.fg_made ? (int)V.fg_n + 1 : 0;
@@ -1073,7 +1091,9 @@ static bool fg_ready(uint32_t w, uint32_t h)
         return true;
     if (V.fg_failed)
         return false;
+    vkp_queue_lock();
     vkDeviceWaitIdle(V.device);
+    vkp_queue_unlock();
     fg_free();
     if (!V.fg_pass)
     {
@@ -1511,7 +1531,9 @@ static bool royale_textures(void)
     VkSubmitInfo submit = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &cb;
+    vkp_queue_lock();
     ok = vkQueueSubmit(V.queue, 1, &submit, VK_NULL_HANDLE) == VK_SUCCESS && vkQueueWaitIdle(V.queue) == VK_SUCCESS;
+    vkp_queue_unlock();
 done:
     vkFreeCommandBuffers(V.device, V.commands, 1, &cb);
     for (int t = 0; t < 8; ++t)
@@ -1696,7 +1718,9 @@ static bool royale_setup(int preset, bool offscreen)
     if (!R.passes || R.preset != preset || R.offscreen != offscreen)
     {
         /* another chain than the one made: everything of the old one goes */
+        vkp_queue_lock();
         vkDeviceWaitIdle(V.device);
+        vkp_queue_unlock();
         royale_free();
         R.preset = preset;
         if (preset >= 6)
@@ -1776,7 +1800,11 @@ static bool royale_prepare(int preset, bool offscreen, int native_w, int native_
     if (R.have_images && memcmp(key, R.built, sizeof(key)) == 0)
         return true;
     if (R.have_images)
+    {
+        vkp_queue_lock();
         vkDeviceWaitIdle(V.device);
+        vkp_queue_unlock();
+    }
     royale_free_images();
     for (int i = 0; i < (R.offscreen ? R.n : R.n - 1); ++i)
     {
@@ -2350,7 +2378,9 @@ static void present_frame(bool ui, const uint32_t *pixels, size_t pitch_bytes)
     submit.pCommandBuffers = &cb;
     submit.signalSemaphoreCount = 1;
     submit.pSignalSemaphores = &V.rendered[index];
+    vkp_queue_lock();
     vkQueueSubmit(V.queue, 1, &submit, V.done[f]);
+    vkp_queue_unlock();
 
     VkPresentInfoKHR present = {VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
     present.waitSemaphoreCount = 1;
@@ -2367,7 +2397,9 @@ static void present_frame(bool ui, const uint32_t *pixels, size_t pitch_bytes)
         present_id.pPresentIds = &id;
         present.pNext = &present_id;
     }
+    vkp_queue_lock();
     vkQueuePresentKHR(V.queue, &present);
+    vkp_queue_unlock();
     if (V.present_wait)
         present_watch_start();
     V.frame_open = false;
@@ -2390,7 +2422,9 @@ static void destroy_device_objects(void)
     V.frame_open = false;
     if (!V.device)
         return;
+    vkp_queue_lock();
     vkDeviceWaitIdle(V.device);
+    vkp_queue_unlock();
     capture_destroy();
     mirror_destroy();
     M.failed = false;
@@ -2684,7 +2718,9 @@ bool vkp_capture_game(uint8_t *rgba, int w, int h, int src_w, int src_h)
         goto done;
     if (vkAllocateCommandBuffers(V.device, &ca, &cb) != VK_SUCCESS)
         goto done;
+    vkp_queue_lock();
     vkDeviceWaitIdle(V.device);
+    vkp_queue_unlock();
     VkCommandBufferBeginInfo begin = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     vkBeginCommandBuffer(cb, &begin);
@@ -2713,7 +2749,10 @@ bool vkp_capture_game(uint8_t *rgba, int w, int h, int src_w, int src_h)
     VkSubmitInfo submit = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &cb;
-    if (vkQueueSubmit(V.queue, 1, &submit, VK_NULL_HANDLE) == VK_SUCCESS && vkQueueWaitIdle(V.queue) == VK_SUCCESS)
+    vkp_queue_lock();
+    const bool submitted = vkQueueSubmit(V.queue, 1, &submit, VK_NULL_HANDLE) == VK_SUCCESS && vkQueueWaitIdle(V.queue) == VK_SUCCESS;
+    vkp_queue_unlock();
+    if (submitted)
     {
         void *map = NULL;
         if (vkMapMemory(V.device, buf_mem, 0, VK_WHOLE_SIZE, 0, &map) == VK_SUCCESS)

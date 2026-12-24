@@ -13,7 +13,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
 /* Supermodel's shelf: its own themes, every one the cover flow of title screens (theme.c) */
 enum ThemeId
 {
@@ -98,8 +98,8 @@ extern const char *const THEME_ABOUT[THEME_COUNT]; /* a line about each, for the
 /* Colours, fonts and backdrop of a theme; reloads the fonts when they change. */
 void theme_apply(int id);
 int theme_current(void);
-#if defined(STATION_SUPERMODEL)
-/* Custom themes: <root>/themes/*.ini on the console and themes/*.ini on each NFS share, after the built-in ones
+#if defined(STATION_ARCADE_SHELF)
+/* Custom themes: <root>/themes/<name>.ini on the console and themes/<name>.ini on each NFS share, after the built-in ones
  * (ids from THEME_COUNT up to THEME_MAX - 1). theme_scan_custom reads them again (and writes the example file
  * into the console's folder the first time); theme_count is how many themes there are, built-in and custom. */
 #define THEME_CUSTOM_MAX 16

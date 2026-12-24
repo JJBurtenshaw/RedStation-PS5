@@ -13,7 +13,7 @@
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 systems=("$@")
-[[ ${#systems[@]} -gt 0 ]] || systems=(stub saturn pce md snes vb)
+[[ ${#systems[@]} -gt 0 ]] || systems=(stub saturn pce md snes vb naomi)
 ok=() failed=()
 for s in "${systems[@]}"; do
     printf '\n\033[1m######## %s ########\033[0m\n' "$s"

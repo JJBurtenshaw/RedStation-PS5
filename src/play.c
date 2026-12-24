@@ -222,6 +222,10 @@ bool play_has_resume(const Game *g, long *age_seconds)
     char path[SwanStationPS5_PATH_MAX];
     play_resume_path(g, path, sizeof(path));
     struct stat st;
+#if defined(STATION_ODIN)
+    (void)st;
+    return false; /* no quick resume (play_save_resume): an old one isn't offered either */
+#endif
     if (stat(path, &st) != 0)
         return false;
     if (age_seconds)
@@ -233,6 +237,11 @@ void play_save_resume(bool background)
 {
 #if defined(STATION_EMBEDDED)
     return; /* the host's game: no quick resume */
+#endif
+#if defined(STATION_ODIN)
+    /* none for Odin's boards for now: a save takes seconds (Hikaru's whole state), and quitting, opening the menu and
+     * the save every 3 minutes waited for it; the menu's save states are still there */
+    return;
 #endif
     if (!app.game || game_is_bios(app.game) || !app.settings.quick_resume || ra_hardcore() || host_core_stopped())
         return;

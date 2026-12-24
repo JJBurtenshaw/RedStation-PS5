@@ -15,6 +15,9 @@
 #include "../i18n.h"
 #include "../ra/achievements.h"
 #include "../ui/sfx.h"
+#if defined(STATION_NAOMI)
+#include "../arcade.h"
+#endif
 
 #include "libretro.h"
 #include "../platform/platform.h"
@@ -388,6 +391,34 @@ void gg_retro_cheat_reset(void);
 void gg_retro_cheat_set(unsigned, bool, const char *);
 static const CoreApi GEARGRAFX = CORE_API("Geargrafx", gg_);
 #define APP_CORE (&GEARGRAFX)
+#elif defined(STATION_ODIN)
+/* OdinStation: Odin, the SEGA Hikaru and Gaelco arcade emulator (tools/build-odin.sh), through OdinStation's own
+ * libretro core for its Gaelco 3D board (cores/odin/odin_libretro.cpp), renamed odin_retro_*. The board draws its
+ * picture on the CPU: frames arrive through video_cb as XRGB8888. */
+void odin_retro_set_environment(retro_environment_t);
+void odin_retro_set_video_refresh(retro_video_refresh_t);
+void odin_retro_set_audio_sample(retro_audio_sample_t);
+void odin_retro_set_audio_sample_batch(retro_audio_sample_batch_t);
+void odin_retro_set_input_poll(retro_input_poll_t);
+void odin_retro_set_input_state(retro_input_state_t);
+void odin_retro_init(void);
+void odin_retro_deinit(void);
+bool odin_retro_load_game(const struct retro_game_info *);
+void odin_retro_unload_game(void);
+void odin_retro_get_system_av_info(struct retro_system_av_info *);
+void odin_retro_set_controller_port_device(unsigned, unsigned);
+void odin_retro_run(void);
+void odin_retro_reset(void);
+size_t odin_retro_serialize_size(void);
+bool odin_retro_serialize(void *, size_t);
+bool odin_retro_unserialize(const void *, size_t);
+void *odin_retro_get_memory_data(unsigned);
+size_t odin_retro_get_memory_size(unsigned);
+void odin_retro_cheat_reset(void);
+void odin_retro_cheat_set(unsigned, bool, const char *);
+static const CoreApi ODIN = CORE_API("Odin", odin_);
+static char odin_core_message[256]; /* why the core refused a game (a missing file...): host_load shows it */
+#define APP_CORE (&ODIN)
 #elif defined(STATION_MD)
 /* MegaStation: BlastEm, the Mega Drive / Genesis and Sega CD emulator (tools/build-blastem.sh), its libretro core
  * renamed md_retro_*. It draws in software (XRGB8888, through video_cb) and reads the game's files itself. */
@@ -628,6 +659,62 @@ static const StereoGame *stereo_game_for(const char *path)
     return NULL;
 }
 
+#elif defined(STATION_NAOMI)
+/* NaomiStation: Flycast, the Naomi / Naomi 2 / Atomiswave (and Dreamcast) emulator (tools/build-flycast.sh,
+ * tools/flycast-ps5.patch), its libretro core renamed fc_retro_*. It draws through Vulkan, as SwanStation does: it asks
+ * for a context (SET_HW_RENDER), makes its device through the negotiation interface and hands over a finished image
+ * each frame (set_image). */
+void fc_retro_set_environment(retro_environment_t);
+void fc_retro_set_video_refresh(retro_video_refresh_t);
+void fc_retro_set_audio_sample(retro_audio_sample_t);
+void fc_retro_set_audio_sample_batch(retro_audio_sample_batch_t);
+void fc_retro_set_input_poll(retro_input_poll_t);
+void fc_retro_set_input_state(retro_input_state_t);
+void fc_retro_init(void);
+void fc_retro_deinit(void);
+bool fc_retro_load_game(const struct retro_game_info *);
+void fc_retro_unload_game(void);
+void fc_retro_get_system_av_info(struct retro_system_av_info *);
+void fc_retro_set_controller_port_device(unsigned, unsigned);
+void fc_retro_run(void);
+void fc_retro_reset(void);
+size_t fc_retro_serialize_size(void);
+bool fc_retro_serialize(void *, size_t);
+bool fc_retro_unserialize(const void *, size_t);
+void *fc_retro_get_memory_data(unsigned);
+size_t fc_retro_get_memory_size(unsigned);
+void fc_retro_cheat_reset(void);
+void fc_retro_cheat_set(unsigned, bool, const char *);
+static const CoreApi FLYCAST = CORE_API("Flycast", fc_);
+#define APP_CORE (&FLYCAST)
+#elif defined(STATION_XBASED)
+/* ChihiroStation: xbased, the Sega Chihiro (and original Xbox) emulator (tools/build-xbased.sh), through
+ * ChihiroStation's own libretro core for it (cores/xbased/xbased_libretro.c), renamed xbased_retro_*. It draws through
+ * Vulkan on a device it makes through the negotiation interface, from threads of its own (the queue's lock: hw_start),
+ * and hands over each finished frame (set_image). */
+void xbased_retro_set_environment(retro_environment_t);
+void xbased_retro_set_video_refresh(retro_video_refresh_t);
+void xbased_retro_set_audio_sample(retro_audio_sample_t);
+void xbased_retro_set_audio_sample_batch(retro_audio_sample_batch_t);
+void xbased_retro_set_input_poll(retro_input_poll_t);
+void xbased_retro_set_input_state(retro_input_state_t);
+void xbased_retro_init(void);
+void xbased_retro_deinit(void);
+bool xbased_retro_load_game(const struct retro_game_info *);
+void xbased_retro_unload_game(void);
+void xbased_retro_get_system_av_info(struct retro_system_av_info *);
+void xbased_retro_set_controller_port_device(unsigned, unsigned);
+void xbased_retro_run(void);
+void xbased_retro_reset(void);
+size_t xbased_retro_serialize_size(void);
+bool xbased_retro_serialize(void *, size_t);
+bool xbased_retro_unserialize(const void *, size_t);
+void *xbased_retro_get_memory_data(unsigned);
+size_t xbased_retro_get_memory_size(unsigned);
+void xbased_retro_cheat_reset(void);
+void xbased_retro_cheat_set(unsigned, bool, const char *);
+static const CoreApi XBASED = CORE_API("xbased", xbased_);
+#define APP_CORE (&XBASED)
 #elif defined(STATION_TEST_CORE)
 /* StubStation, and a new system until its emulator is in: the built-in test core (src/core/stub_core.c),
  * stub_retro_*. The emulator takes its place:
@@ -661,6 +748,7 @@ static const CoreApi STUB = CORE_API("Stub", stub_);
 #endif
 
 static const CoreApi *core = APP_CORE;
+static bool load_game_drawing(const struct retro_game_info *info); /* (below host_load) */
 #if defined(STATION_STEREO)
 /* before each frame: the game's 3D kept on */
 static void stereo_game_frame(void)
@@ -705,6 +793,9 @@ static bool options_dirty;
 static const Paths *host_paths;
 /* The game being loaded, for the HD texture pack check. */
 static char loading_path[SwanStationPS5_PATH_MAX];
+#if defined(STATION_NAOMI)
+static bool naomi_turntables; /* Crackin' DJ: its two turntables on the two sticks (RETRO_DEVICE_MOUSE) */
+#endif
 static bool sbi_missing; /* the core refused the disc: a libcrypt game with no SBI file */
 extern const Paths *app_paths(void);
 static PadState pad_state[SwanStationPS5_MAX_PADS];
@@ -715,6 +806,7 @@ static int vb_ab;         /* with the face buttons as the right D-pad, where A, 
 #if defined(STATION_PCE)
 static bool pce_six_button; /* Settings > Controls > Six-button pad */
 static bool pce_turbo;      /* Turbo buttons (the two-button pad's) */
+static bool pce_tap;        /* the Turbo Tap is plugged in: Settings says so, or a second controller is connected */
 static int pce_turbo_rate = 15; /* their presses a second */
 static unsigned turbo_frame; /* counts the frames run, for the turbo's beat */
 #endif
@@ -1293,7 +1385,10 @@ static void apply_pce_options(const Settings *s)
     (void)cards;
     set_option("geargrafx_cdrom_bios", "System Card 3"); /* the card pce_prepare_bios chose, under that name */
     set_option("geargrafx_no_sprite_limit", s->pce_sprite_limit ? "Enabled" : "Disabled");
-    set_option("geargrafx_turbotap", s->multitap ? "Enabled" : "Disabled");
+    /* the PC Engine has one controller port: a second player needs the Turbo Tap. It goes in with a second controller
+     * (or always, with Settings > Controls > Turbo Tap on); one player reads the tap's first pad as the bare port */
+    pce_tap = s->multitap || plat_pad_name(1) != NULL;
+    set_option("geargrafx_turbotap", pce_tap ? "Enabled" : "Disabled");
     set_option("geargrafx_aspect_ratio", "4:3 DAR"); /* as on a TV, whatever the game's width */
     set_option("geargrafx_backup_ram", "Enabled");
     set_option("geargrafx_cdrom_preload", "Disabled"); /* the disc is read as it plays, NFS shares included */
@@ -1781,6 +1876,12 @@ static bool md_prepare_bios(const char *game_path, char *error, size_t error_siz
 }
 
 static int gun_device; /* (below: host_set_gun) */
+static int md_multitap; /* 0 none, 1 Sega's Team Player, 2 EA's 4 Way Play in port 1 (host_set_md_multitap) */
+
+void host_set_md_multitap(int tap)
+{
+    md_multitap = tap;
+}
 #if defined(STATION_VR)
 static bool segavr; /* the Sega VR headset in port 2 (host_set_segavr) */
 static void segavr_set_shift(int pixels); /* Settings > PS VR2 > Eye alignment (Nuclear Rush) */
@@ -1793,6 +1894,17 @@ static void apply_md_options(const Settings *s)
     /* six-button pads (a few early three-button games misread one: a setting for those can follow); a light gun in
      * port 2 instead of the second pad (cores/blastem/patches: the Menacer and the Justifier), aimed by player 1 */
     set_option("blastem_io_1", "gamepad6.1");
+    /* players 3 and 4: a multitap in port 1 with all four players' pads (cores/blastem/patches: libretro's ports 1 to 4
+     * are its four), for the games made for one. EA's 4 Way Play takes both ports; with Sega's Team Player, port 2's pad
+     * would be a fifth player (no PS5 controller for it), or the light gun */
+    if (md_multitap == 2)
+    {
+        set_option("blastem_io_1", "ea_multitap_port_a");
+        set_option("blastem_io_2", "ea_multitap_port_b");
+        return;
+    }
+    if (md_multitap == 1)
+        set_option("blastem_io_1", "sega_multitap.1");
 #if defined(STATION_VR)
     segavr_set_shift(s->stereo_shift);
     /* the Sega VR headset in port 2 instead, for a game made for it played with PS VR2 on (host_set_segavr) */
@@ -1802,7 +1914,8 @@ static void apply_md_options(const Settings *s)
         return;
     }
 #endif
-    set_option("blastem_io_2", gun_device == 1 ? "menacer" : gun_device == 2 ? "justifier" : "gamepad6.2");
+    set_option("blastem_io_2", gun_device == 1 ? "menacer" : gun_device == 2 ? "justifier"
+                               : md_multitap == 1 ? "gamepad6.5" : "gamepad6.2");
 }
 #elif defined(STATION_SNES)
 /* CycleStation: bsnes's options (target-libretro/libretro.cpp). Every shortcut off: the cycle-based PPU (no scanline
@@ -2096,6 +2209,30 @@ static void snes_prepare_firmware(void)
 }
 #endif
 
+#if defined(STATION_NAOMI)
+/* NaomiStation: Flycast's options (shell/libretro/libretro_core_options.h, "reicast_" for its libretro history); the
+ * rest stay its defaults. The cabinet's Test and Service buttons on L3 and R3 (Flycast's own places for them), a coin
+ * on a tap of the touchpad (Select), Start on Options. Drawn at 1440x1080, a 1080p screen's height (a vertical game
+ * turned upright is 1080 high too). */
+static char naomi_set[64]; /* the game's set (its zip's name), for apply_naomi_options */
+
+static void apply_naomi_options(const Settings *s)
+{
+    /* Automatic: a whole 2x for a 2D game, whose sprites and tiles show gaps at 1440x1080's 2.25x */
+    static const char *const res[] = {"640x480", "1280x960", "1440x1080", "1920x1440"};
+    const int choice = s->flycast_res > 0 && s->flycast_res < 5 ? s->flycast_res - 1 : arcade_game_2d(naomi_set) ? 1 : 2;
+    SwanStationPS5_log("host: Flycast at %s (%s)", res[choice], s->flycast_res > 0 ? "chosen" : "automatic");
+    set_option("reicast_allow_service_buttons", "enabled");
+    set_option("reicast_internal_resolution", res[choice]);
+    set_option("reicast_threaded_rendering", "enabled");
+    set_option("reicast_boot_to_bios", "disabled");
+    /* one vblank each frame the app runs, drawn or not: the app paces the game by its clock, so a game drawing at
+     * 30 fps (King of Route 66) or a loading screen would otherwise hand over two or more frames of sound at once,
+     * and the queue grew until it was dropped (chopped voices) */
+    set_option("reicast_vblank_pacing", "enabled");
+}
+#endif
+
 static void apply_settings_to_options(const Settings *s)
 {
 #if defined(SwanStationPS5_CORE_YMIR)
@@ -2132,6 +2269,12 @@ static void apply_settings_to_options(const Settings *s)
     if (core == &GEARSYSTEM || core == &MESEN || STEREO_MAME)
     {
         apply_stereo_options(s);
+        return;
+    }
+#elif defined(STATION_NAOMI)
+    if (core == &FLYCAST)
+    {
+        apply_naomi_options(s);
         return;
     }
 #endif
@@ -2186,6 +2329,18 @@ static void hw_queue_noop(void *handle)
 {
     (void)handle; /* one thread submits: no lock needed */
 }
+#if defined(STATION_CHIHIRO)
+static void hw_queue_lock(void *handle)
+{
+    (void)handle;
+    vkp_queue_lock(); /* the presenter's lock (vk_present.c): a core that submits from threads of its own */
+}
+static void hw_queue_unlock(void *handle)
+{
+    (void)handle;
+    vkp_queue_unlock();
+}
+#endif
 static void hw_set_signal_semaphore(void *handle, VkSemaphore semaphore)
 {
     (void)handle, (void)semaphore;
@@ -2244,8 +2399,14 @@ static bool hw_start(char *error, size_t size)
     hw_interface.get_sync_index_mask = hw_get_sync_index_mask;
     hw_interface.set_command_buffers = hw_set_command_buffers;
     hw_interface.wait_sync_index = hw_wait_sync_index;
+#if defined(STATION_CHIHIRO)
+    (void)hw_queue_noop;
+    hw_interface.lock_queue = hw_queue_lock; /* xbased submits from its render and present threads */
+    hw_interface.unlock_queue = hw_queue_unlock;
+#else
     hw_interface.lock_queue = hw_queue_noop;
     hw_interface.unlock_queue = hw_queue_noop;
+#endif
     hw_interface.set_signal_semaphore = hw_set_signal_semaphore;
     hw_running = true;
     if (hw.context_reset)
@@ -2555,6 +2716,20 @@ static bool RETRO_CALLCONV environment(unsigned cmd, void *data)
         *(const char **)data = host_paths->bios;
         return true;
     case RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY: /* where the core keeps its shader cache */
+#if defined(STATION_ODIN)
+        { /* Odin's game list, odin-games.json, is one of the app's assets (cores/odin/odin_libretro.cpp) */
+            static char odin_assets[512];
+            if (!odin_assets[0])
+            {
+                plat_asset_path(odin_assets, sizeof(odin_assets), "odin-games.json");
+                char *slash = strrchr(odin_assets, '/');
+                if (slash)
+                    *slash = '\0';
+            }
+            *(const char **)data = odin_assets;
+            return true;
+        }
+#endif
         *(const char **)data = host_paths->cache;
         return true;
     case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
@@ -2657,6 +2832,10 @@ static bool RETRO_CALLCONV environment(unsigned cmd, void *data)
             return true;
         }
 #endif
+#if defined(STATION_ODIN)
+        if (msg && msg[0] && !loaded && !odin_core_message[0]) /* Odin's first reason for refusing a game: host_load shows it */
+            str_copy(odin_core_message, sizeof(odin_core_message), msg);
+#endif
 #if defined(STATION_MD)
         if (msg && msg[0] && !loaded) /* BlastEm says why it refused a game: host_load shows it */
         {
@@ -2691,7 +2870,17 @@ static bool RETRO_CALLCONV environment(unsigned cmd, void *data)
     case RETRO_ENVIRONMENT_SET_HW_RENDER:
     {
         struct retro_hw_render_callback *cb = data;
-        if (core != &SWANSTATION || cb->context_type != RETRO_HW_CONTEXT_VULKAN || !vkp_describe()[0])
+        /* SwanStation; OdinStation's core for the Hikaru, whose renderer is Odin's Vulkan one; NaomiStation's Flycast */
+#if defined(STATION_ODIN)
+        const bool renders = core == &SWANSTATION || core == &ODIN;
+#elif defined(STATION_NAOMI)
+        const bool renders = core == &SWANSTATION || core == &FLYCAST;
+#elif defined(STATION_XBASED)
+        const bool renders = core == &SWANSTATION || core == &XBASED;
+#else
+        const bool renders = core == &SWANSTATION;
+#endif
+        if (!renders || cb->context_type != RETRO_HW_CONTEXT_VULKAN || !vkp_describe()[0])
             return false;
         hw = *cb;
         hw_requested = true;
@@ -3124,7 +3313,8 @@ static int16_t RETRO_CALLCONV input_state_cb(unsigned port, unsigned device, uns
 #endif
 #if defined(STATION_SNES) || defined(STATION_MD)
     if ((device & RETRO_DEVICE_MASK) == RETRO_DEVICE_LIGHTGUN)
-        port = 0; /* the gun (Super Scope, Menacer, Justifier) is in port 2; player 1's controller is the gun */
+        port = port >= 2 ? 1 : 0; /* the gun (Super Scope, Menacer, Justifier) is in port 2: player 1's controller is the
+                                   * gun, and player 2's the second Justifier (the cores' patches read it as port 3) */
 #endif
 #if defined(STATION_STEREO)
     /* Line of Fire's hidden 3D mode: 1 and 2 (B and A) held as the console starts */
@@ -3217,6 +3407,12 @@ static int16_t RETRO_CALLCONV input_state_cb(unsigned port, unsigned device, uns
             return (int16_t)(p->buttons & 0xffff);
         return id < 16 ? (int16_t)((p->buttons >> id) & 1) : 0;
     case RETRO_DEVICE_ANALOG:
+#if defined(STATION_NAOMI)
+        /* Crackin' DJ's fader (the left stick's X to Flycast) on the triggers, so the sticks only spin the
+         * turntables: L2 slides it left, R2 right, as far as each is pressed */
+        if (naomi_turntables && index == RETRO_DEVICE_INDEX_ANALOG_LEFT && id == RETRO_DEVICE_ID_ANALOG_X)
+            return (int16_t)((p->r2 * 128 + (p->r2 >> 1)) - (p->l2 * 128 + (p->l2 >> 1)));
+#endif
         if (index == RETRO_DEVICE_INDEX_ANALOG_LEFT)
             return id == RETRO_DEVICE_ID_ANALOG_X ? p->lx : p->ly;
         if (index == RETRO_DEVICE_INDEX_ANALOG_RIGHT)
@@ -3233,6 +3429,22 @@ static int16_t RETRO_CALLCONV input_state_cb(unsigned port, unsigned device, uns
         }
         return 0;
     case RETRO_DEVICE_MOUSE:
+#if defined(STATION_NAOMI)
+        /* Flycast reads a Naomi game's rotary encoders (trackballs, dials, Crackin' DJ's turntables) as the mouse's
+         * motion: the sticks turn them, as far each frame as they are pushed. Crackin' DJ: the left turntable on the
+         * left stick, the right one on the right stick, both by pushing up or down; the others: the left stick's X
+         * and Y. */
+        if (id == RETRO_DEVICE_ID_MOUSE_X || id == RETRO_DEVICE_ID_MOUSE_Y)
+        {
+            int16_t axis;
+            if (naomi_turntables)
+                axis = id == RETRO_DEVICE_ID_MOUSE_X ? (int16_t)-p->ly : p->ry;
+            else
+                axis = id == RETRO_DEVICE_ID_MOUSE_X ? p->lx : p->ly;
+            const int dead = 4000, v = axis > dead ? axis - dead : axis < -dead ? axis + dead : 0;
+            return (int16_t)((id == RETRO_DEVICE_ID_MOUSE_X ? p->mouse_dx : p->mouse_dy) + v / 640);
+        }
+#endif
         switch (id)
         {
         case RETRO_DEVICE_ID_MOUSE_X: return p->mouse_dx;
@@ -3590,7 +3802,8 @@ static bool zip_ext_is_rom(const char *ext)
     return false;
 }
 
-static bool zip_game_unpack(const char *zip, char *out, size_t out_size, char *error, size_t error_size)
+/* (NaomiStation: unused, Flycast opens the zip itself) */
+__attribute__((unused)) static bool zip_game_unpack(const char *zip, char *out, size_t out_size, char *error, size_t error_size)
 {
     struct stat st;
     void *data = NULL;
@@ -3695,6 +3908,19 @@ bool host_load(const char *game_path, const char *serial, const Paths *paths, co
 {
     host_unload();
     host_paths = paths;
+#if defined(STATION_XBASED)
+    {
+        void xbased_retro_chihiro_free_play(bool on);
+        void xbased_retro_chihiro_render_scale(int scale);
+        xbased_retro_chihiro_free_play(settings && settings->free_play);
+    {
+        /* Auto (0): by the TV's mode, 4x on 4K, 3x on 1440p, 2x below; else Native..4x (1..4) */
+        int pick = settings ? settings->xbased_res : 0, sh = plat_screen_height();
+        int scale = pick >= 1 && pick <= 4 ? pick : sh >= 2160 ? 4 : sh >= 1440 ? 3 : 2;
+        xbased_retro_chihiro_render_scale(scale);
+    }
+    }
+#endif
 #if defined(STATION_STEREO)
     /* an arcade game's other ROM set, chosen as it started: played as its own game (its saves its own); kept for a
      * restart of the same game, never given to another */
@@ -3714,10 +3940,20 @@ bool host_load(const char *game_path, const char *serial, const Paths *paths, co
     bios_unzip(paths->bios); /* a BIOS zip added since: the core (Ymir looks itself) finds its files */
 #endif
     str_copy(loading_path, sizeof(loading_path), game_path);
-#if defined(STATION_ROM_EXTENSIONS)
+#if defined(STATION_NAOMI)
+    {
+        const char *slash = strrchr(game_path ? game_path : "", '/');
+        naomi_turntables = !strncasecmp(slash ? slash + 1 : (game_path ? game_path : ""), "crackndj", 8);
+    }
+#endif
+    /* (NaomiStation, ChihiroStation: the core reads MAME's sets from the zips themselves, its parent's and the BIOS's
+     * too: never unpacked) */
+#if defined(STATION_ROM_EXTENSIONS) && !defined(STATION_MAME_FOLDER)
     static char unzipped[SwanStationPS5_PATH_MAX];
 #if defined(STATION_STEREO)
     if (!str_icmp(path_ext(game_path), "zip") && !stereo_arcade(game_path))
+#elif defined(STATION_ODIN)
+    if (false) /* a MAME set: Odin opens the zip itself (and its shared sets beside it), by the game list's CRCs */
 #else
     if (!str_icmp(path_ext(game_path), "zip"))
 #endif
@@ -3760,6 +3996,15 @@ bool host_load(const char *game_path, const char *serial, const Paths *paths, co
     memset(rumble_strong, 0, sizeof(rumble_strong));
     memset(rumble_weak, 0, sizeof(rumble_weak));
     session_renderer = settings->renderer;
+#if defined(STATION_NAOMI)
+    {
+        const char *path = game_path ? game_path : "", *base = strrchr(path, '/');
+        snprintf(naomi_set, sizeof(naomi_set), "%s", base ? base + 1 : path);
+        char *dot = strrchr(naomi_set, '.');
+        if (dot)
+            *dot = '\0';
+    }
+#endif
     apply_settings_to_options(settings);
 #if defined(STATION_EMU_THREAD)
     emu_mode = settings->emu_thread % 3;
@@ -3851,11 +4096,18 @@ bool host_load(const char *game_path, const char *serial, const Paths *paths, co
 #endif
     sbi_missing = false;
     core_stopped = false;
-    if (!core->load_game(&info))
+#if defined(STATION_ODIN)
+    odin_core_message[0] = '\0';
+#endif
+    if (!load_game_drawing(&info))
     {
         snprintf(error, error_size, "%s",
                  sbi_missing ? "This game has libcrypt protection: put its .sbi file next to the disc."
                              : "The core could not load this game.");
+#if defined(STATION_ODIN)
+        if (odin_core_message[0])
+            snprintf(error, error_size, "%s", odin_core_message);
+#endif
 #if defined(STATION_MD)
         if (md_core_message[0])
             snprintf(error, error_size, "%s", md_core_message);
@@ -4042,6 +4294,52 @@ bool host_frame_ahead(void)
 #endif
 }
 
+static void (*load_frame)(float progress);
+
+void host_set_load_frame(void (*frame)(float progress))
+{
+    load_frame = frame;
+}
+
+#if defined(STATION_NAOMI)
+#include <SDL2/SDL.h>
+/* Flycast loads the game (its ROMs, its GD-ROM decrypted) on a thread of its own, as its own front end does, while the
+ * app draws the loading bar from flycast_load_progress (tools/flycast-ps5.patch) */
+float flycast_load_progress(void);
+static const struct retro_game_info *load_info;
+static SDL_atomic_t load_done;
+static bool load_ok;
+
+static int load_main(void *unused)
+{
+    (void)unused;
+    load_ok = core->load_game(load_info);
+    SDL_AtomicSet(&load_done, 1);
+    return 0;
+}
+
+static bool load_game_drawing(const struct retro_game_info *info)
+{
+    if (!load_frame)
+        return core->load_game(info);
+    load_info = info;
+    load_ok = false;
+    SDL_AtomicSet(&load_done, 0);
+    SDL_Thread *t = SDL_CreateThreadWithStackSize(load_main, "game-load", 16u << 20, NULL);
+    if (!t)
+        return core->load_game(info);
+    while (!SDL_AtomicGet(&load_done))
+        load_frame(flycast_load_progress());
+    SDL_WaitThread(t, NULL);
+    return load_ok;
+}
+#else
+static bool load_game_drawing(const struct retro_game_info *info)
+{
+    return core->load_game(info);
+}
+#endif
+
 void host_unload(void)
 {
     if (!loaded)
@@ -4107,6 +4405,14 @@ void host_set_pads(const PadState pads[SwanStationPS5_MAX_PADS])
     }
 #endif
 #if defined(STATION_PCE)
+    /* a second controller connected while a game runs: the Turbo Tap goes in, so player 2 plays (it stays in after) */
+    if (loaded && core == &GEARGRAFX && !pce_tap && pad_state[1].connected)
+    {
+        emu_sync();
+        pce_tap = true;
+        set_option("geargrafx_turbotap", "Enabled");
+        SwanStationPS5_log("host: the Turbo Tap plugged in (a second controller connected)");
+    }
     /* TurboStation's turbo buttons, with the two-button pad: Square presses II (Cross) and Triangle I (Circle) over and
      * over, pce_turbo_rate times a second, held down half of each beat */
     if (pce_turbo && !pce_six_button)
@@ -4276,6 +4582,10 @@ void host_run_frame(void)
     }
 }
 
+#if defined(STATION_XBASED)
+void app_restart_into_state(const char *state_path);
+#endif
+
 void host_reset(void)
 {
 #if defined(STATION_EMBEDDED)
@@ -4286,6 +4596,12 @@ void host_reset(void)
     }
 #endif
     emu_sync();
+#if defined(STATION_XBASED)
+    /* xbased can't start its game again in this process: the title starts again with it (main.c) */
+    if (loaded)
+        app_restart_into_state(NULL);
+    return;
+#endif
     if (loaded)
         core->reset();
 }
@@ -4305,11 +4621,12 @@ static void apply_devices_for(bool analog)
 #if defined(SwanStationPS5_CORE_YMIR)
     if (core == &YMIR)
     {
-        /* by controls_saturn_pad's SATURN_*: Control Pad, 3D Control Pad, Virtua Gun (port 1 only), Arcade Racer */
+        /* by controls_saturn_pad's SATURN_*: Control Pad, 3D Control Pad, Virtua Gun (a second one in port 2: player 2's,
+         * aimed by the second controller), Arcade Racer */
         static const unsigned devices[2][5] = {
             {RETRO_DEVICE_JOYPAD, RETRO_DEVICE_ANALOG, RETRO_DEVICE_LIGHTGUN, RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG, 1),
              RETRO_DEVICE_JOYPAD},
-            {RETRO_DEVICE_JOYPAD, RETRO_DEVICE_ANALOG, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG, 1),
+            {RETRO_DEVICE_JOYPAD, RETRO_DEVICE_ANALOG, RETRO_DEVICE_LIGHTGUN, RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG, 1),
              RETRO_DEVICE_NONE},
         };
         saturn_pad2_plugged = pad_state[1].connected;
@@ -4318,8 +4635,8 @@ static void apply_devices_for(bool analog)
             unsigned device = devices[port][(unsigned)saturn_pads[port] % 5];
             if (port == 1 && saturn_pad2_auto && !saturn_pad2_plugged)
                 device = RETRO_DEVICE_NONE; /* as on a Saturn with one controller: nothing in port 2 */
-            if (port == 0 && device == RETRO_DEVICE_LIGHTGUN && !gun_device)
-                device = RETRO_DEVICE_JOYPAD;
+            if (device == RETRO_DEVICE_LIGHTGUN && !gun_device)
+                device = RETRO_DEVICE_JOYPAD; /* (no gun aimed: the Control Pad) */
             core->set_controller_port_device(port, device);
         }
         return;
@@ -4327,11 +4644,11 @@ static void apply_devices_for(bool analog)
 #elif defined(STATION_PCE)
     if (core == &GEARGRAFX)
     {
-        /* the PC Engine's pad in every port (five with the Turbo Tap): the two-button one, or the Avenue Pad 6
-         * (Geargrafx's joypad subclass 2) */
+        /* the PC Engine's pad in each of the Turbo Tap's five ports (plugged in with a second controller, even while a
+         * game runs: apply_pce_options): the two-button one, or the Avenue Pad 6 (Geargrafx's joypad subclass 2) */
         (void)analog;
         const unsigned device = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, (pce_six_button ? 2 : 0));
-        for (unsigned port = 0; port < (multitap ? 5u : 2u); ++port)
+        for (unsigned port = 0; port < 5u; ++port)
             core->set_controller_port_device(port, device);
         return;
     }
@@ -4344,12 +4661,14 @@ static void apply_devices_for(bool analog)
         /* port 1: player 1's pad (with a light gun too: the gun games' menus are worked from it, as their manuals say),
          * or the SNES Mouse */
         core->set_controller_port_device(0, special_device == 2 ? RETRO_DEVICE_MOUSE : RETRO_DEVICE_JOYPAD);
-        core->set_controller_port_device(1, gun_device ? RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, (gun_device == 2 ? 1 : 0))
+        /* the Justifier: the pair (bsnes's Justifiers, subclass 2), the second aimed by player 2 */
+        core->set_controller_port_device(1, gun_device ? RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, (gun_device == 2 ? 2 : 0))
                                             : multitap ? RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 0)
                                                        : RETRO_DEVICE_JOYPAD);
         if (gun_device)
-            SwanStationPS5_log("host: the %s in port 2, aimed by player 1's controller",
-                               gun_device == 2 ? "Justifier" : "Super Scope");
+            SwanStationPS5_log("host: the %s in port 2, aimed by player 1's controller%s",
+                               gun_device == 2 ? "Justifiers" : "Super Scope",
+                               gun_device == 2 ? " (the second by player 2's)" : "");
         if (special_device == 2)
             SwanStationPS5_log("host: the SNES Mouse in port 1 (the touchpad)");
         return;
@@ -4362,8 +4681,9 @@ static void apply_devices_for(bool analog)
         for (unsigned port = 0; port < 2u; ++port)
             core->set_controller_port_device(port, RETRO_DEVICE_JOYPAD);
         if (gun_device)
-            SwanStationPS5_log("host: the %s in port 2, aimed by player 1's controller",
-                               gun_device == 2 ? "Justifier" : "Menacer");
+            SwanStationPS5_log("host: the %s in port 2, aimed by player 1's controller%s",
+                               gun_device == 2 ? "Justifiers" : "Menacer",
+                               gun_device == 2 ? " (the second by player 2's)" : "");
         return;
     }
 #elif defined(STATION_STEREO)
@@ -4482,11 +4802,22 @@ const void *host_frame(int *width, int *height, size_t *pitch, int *format, bool
     return frame_data;
 }
 
+#if defined(STATION_XBASED)
+/* xbased writes its states itself, and loads one only as the game boots (cores/xbased/xbased_libretro.c) */
+bool xbased_retro_chihiro_state_save(const char *path);
+const char *xbased_retro_chihiro_state_compat(const char *path);
+void app_restart_into_state(const char *state_path);
+#endif
+
 bool host_save_state(const char *path)
 {
 #if defined(STATION_EMBEDDED)
     if (embedded_host_active())
         return embedded_host_save_state(path);
+#endif
+#if defined(STATION_XBASED)
+    emu_sync();
+    return loaded && xbased_retro_chihiro_state_save(path);
 #endif
     size_t size = host_state_size();
     if (size == 0)
@@ -4626,6 +4957,22 @@ bool host_load_state(const char *path)
 #if defined(STATION_EMBEDDED)
     if (embedded_host_active())
         return embedded_host_load_state(path);
+#endif
+#if defined(STATION_XBASED)
+    {
+        emu_sync();
+        if (!loaded || !path_exists(path))
+            return false;
+        const char *why = xbased_retro_chihiro_state_compat(path);
+        if (why)
+        {
+            SwanStationPS5_log("host: load state %s: %s", path, why);
+            return false;
+        }
+        /* the game starts again in a new process, booting into the state (it doesn't come back here when it does) */
+        app_restart_into_state(path);
+        return false;
+    }
 #endif
     emu_sync();
     if (!loaded)

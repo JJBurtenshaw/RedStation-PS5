@@ -16,17 +16,19 @@ typedef struct
     char disc_name[160];           /* first disc file name without extension, for .cht lookup */
     char folder[SwanStationPS5_PATH_MAX];   /* directory holding the game files */
     int discs;
-#if defined(STATION_EMBEDDED)
+#if defined(STATION_ARCADE_SHELF)
     /* the host's: one game's ROM sets are one game on the shelf (the best set, rank 0 first), the others hidden and
      * offered as it starts (coverflow.c); its maker and year for a poster made without a flyer */
     char set[96];      /* the game's key: the sets of one game share it */
     char version[96];  /* this set's version ("Japan, Revision A"; "" for none) */
     char maker[48];
-    char board[32];    /* the arcade board, shown under its name */
+    char board[32];    /* the arcade board or system, shown under its name */
+    char media[16];    /* what it came on ("Cartridge", "GD-ROM"), "" when the board says it */
     char about[240];   /* a line about the game (Details) */
     int year;
     int set_rank;      /* the host's order of the game's sets (its parent set first), then the console's before a share's */
     bool set_hidden;   /* one of the game's other sets: not on the shelf */
+    bool non_game;     /* not a game to play (a firmware or setup disc): left off with Hide non-games */
 #endif
 } Game;
 

@@ -197,26 +197,172 @@ static const Theme THEMES[THEME_COUNT] = {
         .font_regular = "fonts/SatellaSans-500.ttf", .font_bold = "fonts/SatellaSans-700.ttf"},
     STATION_SHARED_THEMES
 };
-#elif defined(STATION_SUPERMODEL)
-const char *const THEME_NAMES[THEME_COUNT] = {"Model 3", "Real3D", "Neon Arcade", "Sunset", "Midnight", "Silver"};
+#elif defined(STATION_CHIHIRO)
+/* ChihiroStation's own set, after the Chihiro board's Xbox heart and its cabinets, so that it can't be taken for
+ * another Station app: the ids are the arcade shelf's (ui/theme.h), the default first */
+const char *const THEME_NAMES[THEME_COUNT] = {"Xbox", "Chihiro", "Debug Kit", "GD-ROM", "Midnight", "Crystal"};
 const char *const THEME_ABOUT[THEME_COUNT] = {
-    "Near-black with Sega's blue: the title screens on a wall above a dark floor.",
+    "The Xbox's green glow on black: the title screens under a green light.",
+    "The Chihiro cabinets' Sega blue on deep navy: the title screens on a lit stage.",
+    "A developer's kit: emerald on graphite over a glowing grid floor.",
+    "A GD-ROM's gold: warm amber on a dark wall and floor.",
+    "True black for OLED screens, with white accents. With Background set to Black, the whole screen too.",
+    "Light: clear ice and the Xbox's green."};
+
+/* Fonts: Chakra Petch, Montserrat, IBM Plex Sans, DM Sans, Inter, Roboto (assets/fonts, SIL Open Font License) */
+static const Theme THEMES[THEME_COUNT] = {
+    [THEME_MODEL3] = { /* Xbox, the default: the Subtle Emerald X Nebula (systems/chihiro/assets/xbox_bg.jpg, from art/chihirostation-shelf-source.png) */
+        .bg = 0xff050805u, .bg_deep = 0xff020402u, .card = 0xff0c140cu, .card_soft = 0xe00c140cu,
+        .row_selected = 0xff1c3a10u, .focus = 0xff9bf00bu, .pill = 0xff111c10u, .switch_on = 0xff6cc417u,
+        .switch_off = 0xff2b3a28u, .text = 0xffeef6e8u, .text_dim = 0xff8ea086u, .text_soft = 0xffd2e2c8u,
+        .hint = 0xff93a68bu, .gold = 0xffe6d35cu, .danger = 0xffff7a6bu, .good = 0xff9bf00bu,
+        .divider = 0xff182615u, .cover_outline = 0xff9bf00bu, .backdrop_tint = 0xff5fbf1au, .backdrop = BACKDROP_LAMP,
+        .plain_selection = true, .wallpaper = "xbox_bg.jpg",
+        .font_regular = "fonts/ChakraPetch-500.ttf", .font_bold = "fonts/ChakraPetch-700.ttf"},
+    [THEME_REAL3D] = { /* Chihiro: the cabinets' Sega blue */
+        .bg = 0xff070d1au, .bg_deep = 0xff040812u, .card = 0xff0f1a33u, .card_soft = 0xe00f1a33u,
+        .row_selected = 0xff16345eu, .focus = 0xff3da9ffu, .pill = 0xff13203du, .switch_on = 0xff1f7fe0u,
+        .switch_off = 0xff2c3a5cu, .text = 0xffeef4ffu, .text_dim = 0xff8c9ab8u, .text_soft = 0xffd0dcf2u,
+        .hint = 0xff95a3c2u, .gold = 0xffffcf4au, .danger = 0xffff8a80u, .good = 0xff6fd3b0u,
+        .divider = 0xff1a2848u, .cover_outline = 0xff3da9ffu, .backdrop_tint = 0xff4f8fe8u, .backdrop = BACKDROP_STAGE,
+        .plain_selection = true,
+        .font_regular = "fonts/Montserrat-500.ttf", .font_bold = "fonts/Montserrat-700.ttf"},
+    [THEME_NEON] = { /* Debug Kit: emerald on graphite */
+        .bg = 0xff0a1210u, .bg_deep = 0xff060b09u, .card = 0xff12201bu, .card_soft = 0xe012201bu,
+        .row_selected = 0xff1d4436u, .focus = 0xff3ee8a0u, .pill = 0xff15261fu, .switch_on = 0xff2fc98au,
+        .switch_off = 0xff2f4a40u, .text = 0xffe8f7f0u, .text_dim = 0xff86a89au, .text_soft = 0xffcde6dau,
+        .hint = 0xff8faea0u, .gold = 0xffe6c35cu, .danger = 0xffff7a80u, .good = 0xff3ee8a0u,
+        .divider = 0xff1b2f27u, .cover_outline = 0xff3ee8a0u, .backdrop_tint = 0xff2fc98au, .backdrop = BACKDROP_GRID,
+        .plain_selection = true,
+        .font_regular = "fonts/IBMPlexSans-400.ttf", .font_bold = "fonts/IBMPlexSans-600.ttf"},
+    [THEME_SUNSET] = { /* GD-ROM: the disc's gold */
+        .bg = 0xff15100au, .bg_deep = 0xff0d0a06u, .card = 0xff221a10u, .card_soft = 0xe0221a10u,
+        .row_selected = 0xff4a3412u, .focus = 0xffffb52eu, .pill = 0xff2a2014u, .switch_on = 0xffe89a1cu,
+        .switch_off = 0xff4c3d2au, .text = 0xfffff6e8u, .text_dim = 0xffbfa888u, .text_soft = 0xfff0dfc4u,
+        .hint = 0xffc2ab8cu, .gold = 0xffffd45cu, .danger = 0xffff8070u, .good = 0xff9fd68au,
+        .divider = 0xff3a2c1au, .cover_outline = 0xffffb52eu, .backdrop_tint = 0xffffa640u, .backdrop = BACKDROP_FLOOR,
+        .plain_selection = true,
+        .font_regular = "fonts/DMSans-400.ttf", .font_bold = "fonts/DMSans-700.ttf"},
+    [THEME_MIDNIGHT] = {
+        .bg = 0xff000000u, .bg_deep = 0xff000000u, .card = 0xff0c0c0eu, .card_soft = 0xe00c0c0eu,
+        .row_selected = 0xff1c1c22u, .focus = 0xffffffffu, .pill = 0xff141418u, .switch_on = 0xffffffffu,
+        .switch_off = 0xff333338u, .text = 0xfff2f2f2u, .text_dim = 0xff8a8a90u, .text_soft = 0xffcfcfd4u,
+        .hint = 0xff8a8a90u, .gold = 0xffe6c35cu, .danger = 0xffff6b6bu, .good = 0xff6fd38au,
+        .divider = 0xff1e1e22u, .cover_outline = 0xffffffffu, .backdrop_tint = 0xff0e0e10u, .backdrop = BACKDROP_FLAT,
+        .plain_selection = true,
+        .font_regular = "fonts/Inter-400.ttf", .font_bold = "fonts/Inter-600.ttf"},
+    [THEME_SILVER] = { /* Crystal: clear ice and green, light */
+        .bg = 0xffe9efecu, .bg_deep = 0xffdbe3dfu, .card = 0xfff8fbf9u, .card_soft = 0xf0f8fbf9u,
+        .row_selected = 0xffd8efd0u, .focus = 0xff2e8b12u, .pill = 0xffdde5e0u, .switch_on = 0xff3a9a16u,
+        .switch_off = 0xffb7c2bcu, .text = 0xff1d2620u, .text_dim = 0xff56635bu, .text_soft = 0xff36423au,
+        .hint = 0xff55625au, .gold = 0xffc28a00u, .danger = 0xffc8352eu, .good = 0xff23864eu,
+        .divider = 0xffc8d2ccu, .cover_outline = 0xff2e8b12u, .backdrop_tint = 0xffe9efecu, .backdrop = BACKDROP_FLAT,
+        .light = true,
+        .font_regular = "fonts/Roboto-400.ttf", .font_bold = "fonts/Roboto-600.ttf"},
+};
+#elif defined(STATION_ARCADE_SHELF) && defined(STATION_NAOMI)
+/* NaomiStation's own: Naomi Orange (the default, the board's logo), Naomi 2 (its blue and silver), Atomiswave (Sammy's
+ * board: aqua on a grid), GD-ROM (the disc's gold on black), Midnight (true black) and Cabinet (light: a white
+ * cabinet's panel with orange buttons). The slots are the arcade shelf's (theme.h). */
+const char *const THEME_NAMES[THEME_COUNT] = {"Naomi Orange", "Naomi 2", "Atomiswave", "GD-ROM", "Midnight", "Cabinet"};
+const char *const THEME_ABOUT[THEME_COUNT] = {
+    "The Naomi logo's orange on warm charcoal, under a lamp.",
+    "Naomi 2's deep blue and silver: the title screens on a lit stage.",
+    "Sammy's board: aqua light on a dark grid floor.",
+    "A GD-ROM's gold on black, with a serif for the titles.",
+    "True black for OLED screens, with white accents. With Background set to Black, the whole screen too.",
+    "Light: a white cabinet panel with orange buttons."};
+
+static const Theme THEMES[THEME_COUNT] = {
+    [THEME_MODEL3] = { /* Naomi Orange */
+        .bg = 0xff15110eu, .bg_deep = 0xff0c0907u, .card = 0xff231b15u, .card_soft = 0xe0231b15u,
+        .row_selected = 0xff4a2a12u, .focus = 0xffff7a1au, .pill = 0xff2c221au, .switch_on = 0xffff7a1au,
+        .switch_off = 0xff4a3e34u, .text = 0xfffff3e8u, .text_dim = 0xffb9a493u, .text_soft = 0xffeedccbu,
+        .hint = 0xffbfa996u, .gold = 0xffffc24au, .danger = 0xffff7a7au, .good = 0xff8fd68au,
+        .divider = 0xff33281fu, .cover_outline = 0xffff7a1au, .backdrop_tint = 0xffff8c33u, .backdrop = BACKDROP_LAMP,
+        .plain_selection = true, .wallpaper = "shelf_bg.jpg", /* its galaxy (systems/naomi/assets/shelf_bg.jpg) */
+        .font_regular = "fonts/Montserrat-500.ttf", .font_bold = "fonts/Montserrat-700.ttf"},
+    [THEME_REAL3D] = { /* Naomi 2 */
+        .bg = 0xff0a1222u, .bg_deep = 0xff060b16u, .card = 0xff122038u, .card_soft = 0xe0122038u,
+        .row_selected = 0xff1d3a66u, .focus = 0xff4fa8ffu, .pill = 0xff17284au, .switch_on = 0xff4fa8ffu,
+        .switch_off = 0xff34466au, .text = 0xffeef4ffu, .text_dim = 0xff93a6c6u, .text_soft = 0xffcdd9eeu,
+        .hint = 0xff9aadcdu, .gold = 0xffe9c86au, .danger = 0xffff8a80u, .good = 0xff7fd3a8u,
+        .divider = 0xff1c2c4au, .cover_outline = 0xffc8d4e6u, .backdrop_tint = 0xff8fb4e8u, .backdrop = BACKDROP_STAGE,
+        .plain_selection = true,
+        .font_regular = "fonts/IBMPlexSans-400.ttf", .font_bold = "fonts/IBMPlexSans-600.ttf"},
+    [THEME_NEON] = { /* Atomiswave */
+        .bg = 0xff031417u, .bg_deep = 0xff020b0du, .card = 0xff082428u, .card_soft = 0xe0082428u,
+        .row_selected = 0xff0f4a4fu, .focus = 0xff2ff3e0u, .pill = 0xff0a2e33u, .switch_on = 0xff2ff3e0u,
+        .switch_off = 0xff2a4c50u, .text = 0xffe8fffcu, .text_dim = 0xff86bdb7u, .text_soft = 0xffc4ece7u,
+        .hint = 0xff8cc4beu, .gold = 0xffffd23fu, .danger = 0xffff6f8au, .good = 0xff5ff2a0u,
+        .divider = 0xff0f3539u, .cover_outline = 0xff2ff3e0u, .backdrop_tint = 0xff2ff3e0u, .backdrop = BACKDROP_GRID,
+        .plain_selection = true,
+        .font_regular = "fonts/ChakraPetch-500.ttf", .font_bold = "fonts/ChakraPetch-700.ttf"},
+    [THEME_SUNSET] = { /* GD-ROM */
+        .bg = 0xff0c0b09u, .bg_deep = 0xff060504u, .card = 0xff1a1712u, .card_soft = 0xe01a1712u,
+        .row_selected = 0xff3d3218u, .focus = 0xffe8bf5au, .pill = 0xff221e16u, .switch_on = 0xffe8bf5au,
+        .switch_off = 0xff433b2cu, .text = 0xfff8f1e0u, .text_dim = 0xffaa9d80u, .text_soft = 0xffe6dcc4u,
+        .hint = 0xffb0a386u, .gold = 0xffe8bf5au, .danger = 0xffff8a80u, .good = 0xff9fd68au,
+        .divider = 0xff2c2619u, .cover_outline = 0xffe8bf5au, .backdrop_tint = 0xffd9b25au, .backdrop = BACKDROP_FLOOR,
+        .plain_selection = true,
+        .font_regular = "fonts/WorkSans-400.ttf", .font_bold = "fonts/Fraunces-600.ttf"},
+    [THEME_MIDNIGHT] = {
+        .bg = 0xff000000u, .bg_deep = 0xff000000u, .card = 0xff0c0c0eu, .card_soft = 0xe00c0c0eu,
+        .row_selected = 0xff1c1c22u, .focus = 0xffffffffu, .pill = 0xff141418u, .switch_on = 0xffffffffu,
+        .switch_off = 0xff333338u, .text = 0xfff2f2f2u, .text_dim = 0xff8a8a90u, .text_soft = 0xffcfcfd4u,
+        .hint = 0xff8a8a90u, .gold = 0xffe6c35cu, .danger = 0xffff6b6bu, .good = 0xff6fd38au,
+        .divider = 0xff1e1e22u, .cover_outline = 0xffffffffu, .backdrop_tint = 0xff0e0e10u, .backdrop = BACKDROP_FLAT,
+        .plain_selection = true,
+        .font_regular = "fonts/Inter-400.ttf", .font_bold = "fonts/Inter-600.ttf"},
+    [THEME_SILVER] = { /* Cabinet */
+        .bg = 0xfff4f1ecu, .bg_deep = 0xffe8e3dbu, .card = 0xffffffffu, .card_soft = 0xf0ffffffu,
+        .row_selected = 0xffffe3ccu, .focus = 0xffe8630au, .pill = 0xffece6ddu, .switch_on = 0xffe8630au,
+        .switch_off = 0xffc9c1b5u, .text = 0xff221c16u, .text_dim = 0xff6a5f53u, .text_soft = 0xff3e352cu,
+        .hint = 0xff665b50u, .gold = 0xffb87a00u, .danger = 0xffc8352eu, .good = 0xff23864eu,
+        .divider = 0xffd9d1c5u, .cover_outline = 0xffe8630au, .backdrop_tint = 0xfff4f1ecu, .backdrop = BACKDROP_FLAT,
+        .light = true,
+        .font_regular = "fonts/DMSans-400.ttf", .font_bold = "fonts/DMSans-700.ttf"},
+};
+#elif defined(STATION_ARCADE_SHELF)
+#if defined(STATION_SUPERMODEL)
+const char *const THEME_NAMES[THEME_COUNT] = {"Model 3", "Real3D", "Neon Arcade", "Sunset", "Midnight", "Silver"};
+#else
+const char *const THEME_NAMES[THEME_COUNT] = {"Asgard", "Graphite", "Neon Arcade", "Sunset", "Midnight", "Silver"};
+#endif
+const char *const THEME_ABOUT[THEME_COUNT] = {
+#if defined(STATION_SUPERMODEL)
+    "A synthwave dusk after Supermodel's logo: a striped sun setting over the sea, its orange and gold.",
+#else
+    "OdinStation's own: the nebula of its home screen, deep blue and gold, with a carved serif for the titles.",
+#endif
     "Graphite and silver, cool and clean: the title screens on a lit stage.",
     "Synthwave: a glowing magenta grid floor and cyan lights.",
     "A racing dusk: warm red and orange under a lamp.",
     "True black for OLED screens, with white accents. With Background set to Black, the whole screen too.",
     "Light: a pale silver ground with Sega's blue."};
 
-/* Fonts: Montserrat, Inter, Chakra Petch, Fira Sans (SIL Open Font License, assets/fonts/OFL-theme-fonts.txt) */
+/* Fonts: Kanit (Supermodel's build adds it) or Cinzel and Philosopher (systems/odin/assets/fonts), Inter, Chakra Petch,
+ * Fira Sans (SIL Open Font License, their licences beside them and in assets/fonts/OFL-theme-fonts.txt) */
 static const Theme THEMES[THEME_COUNT] = {
-    [THEME_MODEL3] = {
-        .bg = 0xff080b14u, .bg_deep = 0xff05070du, .card = 0xff111829u, .card_soft = 0xe0111829u,
-        .row_selected = 0xff17346eu, .focus = 0xff3d8bffu, .pill = 0xff151e36u, .switch_on = 0xff1f6fffu,
-        .switch_off = 0xff2a3552u, .text = 0xffeef3ffu, .text_dim = 0xff8a96b4u, .text_soft = 0xffcdd7f0u,
-        .hint = 0xff93a0c0u, .gold = 0xfff2c14eu, .danger = 0xffff8a8au, .good = 0xff5fd38au,
-        .divider = 0xff1d2640u, .cover_outline = 0xff3d8bffu, .backdrop_tint = 0xff8fb2f0u, .backdrop = BACKDROP_FLOOR,
-        .plain_selection = true, .faint_floor_shadow = true,
-        .font_regular = "fonts/Montserrat-500.ttf", .font_bold = "fonts/Montserrat-700.ttf"},
+#if defined(STATION_SUPERMODEL)
+    [THEME_MODEL3] = { /* Supermodel's own: the logo's sunset (assets/station/shelf_bg.jpg, from Supermodel's build) */
+        .bg = 0xff0d0a22u, .bg_deep = 0xff07051au, .card = 0xff1d1238u, .card_soft = 0xe01d1238u,
+        .row_selected = 0xff5a1f3cu, .focus = 0xffffa41fu, .pill = 0xff2a1a48u, .switch_on = 0xffff5a2bu,
+        .switch_off = 0xff3e2f5eu, .text = 0xfffff4e6u, .text_dim = 0xffc4a6b8u, .text_soft = 0xfff2dccau,
+        .hint = 0xffc9aabcu, .gold = 0xffffd23fu, .danger = 0xffff7a8au, .good = 0xff5fd3a0u,
+        .divider = 0xff33204fu, .cover_outline = 0xffffa41fu, .backdrop_tint = 0xffff8a5cu, .backdrop = BACKDROP_LAMP,
+        .plain_selection = true, .wallpaper = "shelf_bg.jpg",
+        .font_regular = "fonts/Kanit-500.ttf", .font_bold = "fonts/Kanit-600.ttf"},
+#else
+    [THEME_MODEL3] = { /* Asgard, OdinStation's own: its nebula (systems/odin/assets/shelf_bg.jpg), deep blue and gold */
+        .bg = 0xff060a18u, .bg_deep = 0xff03050eu, .card = 0xff0e1630u, .card_soft = 0xe00e1630u,
+        .row_selected = 0xff3a2c12u, .focus = 0xfff2b23cu, .pill = 0xff131d3cu, .switch_on = 0xffe8a52au,
+        .switch_off = 0xff2c3658u, .text = 0xfff2f4fau, .text_dim = 0xff8f9bbcu, .text_soft = 0xffd2dbf0u,
+        .hint = 0xff97a3c4u, .gold = 0xfff2c14eu, .danger = 0xffff8a80u, .good = 0xff6fd3b0u,
+        .divider = 0xff1a2446u, .cover_outline = 0xfff2b23cu, .backdrop_tint = 0xff6f9be8u, .backdrop = BACKDROP_LAMP,
+        .plain_selection = true, .wallpaper = "shelf_bg.jpg",
+        .font_regular = "fonts/Philosopher-400.ttf", .font_bold = "fonts/Cinzel-700.ttf"},
+#endif
     [THEME_REAL3D] = {
         .bg = 0xff16181cu, .bg_deep = 0xff0f1013u, .card = 0xff212429u, .card_soft = 0xe0212429u,
         .row_selected = 0xff3a3f48u, .focus = 0xffdfe4ecu, .pill = 0xff2a2d33u, .switch_on = 0xffc9d1dcu,
@@ -452,10 +598,11 @@ static const Theme THEMES[THEME_COUNT] = {
 };
 #endif
 
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
 /* ---------------------------------------------------------------- custom themes */
 
 #include "../nfs/nfs.h"
+#include "../platform/platform.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -485,8 +632,17 @@ static const struct
 
 static const char *const BACKDROPS[] = {"stage", "grid", "flat", "lamp", "floor", "granite"};
 
+#if defined(STATION_CHIHIRO)
+#define EXAMPLE_SHELF "ChihiroStation's"
+#define EXAMPLE_BASES "Xbox, Chihiro, Debug Kit, GD-ROM, Midnight or Crystal"
+#define EXAMPLE_BASE "Xbox"
+#else
+#define EXAMPLE_SHELF "Supermodel's"
+#define EXAMPLE_BASES "Model 3, Real3D, Neon Arcade, Sunset, Midnight or Silver"
+#define EXAMPLE_BASE "Model 3"
+#endif
 static const char EXAMPLE[] =
-    "; A custom theme for Supermodel's shelf. Copy this file to a name of your own ending in .ini (in this folder,\n"
+    "; A custom theme for " EXAMPLE_SHELF " shelf. Copy this file to a name of your own ending in .ini (in this folder,\n"
     "; or in a folder named themes at the top of an NFS share), change what you like, then pick it in\n"
     "; Settings > Library > Theme. Every line is optional: what a file leaves out comes from its base theme.\n"
     ";\n"
@@ -495,8 +651,8 @@ static const char EXAMPLE[] =
     "name = My theme\n"
     "about = A line about it, shown under its name in Settings.\n"
     "\n"
-    "; The built-in theme it starts from: Model 3, Real3D, Neon Arcade, Sunset, Midnight or Silver\n"
-    "base = Model 3\n"
+    "; The built-in theme it starts from: " EXAMPLE_BASES "\n"
+    "base = " EXAMPLE_BASE "\n"
     "\n"
     "; Colours\n"
     "accent = #3d8bff         ; the selection, switches and highlights\n"
@@ -764,7 +920,7 @@ const char *theme_about_line(int id)
 
 void theme_apply(int id)
 {
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
     if (!THEME_LABELS[0])
         for (int i = 0; i < THEME_COUNT; ++i)
             THEME_LABELS[i] = THEME_NAMES[i];
@@ -779,6 +935,13 @@ void theme_apply(int id)
         theme = THEMES[id < THEME_COUNT ? id : THEME_DEFAULT];
     }
     current = id;
+    /* a built-in theme's wallpaper is an asset's name (a custom theme's, a whole path already) */
+    if (theme.wallpaper && theme.wallpaper[0] != '/')
+    {
+        static char wallpaper[SwanStationPS5_PATH_MAX];
+        plat_asset_path(wallpaper, sizeof(wallpaper), theme.wallpaper);
+        theme.wallpaper = wallpaper;
+    }
     if (!old_regular || !old_bold || strcmp(old_regular, theme.font_regular) || strcmp(old_bold, theme.font_bold))
         text_set_fonts(theme.font_regular, theme.font_bold);
 #else

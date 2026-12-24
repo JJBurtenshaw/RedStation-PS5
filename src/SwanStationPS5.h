@@ -30,6 +30,8 @@
 #define STATION_RC_SUFFIX "-rc" STATION_STR(STATION_RC)
 #elif defined(STATION_BETA) /* BETA=N (make BETA=1): a beta, "X.Y.Z-beta1", counted as the updater counts a candidate */
 #define STATION_RC_SUFFIX "-beta" STATION_STR(STATION_BETA)
+#elif defined(STATION_DEV) /* DEV=N (make DEV=24): a development build, "X.Y.Z-dev24", counted as the updater counts a candidate */
+#define STATION_RC_SUFFIX "-dev" STATION_STR(STATION_DEV)
 #else
 #define STATION_RC_SUFFIX ""
 #endif
@@ -47,6 +49,12 @@
 #include "profiles/vb.h"
 #elif defined(STATION_SYSTEM_STEREO)
 #include "profiles/stereo.h"
+#elif defined(STATION_SYSTEM_NAOMI)
+#include "profiles/naomi.h"
+#elif defined(STATION_SYSTEM_ODIN)
+#include "profiles/odin.h"
+#elif defined(STATION_SYSTEM_CHIHIRO)
+#include "profiles/chihiro.h"
 /* NEW-STATION: tools/new-station.py adds a new system's profile here */
 #else
 #include "profiles/saturn.h"
@@ -55,7 +63,8 @@
 #ifndef STATION_SAVE_SUFFIX
 #define STATION_SAVE_SUFFIX "_1.mcd" /* SwanStationPS5's memory card */
 #endif
-#define SwanStationPS5_NO_UPDATES 1 /* SwanStationPS5's releases would replace it: see update.c */
+/* Updates come from the app's own GitHub releases (src/update.h: UPDATE_REPO); a profile can define
+ * SwanStationPS5_NO_UPDATES to have none */
 /* the shelf's tag for a game without a serial: none for a system whose games have none (TurboStation) */
 #if defined(STATION_NAME_REGIONS)
 #define STATION_NO_SERIAL_TAG ""
@@ -156,6 +165,9 @@ typedef struct
     bool hide_unlicensed; /* the shelf leaves out games tagged (Unl) */
     bool setup_next_start; /* the setup before the shelf at the next start (then off) */
     bool menu_reminder; /* the "Hold L3 + R3 to open the game menu" notice when a game starts */
+    int xbased_res;   /* ChihiroStation: xbased's render scale, per game: 0 Auto (by screen), 1 640x480, 2 2x, 3 3x, 4 4x */
+    int flycast_res;  /* NaomiStation: Flycast's internal resolution, per game: 0 Automatic (2x for a 2D game, else 1440x1080), 1 640x480, 2 1280x960, 3 1440x1080, 4 1920x1440 */
+    int game_help;    /* the buttons' help as a game starts: 0 off, 1..4 = 3, 5, 10, 15 s (OdinStation, as Supermodel-PS5's) */
     int notice_time;  /* how long notices stay up: 0 short (half), 1 normal, 2 long (1.5x), 3 longer (double) */
     int language;     /* enum Lang in i18n.h */
     int vibration;        /* controller vibration: 0 off, 1..4 = 25/50/75/100 % */
@@ -191,6 +203,7 @@ typedef struct
     int lightbar;         /* 0 left to the system, 1 player colours, 2 the game's cover colour, 3 red in analog mode / off in digital */
     int stick_deadzone;   /* 0 off, 1..4: 5, 10, 15, 20 % of the stick's travel ignored */
     int stick_response;   /* 0 normal, 1 precise (slow near the centre), 2 quick */
+    bool free_play;       /* ChihiroStation: the games on free play (else a credit takes a coin) */
     int trigger_effects;  /* DualSense triggers: 0 off, 1 automatic (pedal / gun click), then one feel for every game: click, light click, firm, buzz */
     bool racing_triggers; /* R2 and Cross swap places, and L2 and Square (off by default) */
     int rumble_feel;      /* 0 classic, 1 soft, 2 punchy, 3 punchy and in the triggers */
@@ -262,6 +275,8 @@ typedef struct
                              * 3 the Justifier */
     int md_gun;             /* MegaStation: a light gun in port 2, aimed the same way: 0 Automatic, 1 the Menacer, 2 none,
                              * 3 the Justifier */
+    int md_multitap;        /* MegaStation: a multitap in port 1 for players 3 and 4: 0 Automatic (the games made for one),
+                             * 1 none, 2 Sega's Team Player, 3 EA's 4 Way Play */
     int vb_view;            /* RedStation: the TV's 3D view (src/core/stereo.h, StereoView): 0 one eye, 1 red/cyan, 2 red/blue,
                              * 3 a 3D TV's side by side, 4 cross-eyed */
     int stereo_shift;       /* StereoStation: the eyes' pictures moved apart (+) or together (-), in pixels: a game's

@@ -6,7 +6,8 @@
 #
 # Settings (environment variables, all optional):
 #   SYSTEM       stub (StubStation, the default), saturn (YmirStation), pce (TurboStation), md (MegaStation), snes (CycleStation),
-#                vb (RedStation), stereo (StereoStation)
+#                vb (RedStation), stereo (StereoStation), naomi (NaomiStation), chihiro (ChihiroStation: the test core
+#                until xbased's is in, docs/CHIHIRO.md)
 #   YMIR_SOURCE  YmirStation: a checkout of Ymir, cloned there if missing                 (default: ~/Ymir)
 #   YMIR_COMMIT  the Ymir commit to build (default: the one the app is tested on); "current": as checked out
 #   SATURN_BIOS  a folder holding your Saturn BIOS, with SATURN_GAME a disc image: also build and run the PC test of the
@@ -28,10 +29,15 @@
 #   GEARSYSTEM_COMMIT, MESEN_COMMIT  the commits to build (default: the ones the app is tested on); "current": as they are
 #   MAME_SOURCE       StereoStation: a checkout of MAME (libretro's), cloned there if missing  (default: ~/MAME)
 #   MAME_COMMIT       the MAME commit to build (default: the one its patches are made for); "current": as checked out
+#   FLYCAST_SOURCE    NaomiStation: a checkout of Flycast, cloned there if missing           (default: ~/flycast)
+#   FLYCAST_COMMIT    the Flycast commit to build (default: the one tools/flycast-ps5.patch is made for); "current": as is
+#   NAOMI_GAME        NaomiStation: a MAME set (with NAOMI_BIOS, the folder of naomi.zip, naomi2.zip, awbios.zip) to run
+#   NAOMI_BIOS        in the PC test of the core first
 #   RC                a release candidate: RC=1 builds version X.Y.Z-rc1 (the profile's version, its suffix added),
 #                     zipped as <App>-PS5-vX.Y.Z-rc1.zip. Put it on the console with tools/station/upload.sh; it is never
 #                     published. The in-app updater offers it X.Y.Z once that is released.
 #   BETA              a beta, the same way: BETA=1 builds X.Y.Z-beta1 (not with RC)
+#   DEV               a development build, the same way: DEV=1 builds X.Y.Z-dev1 (not with RC or BETA)
 #
 # Needs (Ubuntu 24.04): sudo apt install clang-18 lld-18 llvm-18 make ninja-build ccache pkg-config python3 python3-venv
 #                       tar unzip wget curl cmake
@@ -61,6 +67,10 @@ MESEN_SOURCE=${MESEN_SOURCE:-$HOME/Mesen}
 MESEN_COMMIT=${MESEN_COMMIT:-e118095} # SourMesen/Mesen, its last (0.9.9 and after)
 MAME_SOURCE=${MAME_SOURCE:-$HOME/MAME}
 MAME_COMMIT=${MAME_COMMIT:-cbcc82810e126c0fdb6fbae4ecef66bf71ff3dde} # libretro/mame, MAME 0.289: its patches' commit
+FLYCAST_SOURCE=${FLYCAST_SOURCE:-$HOME/flycast}
+FLYCAST_COMMIT=${FLYCAST_COMMIT:-3ca60892cc2d852cec41a49f9398ec0cf22ed15b} # flyinghead/flycast: tools/flycast-ps5.patch's
+[[ -z ${NAOMI_GAME:-} ]] || NAOMI_GAME=$(realpath -- "$NAOMI_GAME")
+[[ -z ${NAOMI_BIOS:-} ]] || NAOMI_BIOS=$(realpath -- "$NAOMI_BIOS")
 case $SYSTEM in
 saturn) APP_NAME=YmirStation TITLE_ID=PPSA98642 ;;
 pce) APP_NAME=TurboStation TITLE_ID=PPSA98643 ;;
@@ -170,6 +180,25 @@ checkout Mesen "$MESEN_SOURCE" https://github.com/SourMesen/Mesen.git "$MESEN_CO
 [[ -d $MAME_SOURCE/.git ]] || git clone --filter=blob:none https://github.com/libretro/mame.git "$MAME_SOURCE" ||
     die "couldn't get MAME's source"
 checkout MAME "$MAME_SOURCE" https://github.com/libretro/mame.git "$MAME_COMMIT"
+elif [[ $SYSTEM == naomi ]]; then
+step "Flycast source ($FLYCAST_SOURCE)"
+[[ -d $FLYCAST_SOURCE/.git ]] || git clone https://github.com/flyinghead/flycast.git "$FLYCAST_SOURCE" ||
+    die "couldn't get Flycast's source"
+if [[ $FLYCAST_COMMIT != current ]]; then
+    git -C "$FLYCAST_SOURCE" cat-file -e "$FLYCAST_COMMIT^{commit}" 2>/dev/null ||
+        git -C "$FLYCAST_SOURCE" fetch --quiet origin || die "couldn't fetch Flycast to find $FLYCAST_COMMIT"
+    if [[ $(git -C "$FLYCAST_SOURCE" rev-parse HEAD) != $(git -C "$FLYCAST_SOURCE" rev-parse "$FLYCAST_COMMIT^{commit}") ]]; then
+        git -C "$FLYCAST_SOURCE" diff --quiet || die "$FLYCAST_SOURCE has changes of its own: commit or stash them, or build with FLYCAST_COMMIT=current"
+        echo "checking out Flycast $FLYCAST_COMMIT, the commit tools/flycast-ps5.patch is made for (FLYCAST_COMMIT=current to keep yours)"
+        git -C "$FLYCAST_SOURCE" -c advice.detachedHead=false checkout --quiet --detach "$FLYCAST_COMMIT"
+    fi
+fi
+# the libraries its libretro core is built with (not SDL, breakpad, the Android and Apple ones)
+git -C "$FLYCAST_SOURCE" submodule update --init --depth 1 core/deps/libchdr core/deps/glslang core/deps/xbyak \
+    core/deps/Vulkan-Headers core/deps/VulkanMemoryAllocator core/deps/asio core/deps/tinygettext core/deps/rcheevos \
+    core/deps/luabridge core/deps/libjuice core/deps/websocketpp core/deps/DreamPicoPort-API
+git -C "$FLYCAST_SOURCE/core/deps/tinygettext" submodule update --init --depth 1
+echo "using $(git -C "$FLYCAST_SOURCE" log -1 --format='%h %s')"
 elif [[ $SYSTEM == saturn ]]; then
 step "Ymir source ($YMIR_SOURCE)"
 [[ -d $YMIR_SOURCE/.git ]] || git clone https://github.com/ymir-emu/Ymir.git "$YMIR_SOURCE" ||
@@ -306,6 +335,12 @@ if [[ $SYSTEM == md && -n ${MD_GAME:-} ]]; then
         die "the PC test failed (its output says why)"
 fi
 
+if [[ $SYSTEM == naomi && -n ${NAOMI_GAME:-} && -n ${NAOMI_BIOS:-} ]]; then
+    step "PC test of the Flycast core: $NAOMI_GAME"
+    FLYCAST_SOURCE="$FLYCAST_SOURCE" bash tools/test-flycast.sh "$NAOMI_GAME" "$NAOMI_BIOS" ||
+        die "the PC test failed (its output says why)"
+fi
+
 if [[ $SYSTEM == snes ]]; then
     step "PC test of the bsnes core${SNES_GAME:+: $SNES_GAME}"
     BSNES_SOURCE="$BSNES_SOURCE" bash tools/test-bsnes.sh "${SNES_GAME:-}" ||
@@ -320,7 +355,7 @@ fi
 
 step "Building $APP_NAME"
 export YMIR_SOURCE GEARGRAFX_SOURCE BLASTEM_SOURCE BSNES_SOURCE BEETLE_VB_SOURCE GEARSYSTEM_SOURCE MESEN_SOURCE SYSTEM
-export MAME_SOURCE
+export MAME_SOURCE FLYCAST_SOURCE
 make
 
 zip=dist/$TITLE_ID.zip
@@ -333,5 +368,6 @@ profile=src/profiles/$SYSTEM.h
 version=$(sed -n 's/^#define SwanStationPS5_VERSION "\([A-Za-z0-9._-]*\)".*/\1/p' "$profile" 2>/dev/null | head -n 1)
     [[ -z $version || -z ${RC:-} ]] || version+="-rc$RC" # a release candidate (RC=N)
     [[ -z $version || -z ${BETA:-} ]] || version+="-beta$BETA" # a beta (BETA=N)
+    [[ -z $version || -z ${DEV:-} ]] || version+="-dev$DEV" # a development build (DEV=N)
 release=dist/$APP_NAME-PS5-v$version.zip
 if [[ -n $version && -f $release ]]; then echo "Release:    $YS_DIR/$release (attach this one to a GitHub release)"; fi

@@ -165,7 +165,7 @@ static int check_thread(void *unused)
 void update_check(void)
 {
 #if defined(SwanStationPS5_NO_UPDATES)
-    /* YmirStation: SwanStationPS5's releases would install SwanStationPS5 over it, so it doesn't look for any. */
+    /* a profile that wants no updates (src/SwanStationPS5.h) */
     return;
 #endif
     int s = update_state();

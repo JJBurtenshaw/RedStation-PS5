@@ -9,6 +9,10 @@
  * from then on it comes from there. One download at a time.
  */
 #include "art.h"
+#if defined(STATION_ARCADE_ART)
+#include "arcade.h"
+#include "drives.h"
+#endif
 
 #include "app.h"
 #include "cheats.h"
@@ -23,7 +27,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
 #include <dirent.h>
 #include <time.h>
 #include "../third_party/miniz/miniz.h"
@@ -158,7 +162,7 @@ static char fetch_url[700], fetch_dest[SwanStationPS5_PATH_MAX];
 /* another frontend's picture beside the game, looked for first (covers_local_art): the game's folder and names, copied
  * for the thread; local_kind -1 for none (a bezel) */
 static char local_folder[SwanStationPS5_PATH_MAX], local_file[160], local_disc[160];
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
 static char local_title[160]; /* Supermodel's shelf: the title as it names the pictures picked on it (Dead_or_Alive) */
 #endif
 static int local_kind = -1;
@@ -184,7 +188,7 @@ static bool fetch_local(char *temp)
         return false;
     if (!covers_local_art(local_folder, local_file, local_disc, local_kind, from, sizeof(from)))
     {
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
         if (!local_title[0] || !covers_local_art(local_folder, local_title, NULL, local_kind, from, sizeof(from)))
             return false;
 #else
@@ -248,7 +252,7 @@ static bool fetch_local(char *temp)
     return ok;
 }
 
-static void art_path(const Game *g, int kind, char *out, size_t size)
+void art_path(const Game *g, int kind, char *out, size_t size)
 {
     char dir[SwanStationPS5_PATH_MAX], sub[64], file[120];
     snprintf(sub, sizeof(sub), "art/%s", kind == ART_DISC    ? "discs"
@@ -261,6 +265,21 @@ static void art_path(const Game *g, int kind, char *out, size_t size)
     snprintf(file, sizeof(file), "%.100s.png", g->id);
     path_join(out, size, dir, file);
 }
+
+#if defined(STATION_ARCADE_ART)
+/* the set's picture from an art pack (arcade_art_pack), copied to fetch_dest through `temp` */
+static bool pack_copy(const char *temp)
+{
+    char from[SwanStationPS5_PATH_MAX];
+    if (!local_file[0] || !arcade_art_pack(local_file, fetch_kind == ART_SNAP, from, sizeof(from)))
+        return false;
+    const bool ok = file_copy(from, temp) && rename(temp, fetch_dest) == 0;
+    if (!ok)
+        remove(temp);
+    SwanStationPS5_log("art: %s from the art pack %s: %s", fetch_dest, from, ok ? "ok" : "failed");
+    return ok;
+}
+#endif
 
 static int fetch_main(void *unused)
 {
@@ -290,13 +309,33 @@ static int fetch_main(void *unused)
         SDL_AtomicSet(&busy, 0);
         return 0;
     }
+#if defined(STATION_ARCADE_ART)
+    /* an art pack's picture (arcade_art_pack): when there's nothing to download, and below when the download finds none */
+    const bool arcade_kind = fetch_kind == ART_SNAP || fetch_kind == ART_TITLE;
+    if (!fetch_url[0] && arcade_kind && pack_copy(temp))
+    {
+        SDL_AtomicSet(&result, 1);
+        SDL_AtomicSet(&busy, 0);
+        return 0;
+    }
+#endif
     if (!fetch_url[0]) /* nothing to download: none in the list, or no network */
     {
         SDL_AtomicSet(&result, 2);
         SDL_AtomicSet(&busy, 0);
         return 0;
     }
+#if defined(STATION_ARCADE_ART)
+    const bool from_adb = strstr(fetch_url, "service_scraper.php") != NULL;
+    NetResult r = arcade_art_resolve(fetch_url, sizeof(fetch_url)) ? net_download(fetch_url, temp) : NET_NOT_FOUND;
+    if (r == NET_OK && from_adb && arcade_art_plain(temp)) /* (a black frame, the BIOS's screen: no picture) */
+    {
+        SwanStationPS5_log("art: %s is nearly one colour, not used", fetch_url);
+        r = NET_NOT_FOUND;
+    }
+#else
     NetResult r = net_download(fetch_url, temp);
+#endif
     if (r == NET_OK)
     {
         /* a git symlink of libretro-thumbnails (one picture shared by several games): its text is the picture's name,
@@ -333,6 +372,14 @@ static int fetch_main(void *unused)
     bool ok = r == NET_OK && rename(temp, fetch_dest) == 0;
     if (!ok)
         remove(temp);
+#if defined(STATION_ARCADE_ART)
+    if (!ok && arcade_kind && pack_copy(temp))
+    {
+        SDL_AtomicSet(&result, 1);
+        SDL_AtomicSet(&busy, 0);
+        return 0;
+    }
+#endif
     SwanStationPS5_log("art: download %s: %s", fetch_dest, ok ? "ok" : r == NET_NOT_FOUND ? "not found" : "failed");
     SDL_AtomicSet(&result, ok ? 1 : 2);
     SDL_AtomicSet(&busy, 0);
@@ -360,10 +407,15 @@ static bool fetch_start(int s, bool verify)
     str_copy(local_folder, sizeof(local_folder), slot->game->folder);
     covers_file_name(slot->game, local_file, sizeof(local_file));
     str_copy(local_disc, sizeof(local_disc), slot->game->disc_name);
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
     library_title_id(slot->game, local_title, sizeof(local_title));
 #endif
     fetch_url[0] = '\0';
+#if defined(STATION_ARCADE_ART)
+    if (remote && !verify && app.global.cover_download && !strncmp(slot->name, "https://", 8))
+        str_copy(fetch_url, sizeof(fetch_url), slot->name); /* (arcade_art_of: the whole address) */
+    else
+#endif
     if (remote && !verify)
     {
         str_copy(fetch_url, sizeof(fetch_url), KINDS[library_media(slot->game)][slot->kind].base);
@@ -394,6 +446,16 @@ static bool fetch_start(int s, bool verify)
     SDL_AtomicSet(&busy, 0);
     return false;
 }
+
+#if defined(STATION_ARCADE_ART)
+/* the address of a game's picture of this kind in libretro-thumbnails, by its set (the file's name) */
+static bool arcade_art_of(const Game *g, int kind, char *url, size_t size)
+{
+    char set[160];
+    covers_file_name(g, set, sizeof(set));
+    return set[0] && arcade_art_url(set, kind == ART_SNAP, url, size);
+}
+#endif
 
 static bool load(Slot *slot)
 {
@@ -464,6 +526,18 @@ PlatTexture *art_get(const Game *g, int kind)
     slot->used = clock_tick;
     if (slot->state == ST_NEW)
     {
+#if defined(STATION_ARCADE_ART)
+        /* ArcadeDB's picture kept before it was checked: a nearly plain one (a black frame, the BIOS's screen) goes */
+        if ((kind == ART_SNAP || kind == ART_TITLE) && arcade_art_of(g, kind, slot->name, sizeof(slot->name)) &&
+            strstr(slot->name, "service_scraper.php"))
+        {
+            char kept[SwanStationPS5_PATH_MAX];
+            art_path(g, kind, kept, sizeof(kept));
+            if (path_exists(kept) && arcade_art_plain(kept))
+                remove(kept);
+        }
+        slot->name[0] = '\0';
+#endif
         if (load(slot))
         {
             slot->state = ST_LOADED;
@@ -472,7 +546,16 @@ PlatTexture *art_get(const Game *g, int kind)
             snprintf(src, sizeof(src), "%s.src", path);
             slot->verify = app.global.local_art && path_exists(src); /* (on the console: no trip to a share) */
         }
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_ART)
+        /* NaomiStation: its set's title screen and gameplay picture in libretro-thumbnails (src/core/naomi_art.inc),
+         * the name its whole address */
+        else if ((kind == ART_SNAP || kind == ART_TITLE) && arcade_art_of(g, kind, slot->name, sizeof(slot->name)))
+        {
+            SwanStationPS5_log("art: %s %s -> %s", KINDS[0][kind].folder, g->title, slot->name);
+            slot->state = ST_WAITING;
+        }
+#endif
+#if defined(STATION_ARCADE_SHELF)
         else if (kind < ART_DISC && kind == ART_BEZEL &&
 #else
         else if (kind < ART_DISC && (kind == ART_BEZEL || app.global.cover_download) &&
@@ -557,6 +640,31 @@ int art_clear_local(void)
     return removed;
 }
 
+int art_clear_game(const Game *g)
+{
+    if (!g || SDL_AtomicGet(&busy))
+        return -1;
+    int removed = 0;
+    for (int kind = 0; kind < ART_KIND_COUNT; ++kind)
+    {
+        if (kind == ART_BEZEL)
+            continue;
+        char path[SwanStationPS5_PATH_MAX], src[SwanStationPS5_PATH_MAX + 8];
+        art_path(g, kind, path, sizeof(path));
+        snprintf(src, sizeof(src), "%s.src", path);
+        removed += remove(path) == 0;
+        remove(src);
+    }
+    for (int i = 0; i < SLOTS; ++i)
+        if (slots[i].game == g && slots[i].kind != ART_BEZEL && i != fetch_slot)
+        {
+            plat_texture_free(slots[i].texture);
+            memset(&slots[i], 0, sizeof(slots[i]));
+        }
+    SwanStationPS5_log("art: cleared %d pictures of %s", removed, g->title);
+    return removed;
+}
+
 bool art_pending(const Game *g, int kind)
 {
     for (int i = 0; i < SLOTS; ++i)
@@ -565,7 +673,7 @@ bool art_pending(const Game *g, int kind)
     return false;
 }
 
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
 /* Export pictures: every game's pictures kept on the console, in one zip laid out as the shelf looks for them beside
  * the games (media/screenshottitle, media/screenshot, media/support), named as it matches them, to unzip in the ROMs
  * folder of a share (or of another console). Those picked on the shelf (covers/custom/<Title_Name>) go in under the
@@ -686,5 +794,143 @@ int art_export_zip(char *out, size_t size)
     }
     SwanStationPS5_log("art export: %d pictures in %s", count, out);
     return count;
+}
+#endif
+
+#if defined(STATION_ARCADE_ART)
+bool arcade_art_resolve(char *url, size_t size)
+{
+    char *hash = strstr(url, "service_scraper.php") ? strchr(url, '#') : NULL;
+    if (!hash)
+        return true; /* a picture's own address already */
+    char key[40];
+    snprintf(key, sizeof(key), "\"url_image_%s\"", hash + 1);
+    *hash = '\0';
+    char *body = NULL;
+    size_t length = 0;
+    const int status = net_request(url, NULL, NULL, NULL, &body, &length);
+    /* still gzipped (no Content-Encoding said so): unpacked here; the gzip header (RFC 1952) skipped, then deflate */
+    if (body && length > 18 && (uint8_t)body[0] == 0x1f && (uint8_t)body[1] == 0x8b && body[2] == 8)
+    {
+        const uint8_t flags = (uint8_t)body[3];
+        size_t at = 10;
+        if (flags & 4 && at + 2 <= length) /* FEXTRA */
+            at += 2 + ((uint8_t)body[at] | (size_t)(uint8_t)body[at + 1] << 8);
+        for (int f = 8; f <= 16; f <<= 1) /* FNAME, FCOMMENT: NUL-terminated */
+            if (flags & f)
+                while (at < length && body[at++])
+                    ;
+        if (flags & 2) /* FHCRC */
+            at += 2;
+        size_t out_len = 0;
+        void *out = at < length ? tinfl_decompress_mem_to_heap(body + at, length - at, &out_len, 0) : NULL;
+        char *text = out ? malloc(out_len + 1) : NULL;
+        if (text)
+        {
+            memcpy(text, out, out_len);
+            text[out_len] = '\0';
+            free(body);
+            body = text;
+            length = out_len;
+        }
+        mz_free(out);
+    }
+    bool ok = false;
+    const char *p = status == 200 && body ? strstr(body, key) : NULL;
+    if (p)
+    {
+        p = strchr(p + strlen(key), ':');
+        while (p && (*p == ':' || *p == ' '))
+            ++p;
+        if (p && *p == '"')
+        {
+            size_t w = 0;
+            for (++p; *p && *p != '"' && w + 1 < size; ++p)
+            {
+                if (*p == '\\' && p[1]) /* JSON's escaped slashes (\/) */
+                    ++p;
+                url[w++] = *p;
+            }
+            url[w] = '\0';
+            ok = w > 8 && !strncmp(url, "http", 4);
+        }
+    }
+    if (!ok && body) /* what it said instead: its first bytes, for a report */
+        SwanStationPS5_log("art: ArcadeDB answered %.300s", body);
+    SwanStationPS5_log("art: ArcadeDB %s (%d): %s", key, status, ok ? url : "none");
+    free(body);
+    return ok;
+}
+
+bool arcade_art_plain(const char *path)
+{
+    int w = 0, h = 0, n = 0;
+    uint8_t *rgba = stbi_load(path, &w, &h, &n, 4);
+    if (!rgba)
+        return false;
+    /* the commonest colour (16 levels a channel) on a grid of about 100 x 100 points, then how much of the picture is
+     * within 24 levels of it (a shaded ground counted whole) */
+    static uint32_t bins[4096];
+    memset(bins, 0, sizeof(bins));
+    const int sx = w > 100 ? w / 100 : 1, sy = h > 100 ? h / 100 : 1;
+    uint32_t total = 0, top = 0, near = 0;
+    int top_bin = 0;
+    for (int y = 0; y < h; y += sy)
+        for (int x = 0; x < w; x += sx)
+        {
+            const uint8_t *p = rgba + ((size_t)y * w + x) * 4;
+            const int b = (p[0] >> 4) << 8 | (p[1] >> 4) << 4 | p[2] >> 4;
+            if (++bins[b] > top)
+                top = bins[b], top_bin = b;
+            ++total;
+        }
+    const int c[3] = {(top_bin >> 8 & 15) * 16 + 8, (top_bin >> 4 & 15) * 16 + 8, (top_bin & 15) * 16 + 8};
+    for (int y = 0; y < h; y += sy)
+        for (int x = 0; x < w; x += sx)
+        {
+            const uint8_t *p = rgba + ((size_t)y * w + x) * 4;
+            int d = 0;
+            for (int k = 0; k < 3; ++k)
+                d = abs(p[k] - c[k]) > d ? abs(p[k] - c[k]) : d;
+            near += d <= 24;
+        }
+    stbi_image_free(rgba);
+    if (!total)
+        return false;
+    /* nearly all one colour (a black frame, the BIOS's "naomi multi system." screen); or mostly a mid grey, the BIOS's
+     * NAOMI logo on its grey (a title on black, as Cosmic Smash's, is 95% black and stays) */
+    const bool grey = abs(c[0] - c[1]) <= 16 && abs(c[1] - c[2]) <= 16 && c[1] >= 88 && c[1] <= 216;
+    return near * 100 >= total * 98 || (grey && near * 100 >= total * 85);
+}
+
+bool arcade_art_pack(const char *set, bool snap, char *out, size_t size)
+{
+    static const char *const title_dirs[] = {"titles", "Named_Titles", "title"};
+    static const char *const snap_dirs[] = {"snap", "snaps", "Named_Snaps"};
+    const char *const *dirs = snap ? snap_dirs : title_dirs;
+    char bases[2 + DRIVE_COUNT * 3][SwanStationPS5_PATH_MAX];
+    int count = 0;
+    snprintf(bases[count++], SwanStationPS5_PATH_MAX, "%s/artwork", app.paths.root);
+    for (int d = 0; d < DRIVE_COUNT; ++d)
+    {
+        snprintf(bases[count++], SwanStationPS5_PATH_MAX, "%s/" SwanStationPS5_TITLE "/artwork", drive_paths[d]);
+#if defined(STATION_USB_FOLDER)
+        snprintf(bases[count++], SwanStationPS5_PATH_MAX, "%s/" STATION_USB_FOLDER "/artwork", drive_paths[d]);
+#endif
+        snprintf(bases[count++], SwanStationPS5_PATH_MAX, "%s/artwork", drive_paths[d]);
+    }
+    for (int b = 0; b < count; ++b)
+    {
+        if (!path_exists(bases[b]))
+            continue;
+        for (int k = 0; k < 3; ++k)
+        {
+            snprintf(out, size, "%s/%s/%.100s.png", bases[b], dirs[k], set);
+            if (path_exists(out) && !arcade_art_plain(out))
+                return true;
+        }
+    }
+    out[0] = '\0';
+    return false;
 }
 #endif

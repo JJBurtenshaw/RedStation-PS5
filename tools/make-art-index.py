@@ -109,14 +109,38 @@ def get(url):
         return json.load(r)
 
 
-def write(REPO, FOLDER, file):
+def listed_by_api(REPO, FOLDER):
     branch = get(f"https://api.github.com/repos/{REPO}")["default_branch"]
     # the folder alone (the whole repository's listing is too long to come back whole)
     folder = urllib.parse.quote(f"{branch}:{FOLDER.rstrip('/')}", safe="")
     tree = get(f"https://api.github.com/repos/{REPO}/git/trees/{folder}")
     if tree.get("truncated"):
         raise SystemExit("the folder listing was truncated")
-    names = sorted(e["path"] for e in tree["tree"] if e["type"] == "blob" and e["path"].endswith(".png"))
+    return branch, [e["path"] for e in tree["tree"] if e["type"] == "blob"]
+
+
+def listed_by_git(REPO, FOLDER):
+    """the same listing through git, when the API refuses (its 60 requests an hour, or a network that only lets git
+    through): the newest commit's tree, without the pictures themselves"""
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["git", "clone", "--quiet", "--depth", "1", "--filter=blob:none", "--no-checkout",
+                        f"https://github.com/{REPO}.git", tmp], check=True)
+        branch = subprocess.run(["git", "-C", tmp, "symbolic-ref", "--short", "HEAD"], check=True,
+                                capture_output=True, text=True).stdout.strip()
+        names = subprocess.run(["git", "-C", tmp, "ls-tree", "--name-only", f"HEAD:{FOLDER.rstrip('/')}"],
+                               check=True, capture_output=True, text=True).stdout.splitlines()
+    return branch, names
+
+
+def write(REPO, FOLDER, file):
+    try:
+        branch, names = listed_by_api(REPO, FOLDER)
+    except Exception as error:
+        print(f"{REPO}: the API answered {error}; listing it through git instead")
+        branch, names = listed_by_git(REPO, FOLDER)
+    names = sorted(n for n in names if n.endswith(".png"))
     out = pathlib.Path(__file__).resolve().parent.parent / "assets" / file
     out.write_text(f"# {REPO} {branch}: {FOLDER} ({len(names)} files)\n" + "\n".join(names) + "\n",
                    encoding="utf-8", newline="\n")

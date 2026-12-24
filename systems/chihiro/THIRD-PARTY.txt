@@ -1,0 +1,42 @@
+ChihiroStation-PS5 by JJBurtenshaw - Sega Chihiro arcade games for PS5
+GNU General Public License v3 or later.
+
+ChihiroStation is the interface of SwanStationPS5 (by AngelXex, https://github.com/darkxex/SwanStationPS5), as YmirStation
+and TurboStation share it, for Sega's Chihiro arcade board. Its emulator is xbased (by crazyriddler,
+https://github.com/crazyriddler/xbased, GPL-3.0-or-later), release 1.3.9 with a patch for the PS5: LICENSE-xbased.txt,
+COPYING-GPL-3.0.txt, the parts xbased takes from other projects in xbased-*.txt, the patch in xbased-ps5-host.patch,
+and where all the source is in SOURCE.txt. Its game list (src/core/chihiro_games.inc) is made from MAME's Chihiro driver (src/mame/sega/chihiro.cpp,
+BSD-3-Clause, https://github.com/mamedev/mame) and xbased's list of the games it knows.
+SwanStationPS5's licence: LICENSE-SwanStationPS5.txt (GPL v3 or later).
+
+ChihiroStation contains, built into eboot.bin:
+
+RADV, Mesa's Vulkan driver for AMD GPUs (PS5 port by Mihawk-99)
+  MIT License
+  https://gitlab.freedesktop.org/mesa/mesa
+
+libnfs (NFS client, games on NFS servers)
+  LGPL-2.1-or-later (protocol files BSD-2-Clause), used under GPL-3.0: the sources are in third_party/libnfs
+  https://github.com/sahlberg/libnfs - console configuration and fixes from
+  https://github.com/tutifrutas/SwanStationPS5 (from PS5SX2, https://github.com/Swordpdf/PS5SX2)
+
+rcheevos (RetroAchievements)
+  MIT License - LICENSE-rcheevos.txt
+  https://github.com/RetroAchievements/rcheevos
+
+SDL 2 - zlib License - https://www.libsdl.org
+Fonts in assets/fonts - SIL Open Font License 1.1 (notices beside them): Montserrat, Fira Sans, DM Sans,
+  Roboto, Noto Sans JP, IBM Plex Mono;
+  Tabler Icons - MIT License
+ChihiroStation's placeholder logo, icon and backgrounds: made by tools/make-station-art.py
+3D case model: "Hypnagogia Boundless Dreams Jewel Case" by sodaraptor, CC BY 4.0
+  (https://sketchfab.com/3d-models/hypnagogia-boundless-dreams-jewel-case-20e4780167b6441fb364060c79870378),
+  its printing replaced with ChihiroStation's own art
+dlmalloc (Doug Lea) - public domain (CC0)
+miniz - MIT License - https://github.com/richgel999/miniz
+QR Code generator (Nayuki) - MIT License - https://github.com/nayuki/QR-Code-generator
+stb_image, stb_truetype (Sean Barrett) - public domain / MIT
+Lapy helper - MIT License - Lapy-MIT.txt
+libcurl, OpenSSL, libpsl, zstd, libsamplerate (PacBrew packages) - each under its own permissive licence
+
+No BIOS, game, key or copyrighted data is included.

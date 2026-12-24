@@ -1,0 +1,8 @@
+# OdinStation's own details, read by tools/make-station-art.py and tools/make-ymirstation-case-textures.py --system odin
+name=OdinStation
+title_id=PPSA98649
+label=ODIN
+credit1=OdinStation-PS5 by JJBurtenshaw
+credit2=the Station interface by AngelXex
+logo=odinstation-logo.png
+accent=#c9a227

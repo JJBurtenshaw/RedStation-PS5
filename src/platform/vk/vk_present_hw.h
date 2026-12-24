@@ -35,5 +35,9 @@ int vkp_capture_poll(uint8_t *rgba, int w, int h, bool wait);
 uint32_t vkp_sync_index(void);
 uint32_t vkp_sync_index_mask(void);
 void vkp_wait_sync_index(void);
+/* The queue's lock: held around every submit, present and wait of the presenter's (a core may submit from its own
+ * threads: libretro's lock_queue) */
+void vkp_queue_lock(void);
+void vkp_queue_unlock(void);
 
 #endif

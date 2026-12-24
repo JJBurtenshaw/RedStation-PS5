@@ -1,0 +1,495 @@
+diff --git a/.naomistation-stamp b/.naomistation-stamp
+new file mode 100644
+index 0000000..01250d0
+--- /dev/null
++++ b/.naomistation-stamp
+@@ -0,0 +1 @@
++3ca6089 9141b826 45477e2836b47cf7
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0115233..14c8371 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -753,7 +753,7 @@ add_subdirectory(core/deps/nowide EXCLUDE_FROM_ALL)
+ target_link_libraries(${PROJECT_NAME} PRIVATE nowide::nowide)
+ 
+ if(NOT MINIUPNP_FOUND)
+-	if(NINTENDO_SWITCH)
++	if(NINTENDO_SWITCH OR PS5)
+ 		target_compile_definitions(${PROJECT_NAME} PRIVATE FEAT_NO_MINIUPNPC)
+ 	else()
+ 		option(UPNPC_BUILD_SHARED "Build shared library" OFF)
+@@ -1042,6 +1042,10 @@ else()
+ 			core/linux/context.cpp
+ 			core/linux/posix_vmem.cpp
+ 			core/linux/unwind_info.cpp)
++	if(PS5)
++		# NaomiStation: the libc functions the console lacks
++		target_sources(${PROJECT_NAME} PRIVATE core/linux/ps5_libc.c)
++	endif()
+ 	if(NINTENDO_SWITCH)
+ 		add_subdirectory(shell/switch)
+ 	endif()
+diff --git a/core/hw/naomi/gdcartridge.cpp b/core/hw/naomi/gdcartridge.cpp
+index f895ad6..d2f2243 100644
+--- a/core/hw/naomi/gdcartridge.cpp
++++ b/core/hw/naomi/gdcartridge.cpp
+@@ -522,6 +522,31 @@ void GDCartridge::device_start(LoadProgress *progress, std::vector<u8> *digest)
+ 					WARN_LOG(NAOMI, "Opening parent chd failed: %s", e.what());
+ 				}
+ 			}
++			if (gdrom == nullptr)
++			{
++				// NaomiStation: MAME's own layout, the CHDs in a chds folder beside the roms folder
++				// (mame/roms/ikaruga.zip, mame/chds/ikaruga/gdl-0010.chd); the parent set's folder too
++				std::string mame(parent);
++				while (!mame.empty() && (mame.back() == '/' || mame.back() == '\\'))
++					mame.pop_back();
++				const size_t cut = mame.find_last_of("/\\");
++				if (cut != std::string::npos)
++				{
++					mame = mame.substr(0, cut + 1) + "chds/";
++					const std::string sets[] = { get_file_basename(settings.content.fileName),
++							gdrom_parent_name != nullptr ? std::string(gdrom_parent_name) : std::string() };
++					for (const std::string& set : sets)
++					{
++						if (set.empty() || gdrom != nullptr)
++							continue;
++						try {
++							gdrom = std::unique_ptr<Disc>(OpenDisc(mame + set + "/" + gdrom_name + ".chd", digest));
++						} catch (const FlycastException& e) {
++							WARN_LOG(NAOMI, "Opening chd in MAME's chds folder failed: %s", e.what());
++						}
++					}
++				}
++			}
+ 			if (gdrom == nullptr)
+ 				throw NaomiCartException(strprintf(i18n::T("Naomi GDROM: Cannot open %s.chd"), gdrom_path.c_str()));
+ 		}
+diff --git a/core/linux/common.cpp b/core/linux/common.cpp
+index 9e20784..a69ff1b 100644
+--- a/core/linux/common.cpp
++++ b/core/linux/common.cpp
+@@ -36,7 +36,7 @@ void context_to_segfault(host_context_t* hctx, void* segfault_ctx);
+ #ifndef __SWITCH__
+ static struct sigaction next_segv_handler;
+ #endif
+-#if defined(__APPLE__)
++#if defined(__APPLE__) || defined(__PROSPERO__)
+ static struct sigaction next_bus_handler;
+ #endif
+ 
+@@ -95,8 +95,9 @@ void os_InstallFaultHandler()
+ 	act.sa_flags = SA_SIGINFO;
+ 	sigaction(SIGSEGV, &act, &next_segv_handler);
+ #endif
+-#if defined(__APPLE__)
++#if defined(__APPLE__) || defined(__PROSPERO__)
+     //this is broken on osx/ios/mach in general
++    // (the PS5's FreeBSD kernel may report a write to a protected page as SIGBUS)
+     sigaction(SIGBUS, &act, &next_bus_handler);
+ #endif
+ }
+@@ -106,7 +107,7 @@ void os_UninstallFaultHandler()
+ #ifndef __SWITCH__
+ 	sigaction(SIGSEGV, &next_segv_handler, nullptr);
+ #endif
+-#if defined(__APPLE__)
++#if defined(__APPLE__) || defined(__PROSPERO__)
+ 	sigaction(SIGBUS, &next_bus_handler, nullptr);
+ #endif
+ }
+diff --git a/core/linux/context.cpp b/core/linux/context.cpp
+index 461ff26..ea39dfb 100644
+--- a/core/linux/context.cpp
++++ b/core/linux/context.cpp
+@@ -23,6 +23,10 @@
+ 
+ #if defined(__OpenBSD__)
+ #define MCTX(p) (((ucontext_t *)(segfault_ctx)) p)
++#elif defined(__PROSPERO__)
++// The console's ucontext_t has 48 bytes between uc_sigmask and uc_mcontext that FreeBSD's does not: the registers
++// start 64 bytes in (ps5platform/context.h), whichever payload SDK's header this is compiled against.
++#define MCTX(p) ((*(mcontext_t *)((char *)(segfault_ctx) + 64)) p)
+ #else
+ #define MCTX(p) (((ucontext_t *)(segfault_ctx))->uc_mcontext p)
+ #endif
+diff --git a/core/linux/posix_vmem.cpp b/core/linux/posix_vmem.cpp
+index dfec4c8..e228e47 100644
+--- a/core/linux/posix_vmem.cpp
++++ b/core/linux/posix_vmem.cpp
+@@ -16,6 +16,12 @@
+ #include "hw/sh4/sh4_if.h"
+ #include "oslib/virtmem.h"
+ 
++#if defined(__PROSPERO__)
++// NaomiStation: a title can't map memory read-write-execute; the recompilers' code goes in direct memory made
++// executable, from the PS5 platform layer (ps5platform/exec.h), as SwanStation's recompiler on the console does.
++#include <ps5platform/exec.h>
++#endif
++
+ #ifndef MAP_NOSYNC
+ #define MAP_NOSYNC 0
+ #endif
+@@ -163,6 +169,11 @@ static size_t reserved_size;
+ // memory using a fallback (that is, regular mallocs and falling back to slow memory JIT).
+ bool init(void **vmem_base_addr, void **sh4rcb_addr, size_t ramSize)
+ {
++#if defined(__PROSPERO__)
++	// No fast memory yet on the console: the guest's memory is allocated as ordinary memory and the recompiler
++	// takes its slower memory path (addrspace::virtmemEnabled() is false).
++	return false;
++#endif
+ 	// Firt let's try to allocate the shm-backed memory
+ 	vmem_fd = allocate_shared_filemem(ramSize);
+ 	if (vmem_fd < 0)
+@@ -245,6 +256,42 @@ void create_mappings(const Mapping *vmem_maps, unsigned nummaps) {
+ 	}
+ }
+ 
++#if defined(__PROSPERO__)
++// Each recompiler's code area (the SH4's, the ARM7's, the AICA DSP's) has one region, made the first time and kept:
++// an emulator started again asks for its area again without releasing it first.
++static struct { void *area; void *region; size_t size; } jit_regions[8];
++
++bool prepare_jit_block(void *code_area, size_t size, void **code_area_rwx)
++{
++	for (auto& r : jit_regions)
++		if (r.area == code_area && r.size >= size)
++		{
++			*code_area_rwx = r.region;
++			return true;
++		}
++	// Within +/-2 GiB of the area in the core's own image, so the generated code calls the core's functions with
++	// 32-bit displacements as it would from the area itself
++	void *region = ps5_exec_allocate(size, (uintptr_t)code_area);
++	if (region == nullptr)
++	{
++		ERROR_LOG(VMEM, "prepare_jit_block: no executable memory for %zu bytes", size);
++		return false;
++	}
++	for (auto& r : jit_regions)
++		if (r.area == nullptr)
++		{
++			r = { code_area, region, size };
++			break;
++		}
++	*code_area_rwx = region;
++	return true;
++}
++
++void release_jit_block(void *code_area, size_t size)
++{
++	// Kept for the next start (prepare_jit_block)
++}
++#else
+ // Prepares the code region for JIT operations, thus marking it as RWX
+ bool prepare_jit_block(void *code_area, size_t size, void **code_area_rwx)
+ {
+@@ -285,6 +332,7 @@ void release_jit_block(void *code_area, size_t size)
+ {
+ 	munmap(code_area, size);
+ }
++#endif // !__PROSPERO__
+ 
+ // Use two addr spaces: need to remap something twice, therefore use allocate_shared_filemem()
+ bool prepare_jit_block(void *code_area, size_t size, void **code_area_rw, ptrdiff_t *rx_offset)
+diff --git a/core/linux/ps5_libc.c b/core/linux/ps5_libc.c
+new file mode 100644
+index 0000000..8d2ff8d
+--- /dev/null
++++ b/core/linux/ps5_libc.c
+@@ -0,0 +1,55 @@
++/*
++ * NaomiStation - what Flycast calls that the PS5's libc doesn't have, for a title (no system module exports them,
++ * or only one a title doesn't load): the answers a system without them gives. Built only for the PS5
++ * (CMakeLists.txt, PS5).
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++#include <errno.h>
++#include <locale.h>
++#include <netdb.h>
++#include <stddef.h>
++
++/* LogManager formats its lines in the "C" locale: the console's only one */
++locale_t uselocale(locale_t locale)
++{
++	(void)locale;
++	return LC_GLOBAL_LOCALE;
++}
++
++/* PTYPipe (a Naomi game's serial port as a pseudo-terminal, for a debugger): no pseudo-terminals on the console */
++int grantpt(int fd)
++{
++	(void)fd;
++	errno = ENOSYS;
++	return -1;
++}
++
++int unlockpt(int fd)
++{
++	(void)fd;
++	errno = ENOSYS;
++	return -1;
++}
++
++char *ptsname(int fd)
++{
++	(void)fd;
++	errno = ENOSYS;
++	return NULL;
++}
++
++/* asio, naming an IPv6 address's scope: by its number instead */
++char *if_indextoname(unsigned index, char *name)
++{
++	(void)index, (void)name;
++	errno = ENXIO;
++	return NULL;
++}
++
++/* Only libScePosixForWebKit exports it, a module a title doesn't load (the call would jump to nothing): Flycast's
++ * network features look names up through getaddrinfo, which the app's libc has */
++struct hostent *gethostbyname(const char *name)
++{
++	(void)name;
++	return NULL;
++}
+diff --git a/core/oslib/virtmem.h b/core/oslib/virtmem.h
+index a5fc72c..559fcf0 100644
+--- a/core/oslib/virtmem.h
++++ b/core/oslib/virtmem.h
+@@ -3,6 +3,10 @@
+ 
+ #if defined(_WIN32) || defined(__APPLE__) || defined(__SWITCH2__)
+ #define DECLARE_CODE_CACHE(Name, Size) static u8 *Name;
++#elif defined(__PROSPERO__)
++// The PS5: only a marker in the image, for prepare_jit_block to place the code near; the code itself goes in
++// executable direct memory (linux/posix_vmem.cpp), not in the image's .text
++#define DECLARE_CODE_CACHE(Name, Size) alignas(64) static u8 Name[64];
+ #elif defined(__ANDROID__)
+ #define DECLARE_CODE_CACHE(Name, Size) alignas(4096) static u8 Name[Size];
+ #elif defined(__OpenBSD__)
+diff --git a/core/rend/vulkan/vk_context_lr.cpp b/core/rend/vulkan/vk_context_lr.cpp
+index 1e8fbeb..4d48e4e 100644
+--- a/core/rend/vulkan/vk_context_lr.cpp
++++ b/core/rend/vulkan/vk_context_lr.cpp
+@@ -395,16 +395,29 @@ bool VulkanContext::init(retro_hw_render_interface_vulkan *retro_render_if)
+ 	quadPipeline->Init(shaderManager.get(), *renderPass, 0);
+ 	quadPipelineWithAlpha->Init(shaderManager.get(), *renderPass, 0);
+ 	quadDrawer->Init(quadPipeline.get());
++#ifdef LIBRETRO_ROTATE_IN_CORE
++	quadRotatePipeline = std::make_unique<QuadPipeline>(true, true);
++	quadRotateDrawer = std::make_unique<QuadDrawer>();
++	quadRotatePipeline->Init(shaderManager.get(), *renderPass, 0);
++	quadRotateDrawer->Init(quadRotatePipeline.get());
++#endif
+ 	overlay = std::make_unique<VulkanOverlay>();
+ 	overlay->Init(quadPipelineWithAlpha.get());
+ 
+ 	return true;
+ }
+ 
+-void VulkanContext::PresentFrame(vk::Image image, vk::ImageView imageView, const vk::Extent2D& extent, float aspectRatio)
++void VulkanContext::PresentFrame(vk::Image image, vk::ImageView imageView, const vk::Extent2D& frameExtent, float aspectRatio)
+ {
+ 	if (image == vk::Image())
+ 		return;
++#ifdef LIBRETRO_ROTATE_IN_CORE
++	// a vertical game: the image handed over is portrait, the frame turned a quarter (libretro.cpp reports it so)
++	const bool rotate = config::Rotate90;
++	const vk::Extent2D extent = rotate ? vk::Extent2D(frameExtent.height, frameExtent.width) : frameExtent;
++#else
++	const vk::Extent2D& extent = frameExtent;
++#endif
+ 	float shiftX, shiftY;
+ 	getVideoShift(shiftX, shiftY);
+ 
+@@ -420,11 +433,23 @@ void VulkanContext::PresentFrame(vk::Image image, vk::ImageView imageView, const
+ 	vtx[0].y = vtx[1].y = -1.f + shiftY * 2.f / extent.height;
+ 	vtx[2].y = vtx[3].y = vtx[0].y + 2;
+ 
+-	quadPipeline->BindPipeline(cmdBuffer);
+ 	vk::Viewport viewport(0, 0, extent.width, extent.height);
++#ifdef LIBRETRO_ROTATE_IN_CORE
++	if (rotate)
++	{
++		quadRotatePipeline->BindPipeline(cmdBuffer);
++		cmdBuffer.setViewport(0, viewport);
++		cmdBuffer.setScissor(0, vk::Rect2D(vk::Offset2D(0, 0), extent));
++		quadRotateDrawer->Draw(cmdBuffer, imageView, vtx, false);
++	}
++	else
++#endif
++	{
++	quadPipeline->BindPipeline(cmdBuffer);
+ 	cmdBuffer.setViewport(0, viewport);
+ 	cmdBuffer.setScissor(0, vk::Rect2D(vk::Offset2D(0, 0), extent));
+ 	quadDrawer->Draw(cmdBuffer, imageView, vtx, false);
++	}
+ 	overlay->Draw(cmdBuffer, extent, config::EmulateFramebuffer ? 1 : (int)config::RenderResolution / 480.f,
+ 			true, true);
+ 	endFrame(image);
+@@ -546,6 +571,10 @@ void VulkanContext::term()
+ 	commandPool.Term();
+ 	quadDrawer.reset();
+ 	quadPipeline.reset();
++#ifdef LIBRETRO_ROTATE_IN_CORE
++	quadRotateDrawer.reset();
++	quadRotatePipeline.reset();
++#endif
+ 	quadPipelineWithAlpha.reset();
+ 	renderPass.reset();
+ 	shaderManager.reset();
+diff --git a/core/rend/vulkan/vk_context_lr.h b/core/rend/vulkan/vk_context_lr.h
+index 3726b98..5c35782 100644
+--- a/core/rend/vulkan/vk_context_lr.h
++++ b/core/rend/vulkan/vk_context_lr.h
+@@ -160,6 +160,11 @@ private:
+ 	std::unique_ptr<QuadPipeline> quadPipeline;
+ 	std::unique_ptr<QuadPipeline> quadPipelineWithAlpha;
+ 	std::unique_ptr<QuadDrawer> quadDrawer;
++#ifdef LIBRETRO_ROTATE_IN_CORE
++	// NaomiStation: a vertical game's picture turned upright here (config::Rotate90), as the desktop context does
++	std::unique_ptr<QuadPipeline> quadRotatePipeline;
++	std::unique_ptr<QuadDrawer> quadRotateDrawer;
++#endif
+ 	std::vector<vk::UniqueFramebuffer> framebuffers;
+ 	std::vector<std::unique_ptr<FramebufferAttachment>> colorAttachments;
+ 	std::unique_ptr<VulkanOverlay> overlay;
+diff --git a/core/stdclass.h b/core/stdclass.h
+index e618087..9891077 100644
+--- a/core/stdclass.h
++++ b/core/stdclass.h
+@@ -23,6 +23,11 @@ extern const unsigned long PAGE_SIZE;
+ #define MAX_PAGE_SIZE 16384
+ #elif defined(__APPLE__) && defined(__aarch64__)
+ #define PAGE_SIZE 16384
++#elif defined(__PROSPERO__)
++// The PS5's pages are 16 KiB: a protection change covers whole ones (ps5platform/exec.h)
++#undef PAGE_SIZE
++#undef PAGE_MASK
++#define PAGE_SIZE 16384
+ #elif !defined(PAGE_SIZE)
+ #define PAGE_SIZE 4096
+ #endif
+diff --git a/shell/libretro/libretro.cpp b/shell/libretro/libretro.cpp
+index 1117ca1..73d684e 100644
+--- a/shell/libretro/libretro.cpp
++++ b/shell/libretro/libretro.cpp
+@@ -437,7 +437,9 @@ void retro_deinit()
+ 	}
+ 	os_UninstallFaultHandler();
+ 	
+-#if defined(__APPLE__) || (defined(__GNUC__) && defined(__linux__) && !defined(__ANDROID__))
++#if defined(__APPLE__) || (defined(__GNUC__) && defined(__linux__) && !defined(__ANDROID__)) || defined(__PROSPERO__)
++	// PS5: the emulator stays set up (as on Linux), so the next retro_init finds it ready: emu.term() would leave it
++	// Terminated, and the next game's retro_init would stop at init's verify(state == Init)
+ 	addrspace::release();
+ #else
+ 	emu.term();
+@@ -743,6 +745,15 @@ static void setGameGeometry(retro_game_geometry& geometry)
+ 	// Avoid gigantic window size at startup
+ 	geometry.base_width = 640;
+ 	geometry.base_height = 480;
++#ifdef LIBRETRO_ROTATE_IN_CORE
++	if (config::Rotate90)
++	{
++		// a vertical game, turned upright by the renderer: a portrait picture
++		if (geometry.aspect_ratio > 1.f)
++			geometry.aspect_ratio = 1.f / geometry.aspect_ratio;
++		std::swap(geometry.base_width, geometry.base_height);
++	}
++#endif
+ }
+ 
+ bool setAVInfo(retro_system_av_info& avinfo)
+@@ -1344,6 +1355,11 @@ void retro_run()
+ 		environ_cb(RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &avinfo);
+ 	}
+ 
++#ifdef LIBRETRO_ROTATE_IN_CORE
++	if (config::Rotate90) // the image is portrait (vk_context_lr.cpp, PresentFrame)
++		video_cb(is_dupe ? 0 : RETRO_HW_FRAME_BUFFER_VALID, framebufferHeight, framebufferWidth, 0);
++	else
++#endif
+ 	video_cb(is_dupe ? 0 : RETRO_HW_FRAME_BUFFER_VALID, framebufferWidth, framebufferHeight, 0);
+ 
+ 	if (!config::ThreadedRendering || config::LimitFPS)
+@@ -1354,10 +1370,19 @@ void retro_run()
+ 	first_run = false;
+ }
+ 
++// NaomiStation: how far the game's load is (its ROMs, its GD-ROM's sectors), for the app's loading bar, which reads it
++// from another thread while retro_load_game runs
++static LoadProgress loadProgress;
++extern "C" float flycast_load_progress(void)
++{
++	return loadProgress.progress;
++}
++
+ static bool loadGame()
+ {
+ 	try {
+-		emu.loadGame(game_data.c_str());
++		loadProgress.reset();
++		emu.loadGame(game_data.c_str(), &loadProgress);
+ 	} catch (const FlycastException& e) {
+ 		ERROR_LOG(BOOT, "%s", e.what());
+ 		os_notify(e.what(), 5000);
+@@ -1378,7 +1403,9 @@ void retro_reset()
+ 	loadGame();
+ 	if (rotate_game)
+ 		config::Widescreen.override(false);
++#ifndef LIBRETRO_ROTATE_IN_CORE
+ 	config::Rotate90 = false;
++#endif
+ 
+ 	retro_game_geometry geometry;
+ 	setGameGeometry(geometry);
+@@ -2424,7 +2451,14 @@ bool retro_load_game(const struct retro_game_info *game)
+ 	rotate_game = config::Rotate90;
+ 	if (rotate_game)
+ 		config::Widescreen.override(false);
++#ifdef LIBRETRO_ROTATE_IN_CORE
++	// NaomiStation: a vertical game's picture is turned by the renderer itself (its transform, as Flycast's own
++	// frontend does), not left to the frontend: the GPU's image arrives upright, nothing to turn on the way to the
++	// screen. The frontend is told there's no rotation.
++	rotate_game = false;
++#else
+ 	config::Rotate90 = false;	// actual framebuffer rotation is done by frontend
++#endif
+ 
+ 	setRotation();
+ 
+diff --git a/shell/libretro/oslib.cpp b/shell/libretro/oslib.cpp
+index 87c41a8..6148474 100644
+--- a/shell/libretro/oslib.cpp
++++ b/shell/libretro/oslib.cpp
+@@ -124,7 +124,26 @@ std::string findNaomiBios(const std::string& name)
+ 		// File not found in system dir, try game dir instead
+ 		basepath = g_roms_dir + name;
+ 		if (!path_is_valid(basepath.c_str()))
+-			return "";
++		{
++			// NaomiStation: then the system folder itself (the app's BIOS folder, naomi.zip directly in it), then
++			// a bios folder in the game's folder or beside it (games and BIOS on an NFS share)
++			std::string beside(g_roms_dir); // the game's folder without its last part (no "..": the NFS layer has none)
++			if (!beside.empty())
++				beside.pop_back();
++			beside = beside.substr(0, beside.find_last_of("/\\") + 1);
++			const std::string candidates[] = {
++				std::string(retro_get_system_directory()) + PATH_DEFAULT_SLASH() + name,
++				std::string(g_roms_dir) + "bios" + PATH_DEFAULT_SLASH() + name,
++				beside.empty() ? std::string() : beside + "bios" + PATH_DEFAULT_SLASH() + name,
++			};
++			basepath.clear();
++			for (const std::string& candidate : candidates)
++				if (!candidate.empty() && path_is_valid(candidate.c_str()))
++				{
++					basepath = candidate;
++					break;
++				}
++		}
+ 	}
+ 	return basepath;
+ }

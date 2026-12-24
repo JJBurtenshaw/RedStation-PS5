@@ -12,7 +12,7 @@ set -euo pipefail
 
 YS_DIR=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 systems=("$@")
-[[ ${#systems[@]} -gt 0 ]] || systems=(stub saturn pce md snes vb)
+[[ ${#systems[@]} -gt 0 ]] || systems=(stub saturn pce md snes vb naomi)
 command -v gh >/dev/null || { echo "gh is missing: sudo apt install gh, then gh auth login" >&2; exit 1; }
 SRC=$(git -C "$YS_DIR" branch --show-current)
 

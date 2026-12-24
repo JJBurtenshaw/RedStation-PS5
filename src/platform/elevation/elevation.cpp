@@ -14,6 +14,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+extern "C" bool ps5_unlock_done(void); // ../ps5_unlock.c
+
 namespace
 {
 constexpr char request_path[] = "/download0/elevate_proc";
@@ -147,6 +149,12 @@ bool verify_data(pid_t pid, int &open_error) noexcept
         return false;
     }
     (void)closedir(folder);
+    // and whatever more the app asked for (ps5_unlock_goal: Supermodel's shelf, the drives' space)
+    if (!ps5_unlock_done())
+    {
+        open_error = EPERM;
+        return false;
+    }
     return true;
 }
 
