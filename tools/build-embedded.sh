@@ -42,6 +42,21 @@ for kind in RC BETA DEV; do
     [[ $value =~ ^[1-9][0-9]*$ ]] || { echo "$kind must be a number from 1" >&2; exit 2; }
     defines+=("-DSTATION_$kind=$value")
 done
+# the host's own version, whole ("1.2.0-rc2"), as its build names its zip: About > Version and the shelf's header
+# show it, so they can't fall behind the app's (Supermodel's ps5/vulkan/build-vk.sh passes it); written every build
+if [[ -n ${STATION_HOST_VERSION:-} ]]; then
+    [[ $STATION_HOST_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]] ||
+        { echo "STATION_HOST_VERSION isn't X.Y.Z or X.Y.Z-suffix: $STATION_HOST_VERSION" >&2; exit 2; }
+    printf '#define STATION_HOST_VERSION "%s"\n' "$STATION_HOST_VERSION" > "$out/gen/host_version.h.new"
+else
+    printf '/* no host version given: the profile'"'"'s own */\n' > "$out/gen/host_version.h.new"
+fi
+# replaced only when it changes, so that the files including it aren't all compiled again each time
+if cmp -s "$out/gen/host_version.h.new" "$out/gen/host_version.h"; then
+    rm -f "$out/gen/host_version.h.new"
+else
+    mv -f "$out/gen/host_version.h.new" "$out/gen/host_version.h"
+fi
 includes=()
 for include in third_party/swanstation/dep/libretro-common/include third_party/stb examples/update-check \
         third_party/rcheevos/include third_party/swanstation/dep/libchdr/include third_party/libnfs/include \
