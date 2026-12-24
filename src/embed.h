@@ -157,6 +157,13 @@ int embed_setting_count(void);
 bool embed_setting(int index, EmbedSetting *out);
 int embed_setting_get(int index);
 const char *embed_setting_set(int index, int value);
+/* Per-game settings (the shelf's "This game"), where the host has them (weak: a host without them keeps every setting
+ * the same for all games): whether a setting can be a game's own; a game's (by its path; the one for all games when it
+ * has none of its own); changing it (the note as embed_setting_set's); and taking all of a game's own away */
+bool embed_setting_per_game(int index) __attribute__((weak));
+int embed_setting_get_game(int index, const char *path) __attribute__((weak));
+const char *embed_setting_set_game(int index, const char *path, int value) __attribute__((weak));
+void embed_settings_clear_game(const char *path) __attribute__((weak));
 bool embed_game_info(const char *path, EmbedGame *out);
 /* After embed_setting_set: true once when that setting changed which files are games (the shelf lists them again) */
 bool embed_games_changed(void);
