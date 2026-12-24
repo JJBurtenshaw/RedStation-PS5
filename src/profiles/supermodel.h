@@ -17,7 +17,16 @@
 #define SwanStationPS5_TITLE_ID "PPSA99033"          /* Supermodel VK's (ps5/vulkan/packages.txt) */
 #define SwanStationPS5_DATA_ROOT "/data/supermodel" /* Supermodel's own data folder (its shots in screenshots, its log in log) */
 #define STATION_SCREENSHOTS "screenshots"          /* Supermodel's screenshots folder, shared (every folder lowercase) */
-#define SwanStationPS5_VERSION "1.1.0" STATION_RC_SUFFIX
+/* the host's version as its build passes it (tools/build-embedded.sh writes STATION_HOST_VERSION into host_version.h),
+ * so the shelf always shows the app's own; the number here only for a build without it */
+#if __has_include("host_version.h")
+#include "host_version.h"
+#endif
+#if defined(STATION_HOST_VERSION)
+#define SwanStationPS5_VERSION STATION_HOST_VERSION
+#else
+#define SwanStationPS5_VERSION "1.2.0" STATION_RC_SUFFIX
+#endif
 #define STATION_VRR 1 /* 120 Hz and VRR: the game's frames by its own clock (src/main.c, clock_wait) */
 #define STATION_SYSTEM_NAME "Model 3"                   /* the system, in the interface's texts */
 #define STATION_CORE_NAME "Supermodel"           /* the emulator */
