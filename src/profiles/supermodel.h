@@ -10,12 +10,23 @@
 #define STATION_STUB 1                               /* StubStation's code paths (its settings and switches) */
 #define STATION_EMBEDDED 1                           /* inside another app: src/embed.h */
 #define STATION_SUPERMODEL 1
+#define STATION_ARCADE_SHELF 1                             /* the arcade shelf: ROM sets, title screens as posters (src/arcade.h) */
+#define STATION_ARCADE_SYSTEMS "Sega Model 1, Model 2, Model 3 and System 32" /* under the logo as it starts */
 #define SwanStationPS5_NAME "SupermodelShelf"        /* identifiers: network requests' User-Agent, Vulkan's app name */
 #define SwanStationPS5_TITLE "Supermodel"            /* what is shown on screen */
 #define SwanStationPS5_TITLE_ID "PPSA99033"          /* Supermodel VK's (ps5/vulkan/packages.txt) */
 #define SwanStationPS5_DATA_ROOT "/data/supermodel" /* Supermodel's own data folder (its shots in screenshots, its log in log) */
 #define STATION_SCREENSHOTS "screenshots"          /* Supermodel's screenshots folder, shared (every folder lowercase) */
-#define SwanStationPS5_VERSION "1.0.0"
+/* the host's version as its build passes it (tools/build-embedded.sh writes STATION_HOST_VERSION into host_version.h),
+ * so the shelf always shows the app's own; the number here only for a build without it */
+#if __has_include("host_version.h")
+#include "host_version.h"
+#endif
+#if defined(STATION_HOST_VERSION)
+#define SwanStationPS5_VERSION STATION_HOST_VERSION
+#else
+#define SwanStationPS5_VERSION "1.2.0" STATION_RC_SUFFIX
+#endif
 #define STATION_VRR 1 /* 120 Hz and VRR: the game's frames by its own clock (src/main.c, clock_wait) */
 #define STATION_SYSTEM_NAME "Model 3"                   /* the system, in the interface's texts */
 #define STATION_CORE_NAME "Supermodel"           /* the emulator */

@@ -48,8 +48,9 @@ MegaStation is built to play games as the consoles do:
   screens and gameplay pictures download by themselves.
 - **Every Sega 16-bit format**: Mega Drive / Genesis cartridges, 32X cartridges, Sega CD / Mega-CD discs and Sega CD
   32X discs. The shelf's tabs sort them: USA, Europe, Japan, Cart, Disc, 32X, 32X Disc and Multi-disc.
-- **Controllers**: the six-button pad, and Sega's Menacer and Konami's Justifier light guns, aimed by pointing the
-  DualSense, with a crosshair. Each gun goes to the games made for it by itself.
+- **Controllers**: the six-button pad, up to four players (Sega's Team Player, EA's 4 Way Play and the J-Cart), and
+  Sega's Menacer and Konami's Justifier light guns, aimed by pointing the DualSense, with a crosshair. Each multitap and
+  each gun goes to the games made for it by itself.
 - **PS VR2** (Settings > PS VR2): the game on a big screen in the headset, fixed in the room, and the shelf in 3D.
   *Nuclear Rush*, made in 1993 for Sega's unreleased VR headset, plays as it was meant to: in 3D, looking where you turn
   your head (see *Sega VR: Nuclear Rush*).
@@ -245,8 +246,14 @@ your head doesn't move the picture. Take a break if it's uncomfortable.
 **Light guns:** the Menacer and the Justifier go in port 2. Point the DualSense at the screen to aim (motion sensor),
 R2 fires, R3 re-centres the aim, hold L2 or Square to aim off the screen (a Justifier reload). The Menacer also has
 Cross and Circle (A and B) and Options (Start). In Lethal Enforcers the menus are worked from the pad in port 1; its
-Gun Adjust screen fits the aim to you. BlastEm has no light guns of its own: MegaStation adds them
+Gun Adjust screen fits the aim to you. The Justifiers come as a pair: player 2 aims the second (the pink one) with the
+second controller, its crosshair in the next colour along. BlastEm has no light guns of its own: MegaStation adds them
 (`cores/blastem/patches`), the way Genesis Plus GX emulates them.
+
+**Four players:** each PS5 controller is a player. Players 3 and 4 play through a multitap in port 1, Sega's Team
+Player or EA's 4 Way Play, which goes to the games made for it by itself (Settings > Controls > Multitap chooses one for
+a game not known); the J-Cart games (Micro Machines 2, Pete Sampras Tennis) need none. BlastEm emulates both multitaps
+and the J-Cart; MegaStation hands them all four controllers (`cores/blastem/patches`).
 
 **During a game**, hold the touchpad and press: R2 fast forward, Square screenshot, Triangle start/pause the timer, Circle
 reset it. The game menu (save states, discs, settings) opens with the buttons chosen in Settings > Controls > Game menu:
@@ -256,7 +263,7 @@ touchpad + R3, L3 + R3 or Options + touchpad.
 
 - **Settings > System > BIOS**: the BIOS each region's Sega CD games and the 32X's games use (Automatic, or one of
   yours).
-- **Settings > Controls**: the light gun (Automatic gives each gun to its games; Menacer, Justifier or off), its
+- **Settings > Controls**: the multitap for players 3 and 4 (Automatic, off, Team Player or EA 4 Way Play), the light gun (Automatic gives each gun to its games; Menacer, Justifier or off), its
   crosshair (its style, colour and size), adaptive triggers, the left stick as a D-pad.
 - **Settings > Library**: the case style (jewel cases, DVD cases, or by cover), the disc and cartridge animations.
 - **Per game**: press the left and right triggers at the top of Settings to change a setting for one game only.

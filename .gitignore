@@ -38,3 +38,8 @@ assets/*-titles-index.txt
 assets/*-players-index.txt
 third_party/cereal/
 ymirstation-kit/
+
+# NaomiStation: Flycast, cloned by hand (tools/build-flycast.sh says how)
+third_party/flycast/
+systems/odin/assets/odin-games.json
+systems/odin/assets/shaders/

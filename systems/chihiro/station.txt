@@ -1,0 +1,9 @@
+# ChihiroStation's own details, read by tools/make-station-art.py and tools/make-ymirstation-case-textures.py --system chihiro
+name=ChihiroStation
+title_id=PPSA98662
+label=CHIHI
+credit1=ChihiroStation-PS5 by JJBurtenshaw
+credit2=the Station interface by AngelXex
+logo=station-logo.png
+accent=#2f8fdc
+systems=Sega Chihiro

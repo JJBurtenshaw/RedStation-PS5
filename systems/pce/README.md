@@ -36,7 +36,7 @@ TurboStation is built to play games as the consoles do:
   the right one (System Card 3 for Super CD-ROM² and Arcade games, the Games Express card for its games), or the one
   you set for a game.
 - **Controllers**: the two-button pad with **turbo buttons** (Square and Triangle, at a rate you choose), the Avenue
-  Pad 6 for the six-button games, and the **Turbo Tap** for up to 4 players.
+  Pad 6 for the six-button games, and the **Turbo Tap** for up to 4 players (in by itself when a second controller is connected).
 - **Saves**: each game's backup memory (the CD-ROM²'s and the Tennokoe's) in its own `.sav` file. The Saves screen lists
   them, exports and imports them, and deletes them.
 - **Save states**, fast forward, screenshots, a speedrun timer, per-game settings, profiles and play time.

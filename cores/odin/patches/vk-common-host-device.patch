@@ -1,0 +1,136 @@
+--- a/src/odin/host/gfx/vk_common.hpp	2026-12-12 14:35:17.931948116 +0000
++++ b/src/odin/host/gfx/vk_common.hpp	2026-12-12 14:35:35.542288731 +0000
+@@ -186,6 +186,10 @@
+ 	static std::unique_ptr<Context> make(SDL_Window *window, const std::string &gpu, std::string &why);
+ 	/* The cards of the computer, with or without a window */
+ 	static std::vector<std::string> gpus();
++	/* OdinStation: the card on a host's instance, window and card (vk_common.cpp) */
++	static std::unique_ptr<Context> make_on(PFN_vkGetInstanceProcAddr get, VkInstance instance, VkPhysicalDevice gpu,
++	                                        VkSurfaceKHR surface, const char *const *extensions, unsigned count,
++	                                        std::string &why);
+ 	~Context();
+ 	Context(const Context &) = delete;
+ 	Context &operator=(const Context &) = delete;
+@@ -375,6 +379,7 @@
+ 	bool m_validation = false;
+ 	bool m_portability_subset = false;
+ 	bool m_core13 = false;
++	bool m_borrowed = false;	/* OdinStation: the instance and the device are the host's */
+ 	/* The extensions the device was made with */
+ 	std::vector<const char *> m_extensions;
+ 
+--- a/src/odin/host/gfx/vk_common.cpp	2026-12-12 14:35:17.931854923 +0000
++++ b/src/odin/host/gfx/vk_common.cpp	2026-12-12 14:35:35.542116067 +0000
+@@ -30,8 +30,10 @@
+ #include <cstring>
+ #include <optional>
+ 
++#if !defined(ODIN_NO_SDL)
+ #include <SDL3/SDL.h>
+ #include <SDL3/SDL_vulkan.h>
++#endif
+ 
+ #include "odin/common/env.hpp"
+ 
+@@ -130,6 +132,7 @@
+ 
+ } /* namespace */
+ 
++#if !defined(ODIN_NO_SDL)
+ std::unique_ptr<Context>
+ Context::make(SDL_Window *window, const std::string &gpu, std::string &why)
+ {
+@@ -174,6 +177,8 @@
+ 	return out;
+ }
+ 
++#endif
++
+ std::vector<std::string>
+ Context::names_of(const std::vector<VkPhysicalDevice> &gpus) const
+ {
+@@ -191,6 +196,41 @@
+ 	return out;
+ }
+ 
++/* OdinStation: the card on an instance and a window the host made (a libretro frontend's, through the
++ * negotiation of its Vulkan context): the host's functions, the card it chose, a device of Odin's own on it with
++ * those extensions too. The instance and the device are the host's to destroy. */
++std::unique_ptr<Context>
++Context::make_on(PFN_vkGetInstanceProcAddr get, VkInstance instance, VkPhysicalDevice gpu, VkSurfaceKHR surface,
++                 const char *const *extensions, unsigned count, std::string &why)
++{
++	std::unique_ptr<Context> card(new Context());
++
++	card->m_borrowed = true;
++	card->m_fn.vkGetInstanceProcAddr = get;
++#define ODIN_VK_LOAD(name) card->m_fn.name = reinterpret_cast<PFN_##name>(get(VK_NULL_HANDLE, #name));
++	ODIN_VK_GLOBAL(ODIN_VK_LOAD)
++#undef ODIN_VK_LOAD
++	card->m_instance = instance;
++#define ODIN_VK_LOAD(name) card->m_fn.name = reinterpret_cast<PFN_##name>(get(instance, #name));
++	ODIN_VK_INSTANCE(ODIN_VK_LOAD)
++#undef ODIN_VK_LOAD
++	card->m_api_version = VK_API_VERSION_1_3;
++	card->m_surface = surface;
++	if (!card->choose_gpu("", why))
++		return nullptr;
++	if (gpu && card->m_gpu != gpu) {
++		why = "the host's card is not one Odin can draw on";
++		return nullptr;
++	}
++	for (unsigned i = 0; i < count; i++)
++		if (std::none_of(card->m_extensions.begin(), card->m_extensions.end(),
++		                 [&](const char *e) { return std::strcmp(e, extensions[i]) == 0; }))
++			card->m_extensions.push_back(extensions[i]);
++	if (!card->make_device(why))
++		return nullptr;
++	return card;
++}
++
+ Context::~Context()
+ {
+ 	if (m_device) {
+@@ -207,8 +247,11 @@
+ 		destroy_image(m_window);
+ 		for (const Block &block : m_blocks)
+ 			m_fn.vkFreeMemory(m_device, block.memory, nullptr);
+-		m_fn.vkDestroyDevice(m_device, nullptr);
++		if (!m_borrowed)
++			m_fn.vkDestroyDevice(m_device, nullptr);
+ 	}
++	if (m_borrowed)
++		return;
+ 	if (m_surface)
+ 		m_fn.vkDestroySurfaceKHR(m_instance, m_surface, nullptr);
+ 	if (m_messenger)
+@@ -217,6 +260,7 @@
+ 		m_fn.vkDestroyInstance(m_instance, nullptr);
+ }
+ 
++#if !defined(ODIN_NO_SDL)
+ /* SDL has loaded Vulkan with the window (SDL_WINDOW_VULKAN): its entry
+  * gives the rest. */
+ bool
+@@ -283,6 +327,8 @@
+ 	return true;
+ }
+ 
++#endif
++
+ /* The validation layer, when asked for (it says what Odin does wrong) and
+  * there: its name, and the extension of its messages added to those of
+  * the instance; none, said, when it is not there */
+@@ -439,9 +485,10 @@
+ Context::shown_family(VkPhysicalDevice gpu, const std::vector<VkQueueFamilyProperties> &families) const
+ {
+ 	for (uint32_t f = 0; f < families.size(); f++) {
+-		VkBool32 shows = VK_FALSE;
++		VkBool32 shows = m_surface ? VK_FALSE : VK_TRUE;
+ 
+-		m_fn.vkGetPhysicalDeviceSurfaceSupportKHR(gpu, f, m_surface, &shows);
++		if (m_surface)
++			m_fn.vkGetPhysicalDeviceSurfaceSupportKHR(gpu, f, m_surface, &shows);
+ 		if ((families[f].queueFlags & VK_QUEUE_GRAPHICS_BIT) && shows)
+ 			return f;
+ 	}

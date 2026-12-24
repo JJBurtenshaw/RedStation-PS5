@@ -46,7 +46,8 @@ static const Row SATURN_SOUND[] = {
 /* Automatic first: what the disc says it works with (controls_saturn_pad) */
 static const char *const SATURN_PADS1[] = {"Automatic", "Control Pad", "3D Control Pad (analog)", "Virtua Gun",
                                            "Arcade Racer (wheel)"};
-static const char *const SATURN_PADS2[] = {"Automatic", "Control Pad", "3D Control Pad (analog)", "Arcade Racer (wheel)", "None"};
+static const char *const SATURN_PADS2[] = {"Automatic", "Control Pad", "3D Control Pad (analog)", "Arcade Racer (wheel)", "None",
+                                           "Virtua Gun"};
 
 /* The adaptive triggers: Off, or On (trigger_effects' Automatic: with the Virtua Gun, R2 clicks like a trigger) */
 static const char *const SATURN_TRIGGER_FEELS[] = {"Off", "On"};
@@ -56,10 +57,10 @@ static const Row SATURN_TRIGGERS[] = {
 };
 
 static const Row SATURN_STICK_ROW[] = {
-    {NULL, "Player 1 controller", "The Saturn controller in port 1. Automatic: what the game's disc says it works with: the Virtua Gun for light-gun games, the 3D Control Pad for games that take it, the Control Pad for the others. Control Pad: every game. 3D Control Pad: the left stick and the analog {L2} / {R2} (NiGHTS, Panzer Dragoon Saga, racing games). Virtua Gun: point the controller at the screen to aim (motion sensor), {R2} fires, {L2} reloads, {R3} re-centres, {Options} is Start (Virtua Cop, House of the Dead). Arcade Racer: the left stick steers (Sega Rally, Daytona USA). Set it for one game with {L2} / {R2} at the top.",
+    {NULL, "Player 1 controller", "The Saturn controller in port 1. Automatic: what the game's disc says it works with: the Virtua Gun for light-gun games, the 3D Control Pad for games that take it, the Control Pad for the others. Control Pad: every game. 3D Control Pad: the left stick and the analog {L2} / {R2} (NiGHTS, Panzer Dragoon Saga, racing games). Virtua Gun: point the controller at the screen to aim (motion sensor), {R2} fires, {L2} reloads, {L3} re-centres, {Options} is Start (Virtua Cop, House of the Dead). Arcade Racer: the left stick steers (Sega Rally, Daytona USA). Set it for one game with {L2} / {R2} at the top.",
      K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(saturn_pad1), SATURN_PADS1, 5, 0, NULL},
-    {NULL, "Player 2 controller", "The Saturn controller in port 2: the Control Pad, the 3D Control Pad (the left stick and the analog {L2} / {R2}) or the Arcade Racer (the left stick steers). Automatic: plugged in only while a second controller is connected to the PS5 (a game such as Virtual On waits for player 2's Start when one is), the 3D Control Pad for games whose disc says they take it, the Control Pad for the others. None: nothing in port 2.",
-     K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(saturn_pad2), SATURN_PADS2, 5, 0, NULL},
+    {NULL, "Player 2 controller", "The Saturn controller in port 2: the Control Pad, the 3D Control Pad (the left stick and the analog {L2} / {R2}), the Arcade Racer (the left stick steers) or a second Virtua Gun, aimed with player 2's controller as player 1's is (two-player gun games: Virtua Cop, House of the Dead). Automatic: plugged in only while a second controller is connected to the PS5 (a game such as Virtual On waits for player 2's Start when one is), the Virtua Gun for light-gun games, the 3D Control Pad for games whose disc says they take it, the Control Pad for the others. None: nothing in port 2.",
+     K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(saturn_pad2), SATURN_PADS2, 6, 0, NULL},
     STATION_CROSSHAIR_ROWS, /* the Virtua Gun's */
     {NULL, "Left stick as D-pad", "With the Control Pad (and the Virtua Gun's Start screens), the left stick moves the D-pad too. The 3D Control Pad and the Arcade Racer read the stick themselves.",
      K_TOGGLE, APPLY_NOW, SP_NONE, false, INT_FIELD(stick_dpad), STATION_STICK, 2, 0, STATION_STICK_ORDER},
@@ -86,16 +87,6 @@ static const Row SATURN_BIOS[] = {
 static const Row SATURN_SAVES[] = {
     {NULL, "Saves", "The Saturn's backup memories (each game's own, and the shared one): see the saves; export them as .bup files, copy or move them to another memory, or delete them, one or several at a time ({Cross} ticks them); import .bup files. Also on the shelf with {Touchpad}.",
      K_ACTION, APPLY_NOW, SP_MEMCARDS, true, NO_FIELD, NULL, 0, 0, NULL},
-};
-
-static const Row SATURN_CREDITS[] = {
-    /* About's credits: who made the app, the interface and the emulator (everyone else: Credits and licences) */
-    {NULL, "Made by", SwanStationPS5_TITLE "-PS5, by JJBurtenshaw.", K_INFO, APPLY_NOW, SP_CREDIT, true, NO_FIELD,
-     (const char *const[]){"JJBurtenshaw"}, 1, 0, NULL},
-    {NULL, "Interface", "The interface, SwanStationPS5's, by AngelXex.", K_INFO, APPLY_NOW, SP_CREDIT, true, NO_FIELD,
-     (const char *const[]){"AngelXex"}, 1, 0, NULL},
-    {NULL, "Emulator", "Ymir, the Sega Saturn emulator, by StrikerX3.", K_INFO, APPLY_NOW, SP_CREDIT, true, NO_FIELD,
-     (const char *const[]){"StrikerX3"}, 1, 0, NULL},
 };
 
 static const Row SATURN_PEOPLE[] = {
@@ -134,10 +125,10 @@ static const StationSwap STATION_SWAPS[] = {
     /* not yet: they save the game every frame, and Ymir's save states are much larger than SwanStation's */
     DROP(SYSTEM, "Rewind"),
     DROP(SYSTEM, "Run-ahead"),
-    SWAP(CONTROLS, "Touchpad shortcuts", STATION_HOTKEYS),
+    DROP(CONTROLS, "Touchpad shortcuts"),
     SWAP(ABOUT, "Version", SATURN_VERSION),
     DROP(ABOUT, "BIOS"),
-    SWAP(ABOUT, "Created by", SATURN_CREDITS),
+    DROP(ABOUT, "Created by"),
     DROP(ABOUT, "Check for updates"), /* SwanStationPS5's releases: YmirStation doesn't update itself */
     DROP(ABOUT, "Check when " SwanStationPS5_TITLE " starts"),
     /* the USB disc drive: copying and playing discs read PS1 discs only */

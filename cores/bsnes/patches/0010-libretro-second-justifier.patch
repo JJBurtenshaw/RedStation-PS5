@@ -1,0 +1,27 @@
+diff --git a/bsnes/target-libretro/program.cpp b/bsnes/target-libretro/program.cpp
+index e0069588e..fd9abaf51 100644
+--- a/bsnes/target-libretro/program.cpp
++++ b/bsnes/target-libretro/program.cpp
+@@ -455,13 +455,20 @@ auto pollInputDevices(uint port, uint device, uint input) -> int16
+ 
+ 		// CycleStation: the light guns. The Super Scope (in port 2) and the Justifier: the libretro light gun's point
+ 		// on the screen, in the PPU's pixels (cores/bsnes/patches/0004 has them take it as it is); off the screen,
+-		// past its left edge (the shot a reload takes). The second Justifier (4..7) isn't hooked up.
++		// past its left edge (the shot a reload takes). The second Justifier (Justifiers: inputs 4..7, the pink one,
++		// player 2's) is the light gun of the next libretro port (port 3: the frontend aims it with player 2's controller).
+ 		case SuperFamicom::ID::Device::SuperScope:
+ 		case SuperFamicom::ID::Device::Justifier:
++		case SuperFamicom::ID::Device::Justifiers:
+ 		{
+ 			const bool scope = device == SuperFamicom::ID::Device::SuperScope;
+-			if (!scope && input >= 4) // the second Justifier, not plugged in: off the screen, its buttons up
++			if (device == SuperFamicom::ID::Device::Justifier && input >= 4) // no second Justifier plugged in: off the screen, its buttons up
+ 				return input == 4 || input == 5 ? -16 : 0;
++			if (!scope && input >= 4) // the second Justifier: its own gun, as the first's (inputs 0..3)
++			{
++				libretro_port++;
++				input -= 4;
++			}
+ 			if (input == 0 || input == 1)
+ 			{
+ 				if (input_state(libretro_port, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN))

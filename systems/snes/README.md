@@ -231,7 +231,8 @@ Settings > Library > Download missing covers is on.
 | D-pad (or the left stick) | D-pad |
 
 **Light guns:** for a Super Scope or Justifier game, point the DualSense at the screen to aim (motion sensor), R2 fires,
-R3 re-centres the aim, and the menus are worked from the pad as usual. With Adaptive triggers on, R2 resists and then
+R3 re-centres the aim, and the menus are worked from the pad as usual. The Justifiers come as a pair: in Lethal
+Enforcers player 2 aims the second (the pink one) with the second controller, its crosshair in the next colour along. With Adaptive triggers on, R2 resists and then
 gives way like a gun's trigger. A game looks for its gun when it's switched on, so start it over rather than resume it
 if it was last played without one. In Lethal Enforcers, shoot the middle of the target on the Adjust Aim screen first:
 that shot sets your aim.

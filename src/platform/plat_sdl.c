@@ -549,11 +549,11 @@ bool plat_prepare_storage(char *error, size_t size)
     if (plat_unlock_disabled())
     {
         snprintf(error, size, "unlock turned off in Settings");
-        return ps5_data_listable();
+        return ps5_unlock_done();
     }
     /* The way that worked at the last start goes first, so a console that always answers the same way does not wait
      * for the others to stay silent (each takes a second or more). If it fails, the usual order runs. */
-    const bool lapy_first = !ps5_data_listable() && unlock_route_remembered() == UNLOCK_ROUTE_LAPY;
+    const bool lapy_first = !ps5_unlock_done() && unlock_route_remembered() == UNLOCK_ROUTE_LAPY;
     const char *route = "none";
     int status = -1;
     bool lapy_tried = false;
@@ -567,7 +567,7 @@ bool plat_prepare_storage(char *error, size_t size)
         }
         status = SwanStationPS5_elevate(&route);
         lapy_tried = true;
-        if (status == 0 && ps5_data_listable())
+        if (status == 0 && ps5_unlock_done())
             return true;
     }
     /* 1. etaHEN's jailbreak-on-demand (answered on 13.60). */
@@ -584,7 +584,7 @@ bool plat_prepare_storage(char *error, size_t size)
     if (!lapy_tried)
     {
         status = SwanStationPS5_elevate(&route);
-        if (status == 0 && ps5_data_listable())
+        if (status == 0 && ps5_unlock_done())
         {
             unlock_route_remember(UNLOCK_ROUTE_LAPY);
             return true;
@@ -771,8 +771,16 @@ void plat_poll(PadState pads[SwanStationPS5_MAX_PADS], bool *quit)
         p->ly = SDL_JoystickGetAxis(j, 1);
         p->rx = SDL_JoystickGetAxis(j, 2);
         p->ry = SDL_JoystickGetAxis(j, 3);
-        p->l2 = (uint8_t)((SDL_JoystickGetAxis(j, 4) + 32768) >> 8);
-        p->r2 = (uint8_t)((SDL_JoystickGetAxis(j, 5) + 32768) >> 8);
+        /* The triggers' axes run from -32768 at rest to 32767 pressed, but read 0 (half pressed) until a trigger
+         * first moves: until then, at rest (a driving game saw the brake and the gas half down from its start) */
+        static bool trigger_moved[SwanStationPS5_MAX_PADS][2];
+        const Sint16 a4 = SDL_JoystickGetAxis(j, 4), a5 = SDL_JoystickGetAxis(j, 5);
+        if (a4 != 0)
+            trigger_moved[i][0] = true;
+        if (a5 != 0)
+            trigger_moved[i][1] = true;
+        p->l2 = trigger_moved[i][0] ? (uint8_t)((a4 + 32768) >> 8) : 0;
+        p->r2 = trigger_moved[i][1] ? (uint8_t)((a5 + 32768) >> 8) : 0;
         int h = motion_on || touch_on ? pad_handle(i) : -1;
         if (h >= 0)
         {
@@ -1402,6 +1410,15 @@ void plat_set_fsr(bool on)
     vkp_set_fsr(on);
 #else
     (void)on;
+#endif
+}
+
+int plat_screen_height(void)
+{
+#if defined(SS5_CANVAS)
+    return vkp_screen_height();
+#else
+    return 0;
 #endif
 }
 
@@ -2548,17 +2565,35 @@ void plat_asset_path(char *out, size_t size, const char *relative)
 #endif
     static const char *const bases[] = {"/app0" STATION_ASSETS, "/system_ex/app/" SwanStationPS5_TITLE_ID STATION_ASSETS,
                                         "/data/homebrew/" SwanStationPS5_TITLE_ID STATION_ASSETS};
+    /* the first whose files can be read, checked again whenever the one chosen stops being readable: out of the
+     * sandbox (the unlock), /app0 may still be listed while its files can't be opened (Supermodel-PS5 rc20: no
+     * logo, no splash picture) */
     static int chosen = -1;
-    if (chosen < 0)
+    char probe[SwanStationPS5_PATH_MAX];
+    FILE *f = NULL;
+    if (chosen >= 0)
     {
+        path_join(probe, sizeof(probe), bases[chosen], "nocover.png");
+        f = fopen(probe, "rb");
+    }
+    if (f)
+        fclose(f);
+    else
+    {
+        const int before = chosen;
         chosen = 0;
         for (int i = 0; i < 3; ++i)
-            if (path_is_dir(bases[i]))
+        {
+            path_join(probe, sizeof(probe), bases[i], "nocover.png");
+            if ((f = fopen(probe, "rb")) != NULL)
             {
+                fclose(f);
                 chosen = i;
                 break;
             }
-        SwanStationPS5_log("assets: %s", bases[chosen]);
+        }
+        if (chosen != before)
+            SwanStationPS5_log("assets: %s", bases[chosen]);
     }
     path_join(out, size, bases[chosen], relative);
 #else

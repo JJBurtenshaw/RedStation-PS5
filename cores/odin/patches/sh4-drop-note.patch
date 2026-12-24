@@ -1,0 +1,23 @@
+--- a/src/odin/machine/cpu/sh4/sh4.cpp	2026-12-12 13:41:12.059786450 +0000
++++ b/src/odin/machine/cpu/sh4/sh4.cpp	2026-12-12 13:41:12.140271357 +0000
+@@ -35,6 +35,10 @@
+ #include <cstdio>
+ #include <cstdlib>
+ 
++/* OdinStation: each drop of the kept blocks goes to the log (cores/odin/odin_libretro.cpp) */
++extern "C" void odinstation_sh4_drop_note(const void *cpu, const void *code, unsigned code_used, unsigned blocks,
++                                          unsigned ops, unsigned long long dropped);
++
+ namespace odin {
+ 
+ namespace {
+@@ -628,6 +632,9 @@
+ 	if (m_blocks.empty()) {
+ 		return;
+ 	}
++	odinstation_sh4_drop_note(this, m_host ? reinterpret_cast<const void *>(m_host->address(0)) : nullptr,
++	                          m_host ? m_host->used() : 0, static_cast<unsigned>(m_blocks.size()),
++	                          static_cast<unsigned>(m_ops.size()), static_cast<unsigned long long>(m_dropped));
+ 	m_blocks.clear();
+ 	m_ops.clear();
+ 	m_words.clear();

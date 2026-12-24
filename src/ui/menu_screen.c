@@ -23,6 +23,27 @@
 #if defined(STATION_EMBEDDED)
 #include "../embed.h"
 int app_embedded_menu_end(int result); /* main.c: the in-game menu over the host's game ends with this */
+#else
+bool app_game_screenshot(int where, char *msg, size_t size); /* main.c: the game's picture kept (shot_page) */
+#define embedded_screenshot app_game_screenshot
+#endif
+#if defined(STATION_XBASED) && !defined(STATION_EMBEDDED)
+/* ChihiroStation: the game's cabinet controls on the Buttons page, as Supermodel's (cores/xbased/xbased_libretro.c) */
+#include "../embed.h"
+int xbased_retro_chihiro_buttons_count(void);
+const char *xbased_retro_chihiro_button_name(int index);
+int xbased_retro_chihiro_button_get(int index);
+void xbased_retro_chihiro_button_set(int index, int choice);
+void xbased_retro_chihiro_buttons_reset(void);
+#define embedded_buttons_count xbased_retro_chihiro_buttons_count
+#define embedded_button_name xbased_retro_chihiro_button_name
+#define embedded_button_get xbased_retro_chihiro_button_get
+#define embedded_button_set xbased_retro_chihiro_button_set
+#define embedded_buttons_reset xbased_retro_chihiro_buttons_reset
+#define embedded_button_choices(i) 0
+#define GAME_BUTTONS_PAGE 1
+#elif defined(STATION_EMBEDDED)
+#define GAME_BUTTONS_PAGE 1
 #endif
 
 #include <math.h>
@@ -44,9 +65,10 @@ enum Item
     MI_GUIDE,
     MI_COIN, /* Supermodel's shelf (STATION_EMBEDDED): the arcade board's coin and test buttons */
     MI_TEST,
+    MI_TEST_MENU, /* Enable Test Menu, Off or On for the game (app_test_menu_on): the D-pad's Test and Service */
     MI_BUTTONS, /* Supermodel's shelf: the game's buttons, changed (buttons_page) */
     MI_SCREENS, /* Supermodel's shelf, a game on two screens (Multi 32): the left one alone, or both */
-    MI_SHOT,    /* Supermodel's shelf: the game's picture kept, for the shelf, Details or a file (shot_page) */
+    MI_SHOT,    /* every app: the game's picture kept, for the shelf, Details or a file (shot_page) */
     MI_SETTINGS,
     MI_RESET,
     MI_QUIT,
@@ -103,6 +125,8 @@ static bool open_logged;
 
 void menu_open(void)
 {
+    for (int i = 0; i < SwanStationPS5_MAX_PADS; ++i)
+        plat_rumble(i, 0, 0); /* the game stops under the menu: so does its rumble */
     opened_us = plat_ticks_us();
     open_logged = false;
     M.cursor = MI_RESUME;
@@ -123,6 +147,15 @@ void menu_open(void)
 
 static bool item_shown_now(int i);
 
+/* Enable Test Menu turned over (X, left or right on its row): kept for the game at once */
+static void test_menu_toggle(void)
+{
+    const bool on = !app_test_menu_on();
+    app_test_menu_set(on);
+    app_toast(on ? tr("Test menu on: {Up} is Test, {Down} is Service") : tr("Test menu off"));
+    sfx_play(SFX_CLICK);
+}
+
 static bool item_shown(int i)
 {
     const uint64_t t0 = plat_ticks_us();
@@ -136,11 +169,13 @@ static bool item_shown(int i)
 static bool item_shown_now(int i)
 {
     int unlocked, total;
+    if (i == MI_TEST_MENU) /* the apps that offer it (STATION_TEST_MENU) and Supermodel's shelf */
+        return app_test_menu_offered();
 #if defined(STATION_EMBEDDED)
     if (i == MI_DISC || i == MI_AUTO || i == MI_CHEATS || i == MI_ACHIEVEMENTS || i == MI_GUIDE)
         return false;
-    if (i == MI_COIN)
-        return true;
+    if (i == MI_COIN) /* no Insert coin: the touchpad puts a coin in */
+        return false;
     if (i == MI_SHOT)
         return embedded_host_active();
     if (i == MI_SCREENS)
@@ -152,8 +187,17 @@ static bool item_shown_now(int i)
     if (i == MI_SAVE || i == MI_LOAD)
         return embedded_host_active() ? embedded_host_can_save() : true;
 #else
-    if (i == MI_COIN || i == MI_TEST || i == MI_BUTTONS || i == MI_SHOT || i == MI_SCREENS)
+#if defined(STATION_XBASED)
+    if (i == MI_BUTTONS) /* the game's cabinet controls (buttons_page) */
+        return app.game != NULL && xbased_retro_chihiro_buttons_count() > 0;
+#elif defined(STATION_MENU_REMAP)
+    if (i == MI_BUTTONS) /* Settings' button mapping, from the game */
+        return app.game != NULL;
+#endif
+    if (i == MI_COIN || i == MI_TEST || i == MI_BUTTONS || i == MI_SCREENS)
         return false;
+    if (i == MI_SHOT) /* the game's picture for the shelf, Details or a file: every app (app_game_screenshot) */
+        return app.game != NULL;
 #endif
 #if defined(SwanStationPS5_STATION)
     if (i == MI_CHEATS || i == MI_ACHIEVEMENTS) /* the PS1's cheat library; achievements later (ra_init) */
@@ -279,7 +323,7 @@ static void draw_slots(float x, float y, float w, bool active)
     plat_set_clip(0, 0, 0, 0);
 }
 
-#if defined(STATION_EMBEDDED)
+#if defined(GAME_BUTTONS_PAGE)
 /* The game's buttons: each one's pad button, changed with {Left} and {Right} at once (kept for the game by the host),
  * and Reset to defaults at the end. {Circle} goes back to the menu. */
 static void buttons_page(uint32_t pressed)
@@ -356,8 +400,12 @@ static void buttons_page(uint32_t pressed)
         }
         text_draw_fit(x + 24, y + 17, 28, FONT_REGULAR, TH_TEXT, ALIGN_LEFT, w * 0.55f, embedded_button_name(i));
         const int c = embedded_button_get(i);
-        const char *pill = embedded_button_choices(i) == 2 ? tr(c > 0 ? "On" : "Off")
-                           : c >= 0 && c < EMBED_PAD_BUTTON_COUNT ? tr(PAD[c]) : tr("Other");
+        if (embedded_button_choices(i) == 2) /* Invert left/right, up/down: a switch, as every on/off setting */
+        {
+            draw_switch(x + w - 16 - 34 * 2.1f, y + 15, 34, c > 0 ? 1.0f : 0.0f);
+            continue;
+        }
+        const char *pill = c >= 0 && c < EMBED_PAD_BUTTON_COUNT ? tr(PAD[c]) : tr("Other");
         draw_choice(x + w - 16, y + 12, 42, 22, TH_PILL, TH_TEXT_SOFT, pill);
     }
     static const int glyphs[] = {GLYPH_CROSS, GLYPH_CIRCLE};
@@ -366,7 +414,9 @@ static void buttons_page(uint32_t pressed)
     app_draw_toast();
 }
 
-/* Screenshot: the game's picture as the menu came up, kept for the shelf, for Details, or as a file */
+#endif
+
+/* Screenshot, in every app: the game's picture as the menu came up, kept for the shelf, for Details, or as a file */
 static void shot_page(uint32_t pressed)
 {
     static const struct
@@ -429,13 +479,49 @@ static void shot_page(uint32_t pressed)
     app_draw_hints(glyphs, labels, 2, NULL);
     app_draw_toast();
 }
-#endif
 
-#if !defined(STATION_EMBEDDED)
+/* the game menu's Quit to shelf, once confirmed (app_confirm_open) */
+static void menu_quit_confirmed(void)
+{
+    app_save_settings();
+    sfx_play(SFX_BACK);
+#if defined(STATION_EMBEDDED)
+    app_embedded_menu_end(EMBED_MENU_QUIT);
+    app.screen = SCREEN_GAME;
+#else
+    app_stop_game();
+    shelf_select_game(app.global.last_game);
+#endif
+}
+
+#if defined(STATION_EMBEDDED)
+/* the game menu's Reset, once confirmed (app_confirm_open): the host resets its board */
+static void menu_reset_confirmed(void)
+{
+    state_save_flush();
+    host_reset();
+    app.screen = SCREEN_GAME;
+}
+#else
 /* the game menu's Reset, once confirmed (app_confirm_open) */
 static void menu_reset_confirmed(void)
 {
     state_save_flush();
+#if defined(STATION_ODIN)
+    /* Odin's own way, its session started over: the board built again from its files (a Hikaru board reset in place,
+     * with the renderer kept, came back black: Virtual-On Force) */
+    if (app.game && app.game_index >= 0)
+    {
+        const int index = app.game_index;
+        const bool restart = app.global.restart_after_game;
+        SwanStationPS5_log("reset: the game started again");
+        app.global.restart_after_game = false; /* (not the app: only the game starts over) */
+        app_stop_game();
+        app.global.restart_after_game = restart;
+        app_start_game(index, false);
+        return;
+    }
+#endif
     if (app.md_bios_reload && app.game && app.game_index >= 0)
     {
         /* a BIOS is read when a game starts: start it again with the one just chosen */
@@ -455,12 +541,12 @@ static void menu_reset_confirmed(void)
 
 void menu_screen(uint32_t pressed)
 {
-#if defined(STATION_EMBEDDED)
     if (M.shot)
     {
         shot_page(pressed);
         return;
     }
+#if defined(GAME_BUTTONS_PAGE)
     if (M.buttons)
     {
         buttons_page(pressed);
@@ -505,6 +591,8 @@ void menu_screen(uint32_t pressed)
         sfx_play(SFX_CLICK);
     }
 #endif
+    if (M.cursor == MI_TEST_MENU && app_test_menu_offered() && (left || right))
+        test_menu_toggle();
     int discs = host_disc_count();
     if (M.cursor == MI_DISC && discs > 1 && (left || right))
     {
@@ -641,6 +729,29 @@ void menu_screen(uint32_t pressed)
             sfx_play(SFX_SELECT);
             app_open_settings(SCREEN_MENU);
             return;
+        case MI_TEST_MENU:
+            test_menu_toggle();
+            return;
+        case MI_SHOT:
+            sfx_play(SFX_SELECT);
+            M.shot = true;
+            M.shot_cursor = 0;
+            M.shot_y = 0;
+            return;
+#if defined(STATION_XBASED) && !defined(STATION_EMBEDDED)
+        case MI_BUTTONS: /* the game's cabinet controls (buttons_page) */
+            sfx_play(SFX_SELECT);
+            M.buttons = true;
+            M.button_cursor = 0;
+            M.button_y = 0;
+            M.button_scroll = 0;
+            return;
+#elif defined(STATION_MENU_REMAP) && !defined(STATION_EMBEDDED)
+        case MI_BUTTONS:
+            sfx_play(SFX_SELECT);
+            app_open_remap(SCREEN_MENU);
+            return;
+#endif
 #if defined(STATION_EMBEDDED)
         case MI_BUTTONS:
             sfx_play(SFX_SELECT);
@@ -657,12 +768,6 @@ void menu_screen(uint32_t pressed)
             sfx_play(SFX_CLICK);
             return;
         }
-        case MI_SHOT:
-            sfx_play(SFX_SELECT);
-            M.shot = true;
-            M.shot_cursor = 0;
-            M.shot_y = 0;
-            return;
         case MI_COIN:
         case MI_TEST:
             sfx_play(SFX_SELECT);
@@ -671,30 +776,17 @@ void menu_screen(uint32_t pressed)
             return;
 #endif
         case MI_RESET:
-#if defined(STATION_EMBEDDED)
-            state_save_flush();
-            host_reset();
-            app.screen = SCREEN_GAME;
-#else
-            /* asked first: what isn't saved is lost (menu_reset_confirmed) */
+            /* asked first, X to go ahead: what isn't saved is lost (menu_reset_confirmed) */
             app_confirm_open(ICON_REFRESH, "Reset the game?",
                              "The game starts again from the beginning, as when the console's reset button is pressed. "
                              "Anything you haven't saved will be lost.",
                              "Reset", menu_reset_confirmed);
-#endif
             return;
         case MI_QUIT:
-#if defined(STATION_EMBEDDED)
-            app_save_settings();
-            sfx_play(SFX_BACK);
-            app_embedded_menu_end(EMBED_MENU_QUIT);
-            app.screen = SCREEN_GAME;
-            return;
-#endif
-            app_save_settings();
-            sfx_play(SFX_BACK);
-            app_stop_game();
-            shelf_select_game(app.global.last_game);
+            /* asked first too (menu_quit_confirmed) */
+            app_confirm_open(ICON_DOOR_EXIT, "Quit to the shelf?",
+                             "The game stops and the shelf opens. Anything you haven't saved will be lost.", "Quit",
+                             menu_quit_confirmed);
             return;
         default:
             break;
@@ -713,6 +805,10 @@ void menu_screen(uint32_t pressed)
 
     /* the game: cover, title, serial, achievements */
     const Game *g = app.game;
+    /* A game started straight from launch (Reset and loading a state restart the app into it) never passed the shelf,
+     * which is what asks for the covers: ask for this one here */
+    if (g && !covers_get(app.game_index))
+        covers_update(app.game_index);
     PlatTexture *cover = g ? shelf_cover_or_none(app.game_index) : NULL;
     float cx = px + 48, cy = 56;
     if (cover)
@@ -728,13 +824,13 @@ void menu_screen(uint32_t pressed)
         text_draw_fit(cx, cy + 20, 32, FONT_BOLD, TH_TEXT, ALIGN_LEFT, px + pw - cx - 40, shelf_game_title(g));
         /* the serial and the storage, as pills like the shelf's (the second wraps if it does not fit) */
         char folder[64];
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
         shelf_controls_tag(g, folder, sizeof(folder)); /* its controls, as the shelf shows them */
 #else
         shelf_folder_tag(g, folder, sizeof(folder));
 #endif
-#if defined(STATION_EMBEDDED)
-        const char *tags[2] = {g->board, folder}; /* its arcade board, as on the shelf */
+#if defined(STATION_ARCADE_SHELF)
+        const char *tags[2] = {g->board, folder[0] ? folder : g->media}; /* its board, as on the shelf; NaomiStation: its media */
 #else
         const char *tags[2] = {g->serial[0] ? g->serial : STATION_NO_SERIAL_TAG, folder};
 #endif
@@ -773,6 +869,7 @@ void menu_screen(uint32_t pressed)
         {"Cheats", ICON_CODE},           {"Achievements", ICON_TROPHY},
         {"Manual", ICON_BOOKS},          {"Guide", ICON_FILE_TEXT},
         {"Insert coin", ICON_PLUS},      {"Test menu", ICON_CPU},
+        {"Enable Test Menu", ICON_CPU},
         {"Buttons", ICON_DEVICE_GAMEPAD_2},
         {"Screens", ICON_DEVICE_TV},
         {"Screenshot", ICON_PHOTO},
@@ -833,6 +930,15 @@ void menu_screen(uint32_t pressed)
             value[0] = '\0';
         }
 #endif
+        else if (i == MI_TEST_MENU) /* a switch, as every on/off setting */
+        {
+            static float test_t = -1.0f;
+            const float target = app_test_menu_on() ? 1.0f : 0.0f;
+            if (test_t < 0)
+                test_t = target;
+            anim_approach(&test_t, target, app.dt, TH_SNAP);
+            draw_switch(x + w - 16 - 34 * 2.1f, y + 15, 34, test_t);
+        }
         else if (i == MI_DISC)
         {
             snprintf(value, sizeof(value), tr("%d of %d"), M.disc_choice + 1, discs);

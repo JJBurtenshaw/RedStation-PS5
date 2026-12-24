@@ -1,0 +1,168 @@
+diff --git a/io.c b/io.c
+index 78a161d..9c9e2d2 100644
+--- a/io.c
++++ b/io.c
+@@ -316,6 +316,8 @@ void process_device(char * device_type, io_port * port)
+ 			port->device_type = type;
+ 			port->device.gun.x = port->device.gun.y = -1;
+ 			port->device.gun.buttons = 0;
++			port->device.gun.x2 = port->device.gun.y2 = -1;
++			port->device.gun.buttons2 = 0;
+ 			port->device.gun.wide = 1;
+ 			port->device.gun.x_offset = type == IO_MENACER ? 64 : 0;
+ 			port->device.gun.y_offset = 0;
+@@ -453,7 +455,7 @@ static void gun_offsets(io_port *port, const char *name)
+ }
+ 
+ //where the VDP is to see the gun: only with TH's interrupt on (the port's control bit 7), and for the Justifiers only
+-//while TH is held low, and for the first of the two (TR low; the second one isn't there)
++//while TH is held low, the first of the two with TR low, the second (player 2's) with TR high
+ static void gun_arm(io_port *port)
+ {
+ 	if (!gun_vdp || (port->device_type != IO_MENACER && port->device_type != IO_JUSTIFIER)) {
+@@ -461,15 +463,17 @@ static void gun_arm(io_port *port)
+ 	}
+ 	int16_t line = -1;
+ 	uint16_t hc = 0;
+-	if ((port->control & 0x80) && port->device.gun.x >= 0 && port->device.gun.y >= 0) {
+-		uint8_t driven = port->output & port->control;
+-		if (port->device_type == IO_MENACER || !(driven & 0x60) /* TH and TR low */) {
+-			int x = port->device.gun.x;
++	uint8_t driven = port->output & port->control;
++	uint8_t second = port->device_type == IO_JUSTIFIER && (driven & 0x20); //TR high: the second Justifier
++	int16_t gx = second ? port->device.gun.x2 : port->device.gun.x, gy = second ? port->device.gun.y2 : port->device.gun.y;
++	if ((port->control & 0x80) && gx >= 0 && gy >= 0) {
++		if (port->device_type == IO_MENACER || !(driven & 0x40) /* TH low */) {
++			int x = gx;
+ 			if (port->device_type == IO_MENACER) {
+ 				//the Menacer's raw position is scaled up by the games
+ 				x = x * 289 / 320;
+ 			}
+-			line = port->device.gun.y + port->device.gun.y_offset;
++			line = gy + port->device.gun.y_offset;
+ 			hc = x / 2 + port->device.gun.x_offset;
+ 			if (line < 0) {
+ 				line = -1;
+@@ -479,6 +483,17 @@ static void gun_arm(io_port *port)
+ 	vdp_set_gun(gun_vdp, line, hc);
+ }
+ 
++void io_port_gun2(io_port *port, int16_t x, int16_t y, uint8_t buttons)
++{
++	if (port->device_type != IO_JUSTIFIER) {
++		return;
++	}
++	port->device.gun.x2 = x;
++	port->device.gun.y2 = y;
++	port->device.gun.buttons2 = buttons;
++	gun_arm(port);
++}
++
+ void io_port_gun(io_port *port, int16_t x, int16_t y, uint8_t buttons, uint8_t wide)
+ {
+ 	if (port->device_type != IO_MENACER && port->device_type != IO_JUSTIFIER) {
+@@ -1803,13 +1818,14 @@ uint8_t io_data_read(io_port * port, uint32_t current_cycle)
+ 		break;
+ 	case IO_JUSTIFIER:
+ 	{
+-		//MegaStation: with TH held high, no gun answers; otherwise TR picks the gun (low: the first): D0 its trigger,
+-		//D1 its Start (active low), TL, TR and TH 1, Left and Right 0. Only TH and TR driven as outputs count.
++		//MegaStation: with TH held high, no gun answers; otherwise TR picks the gun (low: the first, high: the second,
++		//player 2's): D0 its trigger, D1 its Start (active low), TL, TR and TH 1, Left and Right 0. Only TH and TR driven
++		//as outputs count.
+ 		uint8_t driven = port->output & port->control;
+ 		if (driven & TH) {
+ 			input = 0x30;
+ 		} else if (driven & TR) {
+-			input = 0x73;
++			input = 0x70 | (port->device.gun.buttons2 & GUN_TRIGGER ? 0 : 0x01) | (port->device.gun.buttons2 & GUN_START ? 0 : 0x02);
+ 		} else {
+ 			input = 0x70 | (port->device.gun.buttons & GUN_TRIGGER ? 0 : 0x01) | (port->device.gun.buttons & GUN_START ? 0 : 0x02);
+ 		}
+diff --git a/io.h b/io.h
+index 5d8bfb2..7ebb9b8 100644
+--- a/io.h
++++ b/io.h
+@@ -85,6 +85,9 @@ struct io_port {
+ 			int16_t  y_offset;
+ 			uint8_t  buttons;   //GUN_* below
+ 			uint8_t  wide;      //the screen is 320 pixels wide (H40), not 256
++			int16_t  x2;        //MegaStation: the second Justifier (the pink one, player 2's): where it's aimed (-1: off
++			int16_t  y2;        //the screen, or not there) and its buttons
++			uint8_t  buttons2;
+ 		} gun;
+ 		struct {
+ 			io_port  *ports;
+@@ -187,6 +190,7 @@ void io_serialize(io_port *port, serialize_buffer *buf);
+ struct vdp_context;
+ void io_set_gun_vdp(struct vdp_context *vdp);
+ void io_port_gun(io_port *port, int16_t x, int16_t y, uint8_t buttons, uint8_t wide);
++void io_port_gun2(io_port *port, int16_t x, int16_t y, uint8_t buttons);
+ //MegaStation: the Sega VR headset (port 2): where the head points (degrees: yaw 0-359.x, pitch -30 down to 30 up), and
+ //which eye a frame just finished is for (-1: no game reading the headset)
+ void io_segavr_set_head(float yaw, float pitch);
+diff --git a/libblastem.c b/libblastem.c
+index 9d72b12..495e03c 100644
+--- a/libblastem.c
++++ b/libblastem.c
+@@ -1826,29 +1826,38 @@ static void poll_gun(void)
+ 	int active_w = h40 ? 320 : 256;
+ 	int frame_w = active_w + BORDER_LEFT + BORDER_RIGHT - (int)(overscan_left + overscan_right);
+ 	int frame_h = (video_standard == VID_NTSC ? 243 : 294) - (int)(overscan_top + overscan_bot);
+-	int sx = retro_input_state(1, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X);
+-	int sy = retro_input_state(1, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y);
+-	uint8_t reload = retro_input_state(1, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_RELOAD) != 0;
+-	uint8_t off = reload || retro_input_state(1, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN);
+-	int x = (sx + 0x7FFF) * frame_w / 0xFFFE + (int)overscan_left - BORDER_LEFT;
+-	int y = (sy + 0x7FFF) * frame_h / 0xFFFE + (int)overscan_top - vdp->border_top;
+-	if (off || x < 0 || x >= active_w || y < 0 || y >= vdp->inactive_start) {
+-		x = y = -1;
+-	}
+-	uint8_t buttons = 0;
+-	if (reload || retro_input_state(1, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER)) {
+-		buttons |= GUN_TRIGGER;
+-	}
+-	if (retro_input_state(1, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_AUX_A)) {
+-		buttons |= GUN_A;
+-	}
+-	if (retro_input_state(1, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_AUX_B)) {
+-		buttons |= GUN_B;
+-	}
+-	if (retro_input_state(1, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_START)) {
+-		buttons |= GUN_START;
++	//the gun of libretro's port 2, and for a Justifier the second one (player 2's) from port 3
++	for (unsigned gun = 0; gun < (port->device_type == IO_JUSTIFIER ? 2u : 1u); gun++)
++	{
++		const unsigned lr = 1 + gun;
++		int sx = retro_input_state(lr, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X);
++		int sy = retro_input_state(lr, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y);
++		uint8_t reload = retro_input_state(lr, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_RELOAD) != 0;
++		uint8_t off = reload || retro_input_state(lr, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN);
++		int x = (sx + 0x7FFF) * frame_w / 0xFFFE + (int)overscan_left - BORDER_LEFT;
++		int y = (sy + 0x7FFF) * frame_h / 0xFFFE + (int)overscan_top - vdp->border_top;
++		if (off || x < 0 || x >= active_w || y < 0 || y >= vdp->inactive_start) {
++			x = y = -1;
++		}
++		uint8_t buttons = 0;
++		if (reload || retro_input_state(lr, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER)) {
++			buttons |= GUN_TRIGGER;
++		}
++		if (retro_input_state(lr, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_AUX_A)) {
++			buttons |= GUN_A;
++		}
++		if (retro_input_state(lr, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_AUX_B)) {
++			buttons |= GUN_B;
++		}
++		if (retro_input_state(lr, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_START)) {
++			buttons |= GUN_START;
++		}
++		if (gun) {
++			io_port_gun2(port, x, y, buttons);
++		} else {
++			io_port_gun(port, x, y, buttons, h40);
++		}
+ 	}
+-	io_port_gun(port, x, y, buttons, h40);
+ }
+ 
+ static void poll_input(void)

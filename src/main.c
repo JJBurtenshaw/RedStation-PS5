@@ -61,8 +61,26 @@
 #include <SDL2/SDL.h>
 #include <string.h>
 #include <time.h>
+#include "embed.h" /* (EmbedProgressFn: copy_file's, which OdinStation uses too) */
+#if defined(STATION_CHIHIRO)
+/* ChihiroStation's cabinet buttons, as the D-pad gave them (play's arcade pads): frames left of each, per pad */
+static int arcade_test_frames[SwanStationPS5_MAX_PADS], arcade_service_frames[SwanStationPS5_MAX_PADS];
+/* the pads as the core gets them: L3 and R3 are the cabinet's Test and Service there, so the sticks' own clicks are
+ * taken off and only the D-pad's Test and Service put on */
+static void arcade_cabinet_buttons(PadState *pads)
+{
+    for (int i = 0; i < SwanStationPS5_MAX_PADS; ++i)
+    {
+        pads[i].buttons &= ~(BIT(BTN_L3) | BIT(BTN_R3));
+        if (arcade_test_frames[i] > 0)
+            pads[i].buttons |= BIT(BTN_L3), --arcade_test_frames[i];
+        if (arcade_service_frames[i] > 0)
+            pads[i].buttons |= BIT(BTN_R3), --arcade_service_frames[i];
+    }
+}
+#endif
+
 #if defined(STATION_EMBEDDED)
-#include "embed.h"
 /* Inside another app (src/embed.h): the game picked on the shelf, handed to the host by station_embedded_run */
 static char embedded_path[SwanStationPS5_PATH_MAX];
 static char embedded_set[SwanStationPS5_PATH_MAX]; /* the set picked in the game's version menu (coverflow.c) */
@@ -105,6 +123,30 @@ void embedded_screens_set(bool both)
         return;
     embedded_screens_now = both ? 2 : 1;
     embedded_menu->screens_set(both, embedded_menu->user);
+}
+
+/* Enable Test Menu (app_test_menu_on): the host keeps it for its game; 0 as the host said as the menu opened, else 1
+ * off or 2 on, as chosen while it is open */
+static int embedded_test_menu_now;
+
+bool app_test_menu_offered(void)
+{
+    return embedded_menu && embedded_menu->test_menu_set;
+}
+
+bool app_test_menu_on(void)
+{
+    if (!app_test_menu_offered())
+        return false;
+    return embedded_test_menu_now ? embedded_test_menu_now == 2 : embedded_menu->test_menu;
+}
+
+void app_test_menu_set(bool on)
+{
+    if (!app_test_menu_offered())
+        return;
+    embedded_test_menu_now = on ? 2 : 1;
+    embedded_menu->test_menu_set(on, embedded_menu->user);
 }
 
 const char *embedded_button_name(int index)
@@ -185,9 +227,207 @@ bool embedded_host_capture(uint8_t *rgba, int w, int h)
     return true;
 }
 
+#elif defined(STATION_TEST_MENU)
+/* Enable Test Menu (app_test_menu_on), off at first and kept for each game in <user>/test-menu.ini: a line
+ * "<game's id>=1" for each game it is on for */
+static bool test_menu_on;
+static char test_menu_id[sizeof(((Game *)0)->id)];
+
+static void test_menu_file(char *out, size_t size)
+{
+    path_join(out, size, app.paths.user, "test-menu.ini");
+}
+
+/* as a game starts (app_start_game) */
+static void test_menu_load(const Game *g)
+{
+    char path[SwanStationPS5_PATH_MAX];
+    test_menu_file(path, sizeof(path));
+    str_copy(test_menu_id, sizeof(test_menu_id), g ? g->id : "");
+    test_menu_on = test_menu_id[0] && config_peek_bool_or(path, test_menu_id, false);
+    if (test_menu_on)
+        SwanStationPS5_log("test menu: on for %s (D-pad up: Test, D-pad down: Service)", test_menu_id);
+}
+
+bool app_test_menu_offered(void)
+{
+    return app.game != NULL && test_menu_id[0];
+}
+
+bool app_test_menu_on(void)
+{
+    return test_menu_on && app_test_menu_offered();
+}
+
+void app_test_menu_set(bool on)
+{
+    if (!app_test_menu_offered())
+        return;
+    test_menu_on = on;
+    /* the file again: the other games' lines as they were, this game's only when it is on */
+    char path[SwanStationPS5_PATH_MAX], temp[SwanStationPS5_PATH_MAX + 8];
+    test_menu_file(path, sizeof(path));
+    snprintf(temp, sizeof(temp), "%s.tmp", path);
+    FILE *in = fopen(path, "r"), *out = fopen(temp, "w");
+    if (!out)
+    {
+        if (in)
+            fclose(in);
+        SwanStationPS5_log("test menu: couldn't write %s", temp);
+        return;
+    }
+    const size_t n = strlen(test_menu_id);
+    char line[256];
+    while (in && fgets(line, sizeof(line), in))
+        if (!(strncmp(line, test_menu_id, n) == 0 && line[n] == '=') && line[0] != '\n')
+            fputs(line, out);
+    if (in)
+        fclose(in);
+    if (on)
+        fprintf(out, "%s=1\n", test_menu_id);
+    const bool ok = fclose(out) == 0 && rename(temp, path) == 0;
+    SwanStationPS5_log("test menu: %s for %s%s", on ? "on" : "off", test_menu_id, ok ? "" : " (not kept: the file failed)");
+}
+
+#else
+bool app_test_menu_offered(void)
+{
+    return false;
+}
+
+bool app_test_menu_on(void)
+{
+    return false;
+}
+
+void app_test_menu_set(bool on)
+{
+    (void)on;
+}
+#endif
+/* The in-game menu's Screenshot, in every app (menu_screen.c, shot_page) */
 void *tdefl_write_image_to_png_file_in_memory(const void *image, int w, int h, int num_chans, size_t *len_out);
 void mz_free(void *p);
 
+/* A picture of the game (a PNG) kept: for the shelf (as a cover picked by hand), for Details, or as a file in
+ * screenshots/ (the in-game menu's Screenshot); freed here */
+static bool shot_keep(int where, const Game *g, void *png, size_t len, char *msg, size_t size)
+{
+    bool ok = false;
+    char path[SwanStationPS5_PATH_MAX], dir[SwanStationPS5_PATH_MAX], name[128];
+    if (where == SHOT_DETAILS)
+    {
+        ok = art_set_own(g, ART_SNAP, png, len);
+        str_copy(msg, size, tr(ok ? "Details will show this picture" : "Couldn't keep the picture for Details"));
+    }
+    else
+    {
+        if (where == SHOT_SHELF)
+        {
+            /* as a cover picked by hand (Details, then Square): covers/custom/<key>.png, ahead of any other */
+            char key[80];
+            covers_custom_dir(dir, sizeof(dir));
+            library_cover_key(g, key, sizeof(key));
+            static const char *const exts[] = {"png", "jpg", "jpeg"};
+            for (int i = 0; i < 3; ++i)
+            {
+                snprintf(name, sizeof(name), "%s.%s", key, exts[i]);
+                path_join(path, sizeof(path), dir, name);
+                remove(path);
+            }
+            snprintf(name, sizeof(name), "%s.png", key);
+        }
+        else
+        {
+            /* <root>/screenshots/<game>-<date>-<time>.png */
+            path_join(dir, sizeof(dir), app.paths.root, STATION_SCREENSHOTS);
+            char base[64] = "game";
+            if (g)
+#if defined(STATION_EMBEDDED)
+                str_copy(base, sizeof(base), g->set[0] ? g->set : g->id);
+#else
+                str_copy(base, sizeof(base), g->id);
+#endif
+            const time_t now = time(NULL);
+            struct tm tm;
+            localtime_r(&now, &tm);
+            snprintf(name, sizeof(name), "%s-%04d%02d%02d-%02d%02d%02d.png", base, tm.tm_year + 1900, tm.tm_mon + 1,
+                     tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
+        }
+        make_dirs(dir);
+        path_join(path, sizeof(path), dir, name);
+        FILE *f = fopen(path, "wb");
+        ok = f && fwrite(png, 1, len, f) == len;
+        if (f && fclose(f) != 0)
+            ok = false;
+        if (!ok)
+            remove(path);
+        if (ok && where == SHOT_SHELF)
+        {
+            /* every set of the game that shows this picture: the one played can be a version hidden behind the
+             * shelf's own (Air Rescue's arescue under arescueu) */
+            char key[80], other[80];
+            library_cover_key(g, key, sizeof(key));
+            for (int i = 0; i < app.library.count; ++i)
+            {
+                library_cover_key(&app.library.games[i], other, sizeof(other));
+                if (!strcmp(key, other))
+                    covers_reload(i);
+            }
+        }
+        if (where == SHOT_SHELF)
+            str_copy(msg, size, tr(ok ? "The shelf will show this picture" : "Couldn't keep the picture for the shelf"));
+        else if (ok)
+            snprintf(msg, size, tr("Saved to %s"), path);
+        else
+            str_copy(msg, size, tr("Couldn't save the screenshot"));
+        SwanStationPS5_log("screenshot: %s %s", path, ok ? "written" : "failed");
+    }
+    mz_free(png);
+    return ok;
+}
+
+#if !defined(STATION_EMBEDDED)
+/* The in-game menu's Screenshot (menu_screen.c, as Supermodel-PS5's: every Station app): the game's last frame, kept for the shelf, for
+ * Details or as a file */
+bool app_game_screenshot(int where, char *msg, size_t size)
+{
+    const Game *g = app.game;
+    if (!g)
+    {
+        str_copy(msg, size, tr("There's no picture of the game to keep"));
+        return false;
+    }
+    int gx, gy, w, h;
+    plat_game_rect(&gx, &gy, &w, &h);
+    if (w <= 0 || h <= 0)
+        w = 640, h = 480;
+    if (w > 1280) /* (as big as a poster needs, the game's shape kept) */
+    {
+        h = h * 1280 / w;
+        w = 1280;
+    }
+    uint8_t *rgba = malloc((size_t)w * h * 4);
+    if (!rgba || !host_capture(rgba, w, h))
+    {
+        free(rgba);
+        str_copy(msg, size, tr("There's no picture of the game to keep"));
+        return false;
+    }
+    for (size_t i = 0, n = (size_t)w * h; i < n; ++i) /* RGBA to RGB, in place */
+        memmove(rgba + i * 3, rgba + i * 4, 3);
+    size_t len = 0;
+    void *png = tdefl_write_image_to_png_file_in_memory(rgba, w, h, 3, &len);
+    free(rgba);
+    if (!png)
+    {
+        str_copy(msg, size, tr("Couldn't keep the picture"));
+        return false;
+    }
+    return shot_keep(where, g, png, len, msg, size);
+}
+#endif
+#if defined(STATION_EMBEDDED)
 bool embedded_screenshot(int where, char *msg, size_t size)
 {
     const EmbedMenu *m = embedded_menu;
@@ -240,74 +480,7 @@ bool embedded_screenshot(int where, char *msg, size_t size)
         str_copy(msg, size, tr("Couldn't keep the picture"));
         return false;
     }
-    bool ok = false;
-    char path[SwanStationPS5_PATH_MAX], dir[SwanStationPS5_PATH_MAX], name[128];
-    if (where == SHOT_DETAILS)
-    {
-        ok = art_set_own(g, ART_SNAP, png, len);
-        str_copy(msg, size, tr(ok ? "Details will show this picture" : "Couldn't keep the picture for Details"));
-    }
-    else
-    {
-        if (where == SHOT_SHELF)
-        {
-            /* as a cover picked by hand (Details, then Square): covers/custom/<key>.png, ahead of any other */
-            char key[80];
-            covers_custom_dir(dir, sizeof(dir));
-            library_cover_key(g, key, sizeof(key));
-            static const char *const exts[] = {"png", "jpg", "jpeg"};
-            for (int i = 0; i < 3; ++i)
-            {
-                snprintf(name, sizeof(name), "%s.%s", key, exts[i]);
-                path_join(path, sizeof(path), dir, name);
-                remove(path);
-            }
-            snprintf(name, sizeof(name), "%s.png", key);
-        }
-        else
-        {
-            /* <root>/screenshots/<game>-<date>-<time>.png */
-            path_join(dir, sizeof(dir), app.paths.root, STATION_SCREENSHOTS);
-            char base[64] = "game";
-            if (g)
-                str_copy(base, sizeof(base), g->set[0] ? g->set : g->id);
-            const time_t now = time(NULL);
-            struct tm tm;
-            localtime_r(&now, &tm);
-            snprintf(name, sizeof(name), "%s-%04d%02d%02d-%02d%02d%02d.png", base, tm.tm_year + 1900, tm.tm_mon + 1,
-                     tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
-        }
-        make_dirs(dir);
-        path_join(path, sizeof(path), dir, name);
-        FILE *f = fopen(path, "wb");
-        ok = f && fwrite(png, 1, len, f) == len;
-        if (f && fclose(f) != 0)
-            ok = false;
-        if (!ok)
-            remove(path);
-        if (ok && where == SHOT_SHELF)
-        {
-            /* every set of the game that shows this picture: the one played can be a version hidden behind the
-             * shelf's own (Air Rescue's arescue under arescueu) */
-            char key[80], other[80];
-            library_cover_key(g, key, sizeof(key));
-            for (int i = 0; i < app.library.count; ++i)
-            {
-                library_cover_key(&app.library.games[i], other, sizeof(other));
-                if (!strcmp(key, other))
-                    covers_reload(i);
-            }
-        }
-        if (where == SHOT_SHELF)
-            str_copy(msg, size, tr(ok ? "The shelf will show this picture" : "Couldn't keep the picture for the shelf"));
-        else if (ok)
-            snprintf(msg, size, tr("Saved to %s"), path);
-        else
-            str_copy(msg, size, tr("Couldn't save the screenshot"));
-        SwanStationPS5_log("screenshot: %s %s", path, ok ? "written" : "failed");
-    }
-    mz_free(png);
-    return ok;
+    return shot_keep(where, g, png, len, msg, size);
 }
 #endif
 static bool sound_low_reset; /* a game started: Low sound delay back to one frame (see the pacing) */
@@ -1822,6 +1995,9 @@ static bool opened_by_daemon;  /* the disc daemon started the app (payload/discd
 static char launch_rom[SwanStationPS5_PATH_MAX];
 static bool exit_after_game;
 static bool started_from_argument;
+#if defined(STATION_XBASED)
+static uint64_t launch_pending_until; /* a reset or a state's game not on the shelf yet (its NFS share still read) */
+#endif
 static uint64_t app_started_us;
 
 /* Top right, one message at a time: slides in, holds, fades. */
@@ -2049,6 +2225,40 @@ static bool speed_changed; /* fast forward or rewind: not the game's normal spee
 
 static BlackFramePhase black_frame_phase;
 
+#if defined(STATION_XBASED)
+/* ChihiroStation: from the boot until the game's first picture, a card at the bottom with a moving bar (xbased
+ * says nothing of how far along it is: it reads the disc as the game asks) */
+bool xbased_retro_chihiro_booting(void);
+
+static void draw_core_loading(void)
+{
+    static uint64_t since;
+    if (!xbased_retro_chihiro_booting())
+    {
+        since = 0;
+        return;
+    }
+    const uint64_t now = plat_ticks_us();
+    if (!since)
+        since = now;
+    const float t = (now - since) / 1e6f;
+    if (t < 0.6f)
+        return; /* (a quick start shows none) */
+    const float a = fminf((t - 0.6f) / 0.3f, 1.0f);
+    const float w = 520, h = 96, x = plat_width() * 0.5f - w * 0.5f, y = plat_height() - h - 72;
+    draw_rrect(x, y, w, h, TH_RADIUS, argb_alpha(TH_CARD_A(0xe8), a));
+    char line[64];
+    snprintf(line, sizeof(line), "%s  %d s", tr("Loading the game..."), (int)t);
+    text_draw(x + 28, y + 22, 26, FONT_BOLD, argb_alpha(TH_TEXT, a), ALIGN_LEFT, line);
+    const float bx = x + 28, by = y + h - 30, bw = w - 56, seg = bw * 0.28f;
+    draw_rrect(bx, by, bw, 8, 4, argb_alpha(0x40ffffffu, a));
+    const float phase = fmodf(t * 0.6f, 1.0f), sx = bx - seg + (bw + seg) * phase;
+    const float l = fmaxf(sx, bx), r = fminf(sx + seg, bx + bw);
+    if (r > l)
+        draw_rrect(l, by, r - l, 8, 4, argb_alpha(TH_FOCUS | 0xff000000u, a));
+}
+#endif
+
 void app_draw_game(uint8_t dim)
 {
 #if defined(STATION_EMBEDDED)
@@ -2122,6 +2332,9 @@ void app_draw_game(uint8_t dim)
         controls_draw_crosshair(&app.settings, gx, gy, gw, gh); /* the app draws it: every core, every style */
 #endif
         draw_timer();
+#if defined(STATION_XBASED)
+        draw_core_loading();
+#endif
     }
 }
 
@@ -3215,10 +3428,367 @@ static const char *menu_combo_hint(void)
                                         : "Hold {Touchpad} + {R3} to open the game menu.";
 }
 
+#if defined(STATION_GAME_HELP)
+/* ---------------------------------------------------------------- the buttons' help as a game starts */
+
+/* Settings > Controls > Help when a game starts: a panel at the bottom left, fading in and out (Supermodel-PS5's) */
+static uint32_t help_start, help_until;
+
+static void game_help_show(void)
+{
+    static const float SECONDS[] = {0, 3, 5, 10, 15};
+    const int k = app.global.game_help >= 0 && app.global.game_help < 5 ? app.global.game_help : 2;
+    help_start = SDL_GetTicks();
+    help_until = k ? help_start + (uint32_t)(SECONDS[k] * 1000.0f) : 0;
+}
+
+static void game_help_draw(void)
+{
+    const uint32_t now = SDL_GetTicks();
+    if (!help_until || app.screen != SCREEN_GAME || !app.game)
+        return;
+    if (now >= help_until)
+    {
+        help_until = 0;
+        return;
+    }
+    static const char *const COMBOS[] = {"{Touchpad} + {R3}", "{L3} + {R3}", "{Options} + {Touchpad}"};
+    char menu[96];
+    const char *combo = COMBOS[app.global.menu_combo >= 0 && app.global.menu_combo < 3 ? app.global.menu_combo : 1];
+    if (app.global.menu_hold)
+        snprintf(menu, sizeof(menu), "%s %s", combo, tr("(hold)"));
+    else
+        str_copy(menu, sizeof(menu), combo);
+    const char *lines[5][2] = {{menu, tr("Game menu")}, {"{Touchpad}", tr("Insert coin")}, {"{Options}", tr("Start")}};
+    int n = 3;
+#if defined(STATION_TEST_MENU)
+    /* Enable Test Menu on for the game (the game menu): the D-pad's up is Test, its down Service; off, R3 is Service */
+    if (app_test_menu_on())
+    {
+        lines[n][0] = "{Up}", lines[n++][1] = tr("Test menu");
+        lines[n][0] = "{Down}", lines[n++][1] = tr("Service");
+    }
+#if !defined(STATION_CHIHIRO) /* (ChihiroStation's Service is the D-pad's alone) */
+    else
+        lines[n][0] = "{R3}", lines[n++][1] = tr("Service");
+#endif
+#else
+    static char test[48];
+    snprintf(test, sizeof(test), "{Up} %s", tr("(hold)")); /* the core's TestButton: D-pad up held a second */
+    lines[n][0] = test, lines[n++][1] = tr("Test menu");
+#if defined(STATION_CHIHIRO)
+    static char service[48];
+    snprintf(service, sizeof(service), "{Down} %s", tr("(hold)")); /* ChihiroStation: Service on the D-pad, not R3 */
+    lines[n][0] = service, lines[n++][1] = tr("Service");
+#else
+    lines[n][0] = "{R3}", lines[n++][1] = tr("Service");
+#endif
+#endif
+    const float shown = (now - help_start) / 1000.0f, left = (help_until - now) / 1000.0f;
+    const float a = left < 0.4f ? left / 0.4f : shown < 0.25f ? shown / 0.25f : 1.0f;
+    const float size = 26.0f, line = 42.0f, pad = 24.0f, gap = 28.0f;
+    float key_w = 0, name_w = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        key_w = fmaxf(key_w, text_width(size, FONT_BOLD, lines[i][0]));
+        name_w = fmaxf(name_w, text_width(size, FONT_REGULAR, lines[i][1]));
+    }
+    const float w = pad * 2 + key_w + gap + name_w, h = pad * 2 + line * n - (line - size);
+    const float x = 48.0f, y = (float)plat_height() - 48.0f - h;
+    draw_set_glyph_alpha(a);
+    draw_rrect(x, y, w, h, 18.0f, argb_alpha(0xe0181c24u, a));
+    for (int i = 0; i < n; ++i)
+    {
+        const float ly = y + pad + i * line;
+        text_draw(x + pad, ly, size, FONT_BOLD, argb_alpha(theme.focus | 0xff000000u, a), ALIGN_LEFT, lines[i][0]);
+        text_draw(x + pad + key_w + gap, ly, size, FONT_REGULAR, argb_alpha(0xffffffffu, a), ALIGN_LEFT, lines[i][1]);
+    }
+    draw_set_glyph_alpha(1.0f);
+}
+#endif
+
+#if defined(STATION_ARCADE_SETS)
+/* ---------------------------------------------------------------- a game on an NFS share: copied first */
+
+/* A game on an NFS share is copied to the console before it starts, with its parent's set, the BIOS and the shared
+ * sets it takes files from (cores/odin/odin_libretro.cpp, retro_odinstation_sets_of): Odin reads its files whole as it
+ * builds the board, and the shelf shows how far the copy is instead of a frozen picture (NaomiStation's too: a
+ * cartridge game's sets, src/core/naomi_games.c, arcade_sets_of). The copies go in
+ * <cache>/nfs-game, which keeps the last game's only: starting it again copies nothing. */
+static bool copy_file(const char *from, const char *to, EmbedProgressFn progress, void *user, char *error, size_t size);
+#if defined(STATION_ODIN)
+int odin_retro_odinstation_sets_of(const char *list_path, const char *name, char *out, size_t size);
+#else
+int arcade_sets_of(const char *name, char *out, size_t size); /* src/core/naomi_games.c, chihiro_games.c */
+#endif
+
+#define NFS_COPY_SETS 12
+
+static struct
+{
+    bool active;                       /* the screen shows the copy */
+    int index;                         /* the game, when it is done */
+    bool resume;
+    bool start;                        /* all copied: the game starts in this frame's drawing (nfs_copy_draw) */
+    char dir[SwanStationPS5_PATH_MAX]; /* the share's folder of the game */
+    char sets[NFS_COPY_SETS][64];      /* file names: <set>.zip */
+    int count, at;
+    char ready[SwanStationPS5_PATH_MAX]; /* the copy of the game, for app_start_game */
+    uint64_t last_done;
+    uint32_t last_move;
+    /* the thread's */
+    SDL_atomic_t busy, finished, ok, stop, done_kb, total_kb;
+    char why[480];
+} nc;
+
+static bool nfs_copy_progress(uint64_t done, uint64_t total, void *user)
+{
+    (void)user;
+    SDL_AtomicSet(&nc.done_kb, (int)(done >> 10));
+    SDL_AtomicSet(&nc.total_kb, (int)(total >> 10));
+    return !SDL_AtomicGet(&nc.stop);
+}
+
+static char nc_from[SwanStationPS5_PATH_MAX], nc_to[SwanStationPS5_PATH_MAX];
+
+static int nfs_copy_thread(void *unused)
+{
+    (void)unused;
+    const bool ok = copy_file(nc_from, nc_to, nfs_copy_progress, NULL, nc.why, sizeof(nc.why));
+    SDL_AtomicSet(&nc.ok, ok);
+    SDL_AtomicSet(&nc.finished, 1);
+    SDL_AtomicSet(&nc.busy, 0);
+    return 0;
+}
+
+static void nfs_copy_folder(char *out, size_t size)
+{
+    path_join(out, size, app.paths.cache, "nfs-game");
+}
+
+/* The next set that is on the share: its copy begun. False when none is left. */
+static bool nfs_copy_next(void)
+{
+    char folder[SwanStationPS5_PATH_MAX];
+    nfs_copy_folder(folder, sizeof(folder));
+    for (; nc.at < nc.count; ++nc.at)
+    {
+        snprintf(nc_from, sizeof(nc_from), "%s/%s", nc.dir, nc.sets[nc.at]);
+        struct stat st;
+        if (stat(nc_from, &st) != 0 || !S_ISREG(st.st_mode))
+        {
+            SwanStationPS5_log("nfs copy: %s isn't on the share", nc.sets[nc.at]);
+            continue; /* a set the console has (the BIOS folder), or one the game runs without */
+        }
+        snprintf(nc_to, sizeof(nc_to), "%s/%s", folder, nc.sets[nc.at]);
+        SDL_AtomicSet(&nc.finished, 0);
+        SDL_AtomicSet(&nc.ok, 0);
+        SDL_AtomicSet(&nc.stop, 0);
+        SDL_AtomicSet(&nc.done_kb, 0);
+        SDL_AtomicSet(&nc.total_kb, (int)((uint64_t)st.st_size >> 10));
+        nc.why[0] = '\0';
+        nc.last_done = 0;
+        nc.last_move = SDL_GetTicks();
+        SDL_AtomicSet(&nc.busy, 1);
+        SDL_Thread *t = SDL_CreateThread(nfs_copy_thread, "nfs copy", NULL);
+        if (!t)
+        {
+            SDL_AtomicSet(&nc.busy, 0);
+            snprintf(nc.why, sizeof(nc.why), "no thread");
+            SDL_AtomicSet(&nc.finished, 1);
+            return true;
+        }
+        SDL_DetachThread(t);
+        return true;
+    }
+    return false;
+}
+
+/* Begins copying the game from its share. True when it did (the game starts when the copy is done, app_start_game
+ * again); false when the game isn't on a share, or its copy is ready in `path` */
+static bool nfs_copy_begin(int index, bool resume, const Game *g, char *path, size_t size)
+{
+    if (strncmp(g->path, "/nfs/", 5) != 0)
+        return false;
+    char folder[SwanStationPS5_PATH_MAX];
+    nfs_copy_folder(folder, sizeof(folder));
+    if (nc.ready[0] && nc.index == index)
+    {
+        str_copy(path, size, nc.ready);
+        nc.ready[0] = '\0';
+        return false;
+    }
+    if (SDL_AtomicGet(&nc.busy))
+    {
+        app_toast("The last copy from the NFS share is still waiting for the server. Try again in a moment.");
+        return true;
+    }
+    const char *file = strrchr(g->path, '/') + 1;
+    const char *dot = strrchr(file, '.');
+    char name[64];
+    snprintf(name, sizeof(name), "%.*s", dot ? (int)(dot - file) : (int)strlen(file), file);
+    char sets[1024];
+#if defined(STATION_ODIN)
+    char list[SwanStationPS5_PATH_MAX];
+    plat_asset_path(list, sizeof(list), "odin-games.json");
+    if (odin_retro_odinstation_sets_of(list, name, sets, sizeof(sets)) <= 0)
+        snprintf(sets, sizeof(sets), "%s\n", name);
+#else
+    /* NaomiStation: a cartridge game with its parent set and BIOS; a GD-ROM game loads from the share as it is (its
+     * zip is small, and its disc in MAME's chds folder beside the roms is read as it plays) */
+    const int listed = arcade_sets_of(name, sets, sizeof(sets));
+    if (listed == 0)
+        return false;
+    if (listed < 0)
+        snprintf(sets, sizeof(sets), "%s\n", name);
+#endif
+    nc.count = 0;
+    str_copy(nc.sets[nc.count++], sizeof(nc.sets[0]), file); /* the game's own file, .zip or .7z as it is */
+    for (char *line = strtok(sets, "\n"); line && nc.count < NFS_COPY_SETS; line = strtok(NULL, "\n"))
+        if (strcmp(line, name) != 0)
+        {
+            snprintf(nc.sets[nc.count], sizeof(nc.sets[0]), "%s.zip", line);
+            char probe[SwanStationPS5_PATH_MAX];
+            struct stat st;
+            snprintf(probe, sizeof(probe), "%.*s/%s", (int)(file - 1 - g->path), g->path, nc.sets[nc.count]);
+            if (stat(probe, &st) != 0)
+                snprintf(nc.sets[nc.count], sizeof(nc.sets[0]), "%s.7z", line);
+            ++nc.count;
+        }
+    snprintf(nc.dir, sizeof(nc.dir), "%.*s", (int)(file - 1 - g->path), g->path);
+    /* the copies of another game go: only this one's are kept */
+    mkdir(app.paths.cache, 0777);
+    mkdir(folder, 0777);
+    DIR *d = opendir(folder);
+    if (d)
+    {
+        struct dirent *e;
+        while ((e = readdir(d)) != NULL)
+        {
+            if (e->d_name[0] == '.')
+                continue;
+            bool keep = false;
+            for (int i = 0; i < nc.count; ++i)
+                keep |= strcmp(e->d_name, nc.sets[i]) == 0;
+            if (!keep)
+            {
+                char old[SwanStationPS5_PATH_MAX];
+                path_join(old, sizeof(old), folder, e->d_name);
+                remove(old);
+            }
+        }
+        closedir(d);
+    }
+    nc.index = index;
+    nc.resume = resume;
+    nc.at = 0;
+    nc.ready[0] = '\0';
+    SwanStationPS5_log("nfs copy: %s and %d other sets to %s", file, nc.count - 1, folder);
+    if (!nfs_copy_next())
+        return false; /* the game's file vanished from the share: the load says so */
+    nc.active = true;
+    return true;
+}
+
+/* Each frame while copying: Circle gives up; the next set, or the game when all are there */
+static void nfs_copy_input(uint32_t *pressed)
+{
+    if (!nc.active)
+        return;
+    if (*pressed & BIT(BTN_CIRCLE))
+    {
+        SDL_AtomicSet(&nc.stop, 1);
+        nc.active = false;
+        SwanStationPS5_log("nfs copy: %s given up after %d MB", nc.sets[nc.at], SDL_AtomicGet(&nc.done_kb) >> 10);
+        app_toast("Copying from the NFS share was stopped.");
+    }
+    *pressed = 0;
+    if (!nc.active || !SDL_AtomicGet(&nc.finished))
+        return;
+    if (!SDL_AtomicGet(&nc.ok))
+    {
+        nc.active = false;
+        char text[600];
+        snprintf(text, sizeof(text), "%s %s: %s", tr("Could not copy from the NFS share:"), nc.sets[nc.at], nc.why);
+        app_toast_for(text, 8.0f);
+        return;
+    }
+    ++nc.at;
+    if (nfs_copy_next())
+        return;
+    nc.active = false;
+    char folder[SwanStationPS5_PATH_MAX];
+    nfs_copy_folder(folder, sizeof(folder));
+    snprintf(nc.ready, sizeof(nc.ready), "%s/%s", folder, nc.sets[0]);
+    SwanStationPS5_log("nfs copy: done, the game starts from %s", nc.ready);
+    nc.start = true;
+}
+
+bool app_game_loading(void)
+{
+    return nc.active || nc.start;
+}
+
+static void nfs_copy_draw(void)
+{
+    if (nc.start)
+    {
+        nc.start = false;
+        app_start_game(nc.index, nc.resume); /* where the shelf starts one: in the frame, as the screens draw */
+        return;
+    }
+    if (!nc.active)
+        return;
+    const uint64_t done = (uint64_t)SDL_AtomicGet(&nc.done_kb) << 10, total = (uint64_t)SDL_AtomicGet(&nc.total_kb) << 10;
+    const uint32_t now = SDL_GetTicks();
+    if (done != nc.last_done)
+    {
+        nc.last_done = done;
+        nc.last_move = now;
+    }
+    char line[320];
+    if (nc.count > 1)
+        snprintf(line, sizeof(line), "%s: %.1f of %.1f MB  (%d of %d)", nc.sets[nc.at], done / 1048576.0,
+                 total / 1048576.0, nc.at + 1, nc.count);
+    else
+        snprintf(line, sizeof(line), "%s: %.1f of %.1f MB", nc.sets[nc.at], done / 1048576.0, total / 1048576.0);
+    const uint32_t still = (now - nc.last_move) / 1000;
+    char wait[200] = "";
+    if (still >= 5)
+        snprintf(wait, sizeof(wait), tr("No data from the share for %u s."), still);
+    /* the arcade apps' loading screen (LindberghStation's), over the shelf's launch */
+    shelf_draw_loading_screen(tr("Copying from the NFS share"), total ? (float)((double)done / (double)total) : 0.0f,
+                              line, wait, tr("{Circle} Stop"), 1.0f, true);
+}
+#endif
+#if !defined(STATION_ARCADE_SETS)
+bool app_game_loading(void)
+{
+    return false; /* (no copy before a game starts: the loading screen over its picture until it does) */
+}
+#endif
+
 #if defined(STATION_EMBEDDED)
 void app_embedded_set(const char *path)
 {
     str_copy(embedded_set, sizeof(embedded_set), path ? path : "");
+}
+#endif
+
+#if defined(STATION_NAOMI)
+/* a frame of the loading screen while Flycast loads the game on its thread (host_set_load_frame): the frame being drawn
+ * as the game started is shown, and another one begun, as the main loop expects after host_load */
+static bool frame_open; /* the main loop's frame is begun and not yet shown */
+
+static void load_frame(float progress)
+{
+    if (frame_open)
+        plat_end_frame();
+    while (!plat_begin_frame(0xff000000u))
+        plat_sleep_us(1000);
+    shelf_draw_loading(progress);
+    if (!frame_open)
+        plat_end_frame(); /* (a game started outside the main loop's frame: each frame shown here) */
 }
 #endif
 
@@ -3251,6 +3821,9 @@ void app_start_game(int index, bool resume)
     char error[480], own[SwanStationPS5_PATH_MAX];
     app_game_config_path(own, sizeof(own), g);
     app.game_has_own = config_load_game(&app.settings, &app.global, own);
+#if defined(STATION_TEST_MENU)
+    test_menu_load(g);
+#endif
     bool translated = play_prepare_patch(g);
     play_rewind_reset();
     controls_start(g, &app.settings);
@@ -3259,6 +3832,9 @@ void app_start_game(int index, bool resume)
     app.play_seconds = 0;
     host_set_gun(controls_gun_for(g, &app.settings));
     host_set_special(controls_special_for(g, &app.settings));
+#if defined(STATION_MD)
+    host_set_md_multitap(controls_md_multitap_for(g, &app.settings));
+#endif
 #if defined(STATION_MD) && defined(STATION_VR)
     /* the Sega VR headset in port 2 for a game made for it, with PS VR2 on (Nuclear Rush: the only one known) */
     host_set_segavr(app.global.vr_enabled && strstr(g->title, "Nuclear Rush") != NULL);
@@ -3277,7 +3853,22 @@ void app_start_game(int index, bool resume)
     sound_low_reset = true;
     SwanStationPS5_log("start: %s (%s) from %s%s", shelf_game_title(g), g->serial, g->path,
               app.game_has_own ? " with its own settings" : "");
-    if (!host_load(g->path, g->serial, &app.paths, &app.settings, error, sizeof(error)))
+#if defined(STATION_ARCADE_SETS)
+    char load_path[SwanStationPS5_PATH_MAX];
+    str_copy(load_path, sizeof(load_path), g->path);
+    if (nfs_copy_begin(index, resume, g, load_path, sizeof(load_path)))
+    {
+        controls_stop();
+        app.settings = app.global;
+        return; /* on the share: copied first, and started again (nfs_copy_input) */
+    }
+#else
+    const char *load_path = g->path;
+#endif
+#if defined(STATION_NAOMI)
+    host_set_load_frame(load_frame);
+#endif
+    if (!host_load(load_path, g->serial, &app.paths, &app.settings, error, sizeof(error)))
     {
         controls_stop();
         app.settings = app.global;
@@ -3291,6 +3882,12 @@ void app_start_game(int index, bool resume)
     app.game = g;
     app.game_index = index;
     app.global.last_game = index;
+#if defined(STATION_ARCADE_SETS)
+    /* a version picked from its game's menu: the shelf comes back on its game */
+    for (int i = 0; g->set_hidden && i < app.library.count; ++i)
+        if (!app.library.games[i].set_hidden && !strcmp(app.library.games[i].set, g->set))
+            app.global.last_game = i;
+#endif
     config_save(&app.global, app.paths.config);
     GameStats *st = stats_get(g->id);
     if (st)
@@ -3328,7 +3925,12 @@ void app_start_game(int index, bool resume)
             n = strlen(hint);
             snprintf(hint + n, sizeof(hint) - n, tr("%s for the ANALOG button."), COMBOS[combo]);
         }
+#if defined(STATION_GAME_HELP)
+        game_help_show(); /* the game menu's combination is in it: no notice too */
+        if (app.global.menu_reminder && !app.global.game_help)
+#else
         if (app.global.menu_reminder)
+#endif
             app_toast_for(hint, 8.0f);
         else
             SwanStationPS5_log("%s (reminder off)", menu_combo_hint());
@@ -3362,7 +3964,7 @@ void app_start_game(int index, bool resume)
         play_load_resume();
     plat_prepare_game(&app.settings);
     if (controls_gun_active())
-        app_toast("Light gun: point the controller at the screen, {R2} fires, {R3} re-centres");
+        app_toast("Light gun: point the controller at the screen, {R2} fires, {L3} re-centres");
     app.screen = SCREEN_GAME;
 }
 
@@ -3381,6 +3983,9 @@ void app_start_bios(void)
     app.play_seconds = 0;
     host_set_gun(0);
     host_set_special(0);
+#if defined(STATION_MD)
+    host_set_md_multitap(0);
+#endif
 #if defined(STATION_MD) && defined(STATION_VR)
     host_set_segavr(false);
 #endif
@@ -3439,6 +4044,62 @@ static void restart_for_clean_memory(void)
     asked = false;
 #endif
 }
+
+#if defined(STATION_XBASED)
+/* A Chihiro state loads only as its game boots, and a game boots once in a process: the title starts again, and the
+ * "load-state" file (the game's path, then the state's) has it start that game into the state. */
+void xbased_retro_chihiro_state_at_boot(const char *path);
+
+void app_restart_into_state(const char *state_path)
+{
+#if defined(__PROSPERO__)
+    if (!app.game)
+        return;
+    const char *game_path = app.game->path;
+    char marker[SwanStationPS5_PATH_MAX];
+    path_join(marker, sizeof(marker), app.paths.root, "load-state");
+    FILE *f = fopen(marker, "w");
+    if (!f)
+        return;
+    /* (no state: a reset, the game started again from its beginning) */
+    fprintf(f, "%s\n%s\n", game_path, state_path ? state_path : "");
+    fclose(f);
+    SwanStationPS5_log("%s: the title starts again, %s%s%s", state_path ? "load state" : "reset", game_path,
+                       state_path ? " into " : "", state_path ? state_path : "");
+    app_toast(state_path ? tr("Loading the state...") : tr("Resetting..."));
+    restart_for_clean_memory();
+    remove(marker); /* (the restart was refused) */
+#else
+    (void)state_path;
+#endif
+}
+
+/* At the start: the game and state app_restart_into_state left, once */
+static void take_load_state(void)
+{
+    char marker[SwanStationPS5_PATH_MAX], game[SwanStationPS5_PATH_MAX], state[SwanStationPS5_PATH_MAX];
+    path_join(marker, sizeof(marker), app.paths.root, "load-state");
+    FILE *f = fopen(marker, "r");
+    if (!f)
+        return;
+    state[0] = '\0';
+    const bool ok = fgets(game, sizeof(game), f) != NULL;
+    if (ok && !fgets(state, sizeof(state), f))
+        state[0] = '\0';
+    fclose(f);
+    remove(marker);
+    if (!ok)
+        return;
+    game[strcspn(game, "\r\n")] = '\0';
+    state[strcspn(state, "\r\n")] = '\0';
+    if (!game[0] || launch_rom[0])
+        return;
+    str_copy(launch_rom, sizeof(launch_rom), game);
+    if (state[0])
+        xbased_retro_chihiro_state_at_boot(state);
+    SwanStationPS5_log("%s: %s starts%s%s", state[0] ? "load state" : "reset", game, state[0] ? " into " : "", state);
+}
+#endif
 
 static void disc_after_stop(void)
 {
@@ -3520,6 +4181,9 @@ void app_stop_game(void)
     plat_audio_clear();
     cheats_clear(&app.cheats);
     app.game = NULL;
+#if defined(STATION_TEST_MENU)
+    test_menu_load(NULL);
+#endif
     sfx_silence(false);
     app.game_has_own = false;
     app.settings = app.global;
@@ -3531,6 +4195,13 @@ void app_stop_game(void)
     }
     else if (app.global.restart_after_game)
         restart_for_clean_memory();
+#if defined(STATION_XBASED) || defined(STATION_NAOMI)
+    else if (true)
+        restart_for_clean_memory(); /* ChihiroStation: xbased can't start another game in the same process (its
+                                     * threads, its guest's memory, its GPU device): the app starts again.
+                                     * NaomiStation: Flycast's memory isn't all given back either, and the next
+                                     * GD-ROM game's load ran out of it (the system closed the app): likewise */
+#endif
     else
         disc_after_stop();
 }
@@ -3589,6 +4260,13 @@ void app_open_settings(enum Screen back_to)
     app.settings_return = back_to;
     app.screen = SCREEN_SETTINGS;
     settings_opened();
+}
+
+void app_open_remap(enum Screen back_to)
+{
+    app.settings_return = back_to;
+    app.screen = SCREEN_SETTINGS;
+    settings_open_remap();
 }
 
 /* ---------------------------------------------------------------- emulation */
@@ -3802,6 +4480,9 @@ static void game_screen(PadState *pads)
     /* The touchpad is also the shortcuts' key, so Select waits this long to be sure no shortcut
      * follows; after it, holding the touchpad holds Select until a shortcut is used. */
     const uint64_t select_hold_us = 0, tap_us = 150000;
+#if defined(STATION_ARCADE_PADS)
+    (void)select_hold_us, (void)tap_us;
+#endif
     for (int i = 0; i < SwanStationPS5_MAX_PADS; ++i)
     {
         if (touch_of[i])
@@ -3813,8 +4494,13 @@ static void game_screen(PadState *pads)
         {
             /* a quick tap: Select for ~100 ms, long enough for every game to see it (a longer
              * touch has been held as Select while it lasted, below) */
+#if defined(STATION_ARCADE_PADS)
+            if (touch_since[i] && !touch_used[i] && t_now - touch_since[i] < 1000000)
+                select_frames[i] = 6; /* an arcade app: a press of any length, let go with no shortcut used: a coin */
+#else
             if (touch_since[i] && !touch_used[i] && t_now - touch_since[i] <= tap_us)
                 select_frames[i] = 6;
+#endif
             touch_since[i] = 0;
             touch_used[i] = false;
         }
@@ -3843,6 +4529,18 @@ static void game_screen(PadState *pads)
         app_draw_game(255);
         return;
     }
+    /* L3 re-centres the player's light gun: read from the controller's own buttons, before the shortcuts, the button
+     * mapping and the arcade cabinet's Test take theirs */
+    {
+        static uint32_t l3_before[2];
+        for (int i = 0; i < 2 && i < SwanStationPS5_MAX_PADS; ++i)
+        {
+            const uint32_t l3 = pads[i].buttons & BIT(BTN_L3);
+            if (l3 && !l3_before[i])
+                controls_recenter_player(i);
+            l3_before[i] = l3;
+        }
+    }
     for (int i = 0; i < SwanStationPS5_MAX_PADS; ++i)
     {
         if (i == 0 && (fast || back))
@@ -3850,10 +4548,79 @@ static void game_screen(PadState *pads)
         if (i == 0 && touch) /* the combo buttons go to SwanStationPS5, not the game */
             pads[i].buttons &= ~(chord ? combo_keys & ~BIT(BTN_R1) : combo_keys);
         pads[i].buttons = map_buttons(pads[i].buttons & ~BIT(BTN_MENU));
+#if defined(STATION_ARCADE_PADS)
+        /* NaomiStation, ChihiroStation: Select is the coin, put in by a press of the touchpad alone (as it is let go,
+         * below), never while it is held for a shortcut; L3 and R3 held with it are the menu's, not the cabinet's Test
+         * and Service. Test and Service come from the D-pad: NaomiStation's with Enable Test Menu on (below),
+         * ChihiroStation's held 2 seconds */
+        if (touch_of[i])
+            pads[i].buttons &= ~(BIT(BTN_L3) | BIT(BTN_R3));
+        pads[i].buttons &= ~BIT(BTN_L3);
+#if defined(STATION_CHIHIRO)
+        /* ChihiroStation: no stick ever reaches Test, Service or a coin. L3 and R3 go to no cabinet button (L3 still
+         * centres the gun games' sight, read above before it is taken off: arcade_cabinet_buttons). Test and Service
+         * come only from the D-pad itself, read here before the stick can drive it, and only with Enable Test Menu on
+         * for the game (the game menu): a press of Up is Test, of Down Service, and the game sees neither. Off, the
+         * D-pad is the game's alone. */
+        {
+            static uint32_t prev[SwanStationPS5_MAX_PADS];
+            const uint32_t b = pads[i].buttons, newly_b = b & ~prev[i];
+            prev[i] = b;
+            if (app_test_menu_on())
+            {
+                if (newly_b & BIT(BTN_UP))
+                {
+                    arcade_test_frames[i] = 6;
+                    SwanStationPS5_log("arcade: up on pad %d: Test", i + 1);
+                }
+                if (newly_b & BIT(BTN_DOWN))
+                {
+                    arcade_service_frames[i] = 6;
+                    SwanStationPS5_log("arcade: down on pad %d: Service", i + 1);
+                }
+                pads[i].buttons &= ~(BIT(BTN_UP) | BIT(BTN_DOWN));
+            }
+        }
+        if (0)
+#endif
+        {
+            /* NaomiStation: with Enable Test Menu on for the game (the game menu), a press of the D-pad's up is Test (a
+             * moment of L3, the core's Test) and a press of its down Service (a moment of R3, the core's Service);
+             * with it off the D-pad presses neither */
+            static uint32_t prev[SwanStationPS5_MAX_PADS];
+            static int test_frames[SwanStationPS5_MAX_PADS], service_frames[SwanStationPS5_MAX_PADS];
+            const uint32_t newly_b = pads[i].buttons & ~prev[i];
+            prev[i] = pads[i].buttons;
+            if (app_test_menu_on())
+            {
+                if (newly_b & BIT(BTN_UP))
+                {
+                    test_frames[i] = 6;
+                    SwanStationPS5_log("arcade: up on pad %d: Test", i + 1);
+                }
+                if (newly_b & BIT(BTN_DOWN))
+                {
+                    service_frames[i] = 6;
+                    SwanStationPS5_log("arcade: down on pad %d: Service", i + 1);
+                }
+            }
+            if (test_frames[i] > 0)
+            {
+                pads[i].buttons |= BIT(BTN_L3);
+                --test_frames[i];
+            }
+            if (service_frames[i] > 0)
+            {
+                pads[i].buttons |= BIT(BTN_R3);
+                --service_frames[i];
+            }
+        }
+#else
         if (chord_of[i])
             pads[i].buttons |= BIT(BTN_SELECT);
         if (touch_of[i] && !touch_used[i] && t_now - touch_since[i] >= select_hold_us)
             pads[i].buttons |= BIT(BTN_SELECT);
+#endif
         if (select_frames[i] > 0)
         {
             pads[i].buttons |= BIT(BTN_SELECT);
@@ -3884,6 +4651,9 @@ static void game_screen(PadState *pads)
         }
     }
     controls_apply(pads, &app.settings, app.dt);
+#if defined(STATION_CHIHIRO)
+    arcade_cabinet_buttons(pads);
+#endif
     host_set_pads(pads);
 
     /* Pace by the audio queue: the core's 59.94/50 Hz never matches the TV
@@ -4437,8 +5207,28 @@ static void vr_options_hold(PadState *pads)
 #endif
 
 #if defined(STATION_EMBEDDED)
-bool station_embedded_copy(const char *from, const char *to, EmbedProgressFn progress, void *user, char *error,
-                           size_t size)
+/* embed.h: the sandbox refuses fstatfs (EPERM), so About > Drives and the extended and USB drives need the unlock */
+#include "platform/ps5_unlock.h"
+static bool embedded_drives_readable(void)
+{
+    return drive_free_mb("/data") >= 0;
+}
+
+bool station_embedded_unlock(char *error, size_t size)
+{
+    /* /data listed isn't enough here: a HEN may whitelist the title (it lists /data) and leave it in its sandbox,
+     * where fstatfs is refused (EPERM). So the unlock is asked for until the drives' space can be read. */
+    ps5_unlock_goal(embedded_drives_readable);
+    const bool ok = plat_prepare_storage(error, size);
+    ps5_unlock_goal(NULL);
+    return ok;
+}
+#endif
+
+#if defined(STATION_EMBEDDED) || defined(STATION_ARCADE_SETS)
+/* A file copied whole (from an NFS share), to a .part renamed when it is all there; one already there, of its size,
+ * is kept. progress returning false stops it. */
+static bool copy_file(const char *from, const char *to, EmbedProgressFn progress, void *user, char *error, size_t size)
 {
     struct stat src, dst;
     if (stat(from, &src) != 0)
@@ -4450,7 +5240,7 @@ bool station_embedded_copy(const char *from, const char *to, EmbedProgressFn pro
         return true; /* copied before */
     if (progress)
         progress(0, (uint64_t)src.st_size, user); /* its size shows at once */
-    SwanStationPS5_log("embedded: copy %s (%lld bytes): opening", from, (long long)src.st_size);
+    SwanStationPS5_log("copy %s (%lld bytes): opening", from, (long long)src.st_size);
     const uint64_t copy_t0 = plat_ticks_us();
     nfs_copy_through(true); /* (a big file's read-ahead thread kept Sega Rally 2's copy from starting) */
     FILE *in = fopen(from, "rb");
@@ -4494,7 +5284,7 @@ bool station_embedded_copy(const char *from, const char *to, EmbedProgressFn pro
             break;
         }
         if (done == 0)
-            SwanStationPS5_log("embedded: copy %s: the first %zu bytes after %.1f s", from, got,
+            SwanStationPS5_log("copy %s: the first %zu bytes after %.1f s", from, got,
                                (plat_ticks_us() - copy_t0) / 1e6);
         done += got;
         if (progress && !progress(done, total, user))
@@ -4523,8 +5313,16 @@ bool station_embedded_copy(const char *from, const char *to, EmbedProgressFn pro
     }
     if (!ok)
         remove(part);
-    SwanStationPS5_log("embedded: copy %s to %s: %s", from, to, ok ? "done" : error);
+    SwanStationPS5_log("copy %s to %s: %s", from, to, ok ? "done" : error);
     return ok;
+}
+#endif
+
+#if defined(STATION_EMBEDDED)
+bool station_embedded_copy(const char *from, const char *to, EmbedProgressFn progress, void *user, char *error,
+                           size_t size)
+{
+    return copy_file(from, to, progress, user, error, size);
 }
 
 static bool embedded_started;
@@ -4546,6 +5344,23 @@ void station_embedded_look(EmbedLook *out)
     out->pill = TH_PILL_A(0xf0);
     out->text = TH_TEXT;
     out->focus = TH_FOCUS;
+}
+
+void station_embedded_loading(const char *heading, float progress, const char *line, const char *warning,
+                              const char *hint, bool moving)
+{
+    if (!embedded_started)
+        return;
+#if defined(STATION_ARCADE_SHELF)
+    /* the picked game's title screen as the launch left it, and the arcade apps' loading screen over it */
+    if (!plat_begin_frame(0xff000000u))
+        return;
+    shelf_draw_launch_backdrop();
+    shelf_draw_loading_screen(heading ? heading : tr("Loading"), progress, line, warning, hint, 1.0f, moving);
+    plat_end_frame();
+#else
+    (void)heading, (void)progress, (void)line, (void)warning, (void)hint, (void)moving;
+#endif
 }
 
 int station_embedded_menu(const EmbedMenu *menu)
@@ -4587,6 +5402,7 @@ int station_embedded_menu(const EmbedMenu *menu)
     }
     embedded_menu = menu;
     embedded_screens_now = 0;
+    embedded_test_menu_now = 0;
     embedded_menu_result = EMBED_MENU_RESUME;
     embedded_backdrop = menu->frame && menu->width > 0 && menu->height > 0
                             ? plat_texture_create(menu->frame, menu->width, menu->height, true)
@@ -4961,7 +5777,7 @@ int main(int argc, char **argv)
             SwanStationPS5_log("nfs: %s", nfs_error);
     }
     i18n_set(app.global.language);
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
     theme_scan_custom(app.paths.root); /* (those on the shares once they are up: below, after the mount) */
 #endif
     theme_apply(app.global.theme);
@@ -4985,6 +5801,9 @@ int main(int argc, char **argv)
     if (!app.storage_error[0])
         app_rescan();
     shelf_select_game(app.global.last_game);
+#if defined(STATION_XBASED)
+    take_load_state();
+#endif
     if (launch_rom[0] && !app.storage_error[0])
     {
         const int index = game_for_launch_path(launch_rom);
@@ -4997,6 +5816,10 @@ int main(int argc, char **argv)
             app_start_game(index, false);
             started_from_argument = app.screen == SCREEN_GAME;
         }
+#if defined(STATION_XBASED)
+        else
+            launch_pending_until = plat_ticks_us() + 30000000ull; /* (started once the shelf has it: below) */
+#endif
     }
 #if defined(STATION_SUPERMODEL)
     /* Supermodel's few setup pages (theme, games, free play and the Screenshot how-to): once, then from Settings */
@@ -5089,6 +5912,9 @@ resume:;
         const uint64_t p1_polled = plat_ticks_us();
         uint32_t pressed = nav_pressed(pads);
         disc_auto_frame();
+#if defined(STATION_ARCADE_SETS)
+        nfs_copy_input(&pressed);
+#endif
         const uint64_t p1_disc = plat_ticks_us();
         if (!confirm_input(&pressed) && !question_input(&pressed) && !sbi_check_input(&pressed) && !disc_ask_input(&pressed) && !play_input(&pressed) && !import_input(&pressed))
             message_box_input(&pressed);
@@ -5127,6 +5953,9 @@ resume:;
             plat_sleep_us(1000);
             continue;
         }
+#if defined(STATION_NAOMI)
+        frame_open = true;
+#endif
         part_end(2, &part_t);
         static const char *const screen_names[] = {"library", "game",         "menu",
                                                    "settings", "cheats", "achievements",
@@ -5183,8 +6012,32 @@ resume:;
             }
         }
 #endif
-#if defined(STATION_TEST_CORE) && !defined(STATION_EMBEDDED)
-        /* StubStation: what it is, the first time the shelf shows (Settings > About > Startup notice) */
+#if defined(STATION_CHIHIRO) && defined(__PROSPERO__)
+        /* ChihiroStation: xbased's memory test (src/core/chihiro_probe.c), the first time the shelf shows, only when
+         * asked for: a file named run-xbased-probe in the data folder, taken away as the test starts */
+        static bool probed;
+        if (!probed && app.screen == SCREEN_LIBRARY)
+        {
+            probed = true;
+            const char *log_path = SwanStationPS5_DATA_ROOT "/xbased-probe-app.log";
+            const char *marker = SwanStationPS5_DATA_ROOT "/run-xbased-probe";
+            if (path_exists(marker))
+            {
+                extern int xbased_probe_run(const char *log_path, int to_stdout);
+                remove(marker); /* first: a test that crashes the app isn't run again */
+                SwanStationPS5_log("xbased: the memory test, into %s", log_path);
+                const int failed = xbased_probe_run(log_path, 0);
+                SwanStationPS5_log("xbased: the memory test: %d failed", failed);
+                char note[200];
+                snprintf(note, sizeof(note), "Memory test for xbased: %s. Report: %s", failed ? "some checks failed" : "all passed",
+                         log_path);
+                app_toast_for(note, 8.0f);
+            }
+        }
+#endif
+#if defined(STATION_STUB) && !defined(STATION_EMBEDDED)
+        /* StubStation alone: what it is, the first time the shelf shows (Settings > About > Startup notice). Not every
+         * app still on the test core: a new Station app or Supermodel's shelf never shows it. */
         static bool test_told;
         if (!test_told && app.screen == SCREEN_LIBRARY)
         {
@@ -5193,6 +6046,26 @@ resume:;
                 app_toast_for("THIS IS NOT AN EMULATOR. " SwanStationPS5_TITLE " is a test app: its games test the "
                               "console, the screen and the interface. Settings > About turns this notice off.",
                               8.0f);
+        }
+#endif
+#if defined(STATION_XBASED)
+        /* the game a reset or a state started the title again for, once the library holds it (its NFS share is
+         * read after the shelf opens), for 30 seconds at most */
+        if (launch_pending_until && app.screen == SCREEN_LIBRARY)
+        {
+            const int index = game_for_launch_path(launch_rom);
+            if (index >= 0)
+            {
+                launch_pending_until = 0;
+                SwanStationPS5_log("launch: %s is on the shelf now, starting it", launch_rom);
+                shelf_select_game(index);
+                app_start_game(index, false);
+            }
+            else if (plat_ticks_us() > launch_pending_until)
+            {
+                launch_pending_until = 0;
+                SwanStationPS5_log("launch: %s never came onto the shelf", launch_rom);
+            }
         }
 #endif
         switch (app.screen)
@@ -5374,7 +6247,7 @@ resume:;
         rescan_async_poll();
         if (nfs_mount_finished() && !app.game)
         {
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
             /* the shares' own themes, now they are up: the one chosen may be one of them */
             theme_scan_custom(app.paths.root);
             if (app.global.theme >= THEME_COUNT)
@@ -5439,6 +6312,12 @@ resume:;
         message_box_draw();
         question_draw();
         confirm_draw();
+#if defined(STATION_GAME_HELP)
+        game_help_draw();
+#endif
+#if defined(STATION_ARCADE_SETS)
+        nfs_copy_draw();
+#endif
         toast_render();
         draw_speed_icon();
 #if defined(STATION_EMBEDDED)
@@ -5451,6 +6330,9 @@ resume:;
             draw_rect(0, 0, (float)plat_width(), (float)plat_height(), argb_alpha(0xff000000u, embedded_fade_in));
             embedded_fade_in = fmaxf(embedded_fade_in - app.dt / 0.4f, 0.0f);
         }
+#endif
+#if defined(STATION_NAOMI)
+        frame_open = false;
 #endif
         plat_end_frame();
         part_end(4, &part_t);

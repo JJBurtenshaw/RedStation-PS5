@@ -18,11 +18,18 @@ static const Row MD_PADS[] = {
      K_TOGGLE, APPLY_NOW, SP_NONE, false, INT_FIELD(stick_dpad), STATION_STICK, 2, 0, STATION_STICK_ORDER},
 };
 
+static const char *const MD_MULTITAPS[] = {"Automatic", "Off", "Team Player", "EA 4 Way Play"};
+
+static const Row MD_PLAYERS[] = {
+    {NULL, "Multitap", "Players 3 and 4, each with a PS5 controller, through a multitap in port 1: Sega's Team Player or EA's 4 Way Play. Automatic: each to the games made for it (EA's sports games, Gauntlet IV, Mega Bomberman...). A game that doesn't know the multitap can't use it. The J-Cart games (Micro Machines 2...) have their own two ports and need none.",
+     K_CHOICE, APPLY_NEXT_GAME, SP_NONE, false, INT_FIELD(md_multitap), MD_MULTITAPS, 4, 0, NULL},
+};
+
 static const char *const MD_GUNS[] = {"Automatic", "Menacer", "Justifier", "Off"};
 static const unsigned char MD_GUN_ORDER[] = {0, 1, 3, 2}; /* (the setting's values: 2 Off, 3 Justifier) */
 
 static const Row MD_GUN[] = {
-    {"Accessories", "Light gun", "A light gun in port 2 in place of the second pad, aimed by tilting the controller (its motion sensor; {R3} centres it), {R2} fires; hold {L2} or {Square} to aim off the screen. Sega's Menacer also has {Cross} A, {Circle} B and {Options} Start; Konami's Justifier, Lethal Enforcers' (I and II), has {Options} Start, and its menus are worked from the pad in port 1. A game's Gun Adjust screen fits the aim to you. Automatic: each to the games made for it (Menacer 6-Game Cartridge, T2: The Arcade Game, Body Count...; Lethal Enforcers, Snatcher).",
+    {"Accessories", "Light gun", "A light gun in port 2 in place of the second pad, aimed by tilting the controller (its motion sensor; {L3} centres it), {R2} fires; hold {L2} or {Square} to aim off the screen. Sega's Menacer also has {Cross} A, {Circle} B and {Options} Start; Konami's Justifier, Lethal Enforcers' (I and II), has {Options} Start, and its menus are worked from the pad in port 1. A game's Gun Adjust screen fits the aim to you. Automatic: each to the games made for it (Menacer 6-Game Cartridge, T2: The Arcade Game, Body Count...; Lethal Enforcers, Snatcher).",
      K_CHOICE, APPLY_NEXT_GAME, SP_NONE, false, INT_FIELD(md_gun), MD_GUNS, 4, 0, MD_GUN_ORDER},
     STATION_CROSSHAIR_ROWS,
 };
@@ -83,16 +90,6 @@ static const Row MD_BIOS_ROW[] = {
      K_ACTION, APPLY_NOW, SP_PAGE, true, NO_FIELD, NULL, 0, 0, NULL},
 };
 
-static const Row MD_CREDITS[] = {
-    /* About's credits: who made the app, the interface and the emulator (everyone else: Credits and licences) */
-    {NULL, "Made by", SwanStationPS5_TITLE "-PS5, by JJBurtenshaw.", K_INFO, APPLY_NOW, SP_CREDIT, true, NO_FIELD,
-     (const char *const[]){"JJBurtenshaw"}, 1, 0, NULL},
-    {NULL, "Interface", "The interface, SwanStationPS5's, by AngelXex.", K_INFO, APPLY_NOW, SP_CREDIT, true, NO_FIELD,
-     (const char *const[]){"AngelXex"}, 1, 0, NULL},
-    {NULL, "Emulator", "BlastEm, the Mega Drive emulator, by Michael Pavone.", K_INFO, APPLY_NOW, SP_CREDIT, true, NO_FIELD,
-     (const char *const[]){"Michael Pavone"}, 1, 0, NULL},
-};
-
 static const Row MD_PEOPLE[] = {
     {"People", "Who's playing", "Profiles: each person keeps their own saves, save states, settings, play time and favourites. Games and covers are shared.",
      K_ACTION, APPLY_NOW, SP_WHO, true, NO_FIELD, NULL, 0, 0, NULL},
@@ -113,7 +110,7 @@ static const StationSwap STATION_SWAPS[] = {
     SWAP(CONTROLS, "Left stick as D-pad", MD_PADS),
     DROP(CONTROLS, "Vibration"),
     SWAP(CONTROLS, "Light bar", STATION_LIGHTBAR),
-    DROP(CONTROLS, "Players"), /* two pads, no multitap */
+    SWAP(CONTROLS, "Players", MD_PLAYERS), /* a multitap: Sega's or EA's */
     DROP(CONTROLS, "Rumble feel"),
     SWAP(CONTROLS, "Trigger effects", MD_TRIGGERS), /* On / Off: the light guns' click is the only effect */
     DROP(CONTROLS, "Swap {R2} / {L2} with {Cross} / {Square}"),
@@ -121,7 +118,7 @@ static const StationSwap STATION_SWAPS[] = {
     DROP(CONTROLS, "Touchpad as a mouse"),
     SWAP(CONTROLS, "Light gun", MD_GUN),
     DROP(CONTROLS, "Stick response"),
-    SWAP(CONTROLS, "Touchpad shortcuts", STATION_HOTKEYS),
+    DROP(CONTROLS, "Touchpad shortcuts"),
     SWAP(LIBRARY, "Memory cards", MD_SAVES),
     SWAP(LIBRARY, "Disc animation", MD_LAUNCH), /* discs and cartridges, each on its own */
 #if defined(STATION_JEWEL_ONLY) || defined(STATION_DVD_ONLY)
@@ -139,7 +136,7 @@ static const StationSwap STATION_SWAPS[] = {
     SWAP(SYSTEM, "Who's playing", MD_PEOPLE),
     SWAP(ABOUT, "Version", MD_VERSION),
     DROP(ABOUT, "BIOS"), /* on System, first: MD_BIOS_ROW */
-    SWAP(ABOUT, "Created by", MD_CREDITS),
+    DROP(ABOUT, "Created by"),
     DROP(ABOUT, "Check for updates"),
     DROP(ABOUT, "Check when " SwanStationPS5_TITLE " starts"),
 };

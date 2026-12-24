@@ -22,6 +22,13 @@ enum GameKind
 int controls_kind(const Game *g);
 /* The light gun a game gets with these settings: 0 none, 1 GunCon, 2 Justifier. */
 int controls_gun_for(const Game *g, const Settings *s);
+/* Whether player 2 holds a gun too (with player 1's: controls_gun_for), aimed by the second controller: the Justifiers'
+ * pair (CycleStation, MegaStation), a second Virtua Gun (YmirStation) */
+bool controls_gun2_for(const Game *g, const Settings *s);
+#if defined(STATION_MD)
+/* MegaStation: the multitap in port 1 a game gets with these settings: 0 none, 1 Sega's Team Player, 2 EA's 4 Way Play */
+int controls_md_multitap_for(const Game *g, const Settings *s);
+#endif
 
 /* YmirStation: the Saturn controller connected in port `player` (0 or 1): the one chosen in Settings > Controls, or
  * for Automatic the one the game's disc says it works with; for the game playing (as of controls_start), or for `g` */
@@ -52,5 +59,7 @@ void controls_draw_crosshair(const Settings *s, int x, int y, int w, int h);
 /* A setting that picks the controller changed while a game runs. */
 void controls_reconfigure(const Game *g, const Settings *s);
 void controls_recenter(void);
+/* Player `player`'s light gun (0 or 1) aimed again from where the controller points now: L3 */
+void controls_recenter_player(int player);
 
 #endif

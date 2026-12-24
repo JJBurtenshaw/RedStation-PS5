@@ -40,6 +40,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 /* ---------------------------------------------------------------- the rows */
 
@@ -291,7 +292,7 @@ static const Row CONTROLS[] = {
      K_TOGGLE, APPLY_NOW, SP_NONE, false, BOOL_FIELD(negcon), OFF_ON, 2, 0},
     {NULL, "Touchpad as a mouse", "Games that support the PlayStation Mouse (Discworld, Lemmings...): slide a finger on the {Touchpad} to move the pointer; {R2} or {Cross} clicks, {L2} or {Circle} right-clicks.",
      K_TOGGLE, APPLY_NOW, SP_NONE, false, BOOL_FIELD(touch_mouse), OFF_ON, 2, 0},
-    {NULL, "Light gun", "GunCon and Justifier games: point the controller at the screen to aim (motion sensor), {R2} fires, {L2} reloads, {R3} re-centres. Automatic turns it on in every game that supports a light gun.",
+    {NULL, "Light gun", "GunCon and Justifier games: point the controller at the screen to aim (motion sensor), {R2} fires, {L2} reloads, {L3} re-centres. Automatic turns it on in every game that supports a light gun.",
      K_CHOICE, APPLY_NOW, SP_NONE, false, INT_FIELD(lightgun), LIGHTGUNS, 3, 0},
     {"Buttons", "Touchpad shortcuts", "Hold the {Touchpad} and press: {R2} fast forward, {L2} rewind (turn Rewind on in System), {Square} screenshot, {Triangle} start/pause the timer, {Circle} reset it.",
      K_INFO, APPLY_NOW, SP_HOTKEYS, true, NO_FIELD, NULL, 0, 0},
@@ -333,7 +334,7 @@ static const Row ACHIEVEMENTS[] = {
 };
 
 static const Row LIBRARY[] = {
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
     {"Shelf", "Theme", "The look of " SwanStationPS5_TITLE ": colours, fonts and the shelf's background. Your own themes come after the built-in ones: .ini files in the themes folder of " SwanStationPS5_DATA_ROOT " or at the top of an NFS share (example.ini.txt there shows how).", K_CHOICE, APPLY_NOW, SP_THEME,
      true, INT_FIELD(theme), (const char *const *)THEME_LABELS, THEME_COUNT, 0},
 #else
@@ -388,7 +389,11 @@ static const Row LIBRARY[] = {
      APPLY_NOW, SP_STATS, true, NO_FIELD, NULL, 0, 0},
     {NULL, "Memory cards", "Every game's memory card: see the saves, export a card, import one.", K_ACTION,
      APPLY_NOW, SP_MEMCARDS, true, NO_FIELD, NULL, 0, 0},
-#if !defined(STATION_EMBEDDED) /* inside Supermodel: arcade games, none tagged (Unl) */
+#if defined(STATION_NON_GAMES)
+    {NULL, "Hide non-games",
+     "Sets that aren't games to play: firmware and update discs, setup and test utilities, the satellite units of linked cabinets. On hides them (from every category and from search). Nothing is deleted.",
+     K_TOGGLE, APPLY_NOW, SP_NONE, true, BOOL_FIELD(hide_unlicensed), SHOWN_HIDDEN, 2, 0},
+#elif !defined(STATION_EMBEDDED) /* inside Supermodel: arcade games, none tagged (Unl) */
     {NULL, "Hide unlicensed games",
 #if defined(STATION_PCE) /* TurboStation: a name without a region is a homebrew or unlicensed release too (coverflow.c) */
      "Games released without the console maker's licence, tagged (Unl) in their file names, or from an unlicensed publisher named there ((Aetherbyte), (Games Express), (cabbage)), or with no region in their file names (no (USA), (Japan)...): On hides them all (from every category and from search). Nothing is deleted.",
@@ -408,20 +413,18 @@ static const Row SYSTEM[] = {
      APPLY_NOW, SP_NONE, true, BOOL_FIELD(disc_ask), OFF_ON, 2, 0},
     {NULL, "Install to external memory", "A disc is installed on the extended storage when it has at least 1 GB free, in its " SwanStationPS5_TITLE "/games folder, instead of /data. Off: it is installed in /data.", K_TOGGLE,
      APPLY_NOW, SP_NONE, true, BOOL_FIELD(install_to_ext), OFF_ON, 2, 0},
-    {NULL, "Restart after a game", "Closing a game starts " SwanStationPS5_TITLE " again, which gives back all the memory the game used.", K_TOGGLE,
-     APPLY_NOW, SP_NONE, true, BOOL_FIELD(restart_after_game), OFF_ON, 2, 0},
     {NULL, "Games folders", "Folders of your own to look for games in, by their full path: on the console (/data/roms) or on one drive (/mnt/usb0/roms). The list, to add one, change one or take one off. The folders in them are looked in too.",
      K_ACTION, APPLY_NOW, SP_GAMEFOLDERS, true, NO_FIELD, NULL, 0, 0},
     {NULL, "NFS shares", "Games on NFS servers of your network: the list of their nfs:// addresses, to add one, change one or take one off. Example: nfs://192.168.1.85/" STATION_USB_FOLDER ". The shelf lists them like a drive's; only " SwanStationPS5_TITLE " sees them. The server has to export the folder to the console. Rescan library connects the ones that did not.",
      K_ACTION, APPLY_NOW, SP_NFSHARES, true, NO_FIELD, NULL, 0, 0},
+    {NULL, "NFS timeout", "How long a read from an NFS server may take before the connection is given up and the game is left. While it waits, the game stays paused and tries to reconnect. Raise it if the server or the network is slow.",
+     K_CHOICE, APPLY_NOW, SP_NONE, true, INT_FIELD(nfs_timeout), NFS_TIMEOUTS, 5, 0},
     {NULL, "NTFS disks", "Games on a USB disk formatted as NTFS, read straight from the disk and never copied. The shelf lists the " STATION_USB_FOLDER "/ and " SwanStationPS5_TITLE "/games folders of each disk; only " SwanStationPS5_TITLE " sees them. Rescan library looks for disks plugged in after the start. A disk Windows left in Fast Startup may not show its latest changes.", K_TOGGLE,
      APPLY_NOW, SP_NONE, true, BOOL_FIELD(ntfs_enabled), OFF_ON, 2, 0},
     {NULL, "Load whole disc into memory", "A disc game on an NFS share: after what the game reads next, the rest of its image is read too, until it is all in memory (up to 1 GB), so no later read waits for the server: no hitch when a game jumps across its disc. Off: only what is just ahead (128 MB). Nothing is written to the console; it is let go when the game ends.",
      K_TOGGLE, APPLY_NOW, SP_NONE, true, BOOL_FIELD(nfs_whole_disc), OFF_ON, 2, 0},
     {NULL, "Keep disc copies on the console", "A disc game on an NFS share, once all of it has been read, is written to the console and read from there the next time it starts: no waiting for the server from the first second. On an extended storage drive when one is plugged in (" SwanStationPS5_TITLE "/disc-copies), " SwanStationPS5_DATA_ROOT "/cache/discs otherwise. The least recently played go past the size chosen; off, the copies are removed.",
      K_CHOICE, APPLY_NOW, SP_NONE, true, INT_FIELD(nfs_disc_copies), DISC_COPIES, 5, 0},
-    {NULL, "NFS timeout", "How long a read from an NFS server may take before the connection is given up and the game is left. While it waits, the game stays paused and tries to reconnect. Raise it if the server or the network is slow.",
-     K_CHOICE, APPLY_NOW, SP_NONE, true, INT_FIELD(nfs_timeout), NFS_TIMEOUTS, 5, 0},
     {"Emulation", "Region", "Auto follows the disc; force 50 or 60 Hz, or the Japanese console, if a game misbehaves.", K_CHOICE,
      APPLY_NEXT_GAME, SP_NONE, false, INT_FIELD(region), REGIONS, 3, 0},
     {NULL, "Fast CD loading", "Shorter loading screens; the higher, the faster. Rarely, a game glitches.", K_CHOICE, APPLY_NOW,
@@ -461,8 +464,6 @@ static const Row ABOUT[] = {
      true, NO_FIELD, NULL, 0, 0},
     {NULL, "Drives", "The console's storage, extended storage and USB drives: each one's free space, size and games. {Cross}: the list.", K_ACTION, APPLY_NOW,
      SP_DRIVES_PAGE, true, NO_FIELD, NULL, 0, 0},
-    {NULL, "Setup at next start", "On: the next time " SwanStationPS5_TITLE " starts, the setup comes before the shelf (then this turns itself off).", K_TOGGLE, APPLY_NOW,
-     SP_NONE, true, BOOL_FIELD(setup_next_start), OFF_ON, 2, 0},
     {NULL, "Run setup again", "The pages of the first start: language, theme, where your games are, BIOS, screen and sound, the game menu's buttons, going online.", K_ACTION, APPLY_NOW,
      SP_SETUP, true, NO_FIELD, NULL, 0, 0},
     {NULL, "Data folder", "Saves, states, covers and settings live here.", K_INFO, APPLY_NOW, SP_DATA,
@@ -544,7 +545,9 @@ static Tab TABS[] = {
     TAB("System", ICON_CPU, SYSTEM),
     TAB("About", ICON_INFO_CIRCLE, ABOUT),
 };
-#define TAB_COUNT (int)(sizeof(TABS) / sizeof(TABS[0]))
+#define TAB_MAX (int)(sizeof(TABS) / sizeof(TABS[0]))
+static int tab_count = TAB_MAX; /* fewer once the Station apps' Graphics tab is folded into Display (ensure_rows) */
+#define TAB_COUNT tab_count
 
 /* SwanStation's own core options (swanstation_options.h, made by tools/gen_swanstation_options.py), added to
  * the tab each belongs to: console and advanced to System, enhancements to Graphics, display to Display, and
@@ -888,11 +891,6 @@ static const char *const STATION_STICK[] = {"Off", "On"}; /* a switch: Off, then
 
 static const unsigned char STATION_STICK_ORDER[] = {STICK_DPAD_OFF, STICK_DPAD_AUTO};
 
-static const Row STATION_HOTKEYS[] = {
-    {"Buttons", "Touchpad shortcuts", "Hold the {Touchpad} and press: {R2} fast forward, {Square} screenshot, {Triangle} start/pause the timer, {Circle} reset it.",
-     K_INFO, APPLY_NOW, SP_HOTKEYS, true, NO_FIELD, NULL, 0, 0, NULL},
-};
-
 static const Row STATION_GAME_MENU[] = {
     {"Game menu", "Game menu combination", "The buttons that open the game menu during a game: {Touchpad} + {R3}, {L3} + {R3} or {Options} + {Touchpad}. How long they must be held is set in Game menu hold time.",
      K_CHOICE, APPLY_NOW, SP_NONE, true, INT_FIELD(menu_combo), MENU_COMBOS, 3, 0, NULL},
@@ -900,6 +898,8 @@ static const Row STATION_GAME_MENU[] = {
      K_CHOICE, APPLY_NOW, SP_NONE, true, INT_FIELD(menu_hold), MENU_HOLDS, 3, 0, NULL},
     {NULL, "Game menu reminder", "When a game starts, a notice says which buttons open the game menu. Off: no notice; the combination still works.",
      K_TOGGLE, APPLY_NOW, SP_NONE, true, BOOL_FIELD(menu_reminder), OFF_ON, 2, 0, NULL},
+    {NULL, "Touchpad shortcuts", "Hold the {Touchpad} and press: {R2} fast forward, {Square} screenshot, {Triangle} start/pause the timer, {Circle} reset it.",
+     K_INFO, APPLY_NOW, SP_HOTKEYS, true, NO_FIELD, NULL, 0, 0, NULL},
 };
 
 static const Row STATION_PICTURE[] = {
@@ -1035,6 +1035,15 @@ static void station_rows(Tab *tab)
         for (size_t w = 0; w < sizeof(STATION_SWAPS) / sizeof(STATION_SWAPS[0]); ++w)
             if (STATION_SWAPS[w].tab == base && !strcmp(STATION_SWAPS[w].name, base[i].name))
                 swap = &STATION_SWAPS[w];
+        /* every Station app: no CRT scanlines (the Shader list's CRT shaders do it better), and the PS5SX2 Helper row
+         * only when that helper is installed (its list, /data/whitelist.txt, is there) */
+        if (!strcmp(base[i].name, "CRT scanlines") ||
+            (base[i].special == SP_WHITELIST && access("/data/whitelist.txt", F_OK) != 0))
+        {
+            if (base[i].group && !carry)
+                carry = base[i].group;
+            continue;
+        }
         if (!swap)
         {
             rows[n] = base[i];
@@ -1075,7 +1084,7 @@ static void station_rows(Tab *tab)
 
 #if defined(STATION_EMBEDDED)
 /* The host's settings (embed_setting) whose tab is this one's, after its own rows: each a choice the host reads and
- * writes itself (SP_HOST), the same for every game */
+ * writes itself (SP_HOST), the same for every game unless the host keeps it per game (embed_setting_per_game) */
 static void host_rows(Tab *tab)
 {
     const int total = embed_setting_count();
@@ -1098,15 +1107,70 @@ static void host_rows(Tab *tab)
         EmbedSetting e;
         if (!embed_setting(i, &e) || strcmp(e.tab, tab->name))
             continue;
-        /* an Off/On choice is a toggle, as the shelf's own */
+        /* an Off/On choice is a toggle, as the shelf's own (any other on/off pair is drawn as one: row_is_switch) */
         const bool toggle = e.count == 2 && e.labels && !strcmp(e.labels[0], "Off") && !strcmp(e.labels[1], "On");
         const bool action = e.count == 1;
+        const bool per_game = !action && embed_setting_per_game && embed_setting_per_game(i);
         const Row r = {e.group, e.name, e.help, action ? K_ACTION : toggle ? K_TOGGLE : K_CHOICE, APPLY_NOW,
-                       action ? SP_HOST_ACTION : SP_HOST, true, NO_FIELD, e.labels, e.count, i};
+                       action ? SP_HOST_ACTION : SP_HOST, !per_game, NO_FIELD, e.labels, e.count, i};
         rows[n++] = r;
     }
     tab->rows = rows;
     tab->count = n;
+}
+#endif
+
+#if defined(SwanStationPS5_STATION) && !defined(STATION_EMBEDDED)
+/* Every Station app: what is left of Graphics (Upscale, YmirStation's video rows) goes into Display right after its
+ * Picture group, and the Graphics tab is taken out */
+static void station_graphics_into_display(void)
+{
+    int display = -1, graphics = -1;
+    for (int t = 0; t < tab_count; ++t)
+    {
+        if (TABS[t].base == DISPLAY)
+            display = t;
+        if (TABS[t].base == GRAPHICS)
+            graphics = t;
+    }
+    if (display < 0 || graphics < 0)
+        return;
+    const int extra = TABS[graphics].count;
+    Row *rows = extra ? malloc(sizeof(Row) * (size_t)(TABS[display].count + extra)) : NULL;
+    if (extra && !rows)
+        return;
+    if (rows)
+    {
+        /* where the Picture group ends (the last one so named: the app's own rows come first under it too): the next
+         * row that starts a group, else the end */
+        int at = TABS[display].count, picture = -1;
+        for (int i = 0; i < TABS[display].count; ++i)
+            if (TABS[display].rows[i].group && strcmp(TABS[display].rows[i].group, "Picture") == 0)
+                picture = i;
+        for (int i = picture + 1; picture >= 0 && i < TABS[display].count; ++i)
+            if (TABS[display].rows[i].group)
+            {
+                at = i;
+                break;
+            }
+        int n = 0;
+        for (int i = 0; i < at; ++i)
+            rows[n++] = TABS[display].rows[i];
+        for (int i = 0; i < extra; ++i)
+        {
+            rows[n] = TABS[graphics].rows[i];
+            if (i == 0 && !rows[n].group)
+                rows[n].group = "Graphics";
+            ++n;
+        }
+        for (int i = at; i < TABS[display].count; ++i)
+            rows[n++] = TABS[display].rows[i];
+        TABS[display].rows = rows;
+        TABS[display].count = n;
+    }
+    for (int t = graphics; t + 1 < tab_count; ++t)
+        TABS[t] = TABS[t + 1];
+    --tab_count;
 }
 #endif
 
@@ -1123,6 +1187,9 @@ static void ensure_rows(void)
         host_rows(&TABS[t]);
 #endif
     }
+#if !defined(STATION_EMBEDDED)
+    station_graphics_into_display();
+#endif
     return;
 #endif
     for (int t = 0; t < TAB_COUNT; ++t)
@@ -1202,7 +1269,7 @@ static void refresh_bios_rows(void)
         }
 }
 
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
 /* Settings > Library > Theme: the built-in themes and the custom ones, read again as Settings opens */
 static void refresh_theme_rows(void)
 {
@@ -1247,7 +1314,7 @@ void settings_opened(void)
         video_out_at_start = app.global.video_out;
     sync_framegen_rows();
     refresh_bios_rows();
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
     refresh_theme_rows();
 #endif
     S.cursor = -1;
@@ -1466,7 +1533,9 @@ static int read_value(const Row *r)
 #if defined(STATION_EMBEDDED)
     case SP_HOST:
     {
-        const int v = embed_setting_get(r->base);
+        /* this game's own (or the one for all games while it has none), on the "This game" side */
+        const bool own = !r->global_only && S.game_scope && scope_game() && embed_setting_get_game;
+        const int v = own ? embed_setting_get_game(r->base, scope_game()->path) : embed_setting_get(r->base);
         return v < 0 ? 0 : v >= r->count ? r->count - 1 : v;
     }
 #endif
@@ -1583,7 +1652,8 @@ static void write_value(const Row *r, int v)
 #if defined(STATION_EMBEDDED)
     case SP_HOST:
     {
-        const char *note = embed_setting_set(r->base, v);
+        const bool own = !r->global_only && S.game_scope && scope_game() && embed_setting_set_game;
+        const char *note = own ? embed_setting_set_game(r->base, scope_game()->path, v) : embed_setting_set(r->base, v);
         if (note && note[0])
             app_toast(note);
         if (embed_games_changed())
@@ -1693,6 +1763,42 @@ static struct
 static bool clear_armed(const Row *r)
 {
     return CLEAR.row == r && plat_ticks_us() < CLEAR.until;
+}
+
+/* A choice's word as a switch reads it: 1 on ("On", "Yes", "Enabled", "True"), 0 off ("Off", "No", "Disabled",
+ * "False"), -1 neither; any case */
+static int on_off_word(const char *s)
+{
+    static const char *const ON[] = {"on", "yes", "enabled", "true"}, *const OFF[] = {"off", "no", "disabled", "false"};
+    for (size_t i = 0; s && i < sizeof(ON) / sizeof(ON[0]); ++i)
+    {
+        if (!strcasecmp(s, ON[i]))
+            return 1;
+        if (!strcasecmp(s, OFF[i]))
+            return 0;
+    }
+    return -1;
+}
+
+/* A row shown as a toggle switch: every on/off or yes/no setting, a toggle row or a choice of the two (the
+ * emulator's options list theirs as Enabled, Disabled) */
+static bool row_is_switch(const Row *r)
+{
+    if (r->kind == K_TOGGLE)
+        return true;
+    if (r->kind != K_CHOICE || r->count != 2 || !r->labels)
+        return false;
+    const int a = on_off_word(r->labels[0]), b = on_off_word(r->labels[1]);
+    return a >= 0 && b >= 0 && a != b;
+}
+
+/* Whether a switch row is on now */
+static bool row_switch_on(const Row *r)
+{
+    const int v = read_value(r);
+    if (r->kind == K_TOGGLE || !r->labels || v < 0 || v >= r->count)
+        return v != 0;
+    return on_off_word(r->labels[v]) == 1;
 }
 
 static const char *value_label(const Row *r, char *buf, size_t size)
@@ -1955,6 +2061,18 @@ static void draw_controller(float cx, float cy, int highlight)
     }
 }
 
+/* The button-mapping page opened alone, from the game menu (settings_open_remap): Circle goes back there */
+static bool remap_alone;
+
+void settings_open_remap(void)
+{
+    settings_opened();
+    S.remap = true;
+    S.remap_cursor = 0;
+    S.remap_y = 0;
+    remap_alone = true;
+}
+
 static void remap_page(uint32_t pressed)
 {
     int before = S.remap_cursor;
@@ -1990,6 +2108,11 @@ static void remap_page(uint32_t pressed)
         S.remap = false;
         app_save_settings();
         sfx_play(SFX_BACK);
+        if (remap_alone)
+        {
+            remap_alone = false;
+            app.screen = app.settings_return;
+        }
         return;
     }
 
@@ -2592,7 +2715,7 @@ static void draw_help(const Row *r)
     if (r->offset == (int)offsetof(Settings, theme) && y + 80 < top + 630)
     {
         /* the theme chosen: what it looks like */
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
         const int t = app.global.theme;
         text_draw_fit(x + 32, y, 24, FONT_BOLD, TH_TEXT, ALIGN_LEFT, w - 64, tr(theme_label(t)));
         y += 38;
@@ -2746,7 +2869,7 @@ static void draw_header(void)
 static void draw_tabs(void)
 {
     const float y = 146, h = 58, icon = 28, size = 22, gap = 6;
-    float widths[TAB_COUNT], total = 0;
+    float widths[TAB_MAX], total = 0;
     for (int i = 0; i < TAB_COUNT; ++i)
     {
         widths[i] = 28 + icon + 12 + text_width(size, i == S.tab ? FONT_BOLD : FONT_REGULAR, tr(TABS[i].name)) + 28;
@@ -2882,7 +3005,7 @@ static void draw_rows(void)
             text_draw(right - 20, ry + 25, 22, FONT_REGULAR, TH_TEXT_DIM, ALIGN_RIGHT, label);
             continue;
         }
-        switch (r->kind)
+        switch (row_is_switch(r) ? K_TOGGLE : r->kind) /* every on/off setting a switch */
         {
         case K_CHOICE:
             draw_choice(right, ry + 15, 46, 24, sel ? (theme.light ? TH_BG : TH_SWITCH_OFF) : TH_PILL,
@@ -2891,7 +3014,7 @@ static void draw_rows(void)
         case K_TOGGLE:
         {
             float *st = &S.switch_t[i < MAX_ROWS ? i : MAX_ROWS - 1];
-            anim_approach(st, (float)read_value(r), app.dt, TH_SNAP);
+            anim_approach(st, row_switch_on(r) ? 1.0f : 0.0f, app.dt, TH_SNAP);
             draw_switch(right - 40 * 2.1f, ry + 18, 40, *st);
             break;
         }
@@ -3074,7 +3197,7 @@ static void activate(const Row *r)
         S.nfs_cursor = 0;
         S.nfs_y = 0;
         return;
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
     case SP_EXPORT_ART:
     {
         char zip[SwanStationPS5_PATH_MAX], note[SwanStationPS5_PATH_MAX + 64];
@@ -3088,7 +3211,7 @@ static void activate(const Row *r)
     }
 #endif
     case SP_COVERS_ALL:
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
         app_toast(covers_fetch_all(false) ? "Looking for every game's cover on the console and your shares"
                                           : "Already looking");
         sfx_play(SFX_SELECT);
@@ -3525,6 +3648,10 @@ void settings_screen(uint32_t pressed)
         char path[SwanStationPS5_PATH_MAX];
         app_game_config_path(path, sizeof(path), scope_game());
         remove(path);
+#if defined(STATION_EMBEDDED)
+        if (embed_settings_clear_game)
+            embed_settings_clear_game(scope_game()->path); /* the host's own settings for it too */
+#endif
         app.game_has_own = false;
         app.settings = app.global;
         if (app.game)

@@ -4,3 +4,6 @@
 [submodule "third_party/swanstation"]
 	path = third_party/swanstation
 	url = https://github.com/libretro/swanstation.git
+[submodule "third_party/odin"]
+	path = third_party/odin
+	url = https://github.com/Tovarichtch/Odin

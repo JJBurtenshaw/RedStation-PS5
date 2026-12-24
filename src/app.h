@@ -97,6 +97,8 @@ void app_rescan_report(void); /* app_rescan, then says how many games there are 
 /* True while NFS shares (Settings > System) are being mounted or their games listed: the shelf says so instead of
  * calling itself empty. */
 bool app_library_loading(void);
+/* True while a game is on its way from the shelf (the arcade apps: its sets copied from an NFS share first) */
+bool app_game_loading(void);
 void app_restart_covers(void);
 /* The controller that moves through the app (the shelf, Settings, dialogs): player 1's; the others are only for playing.
  * If player 1's isn't connected, the first one that is, so the console is never left without a way to move. */
@@ -117,7 +119,14 @@ void app_stop_game(void);
 void app_game_config_path(char *out, size_t size, const Game *g);
 /* Saves SwanStationPS5.ini and, when it has them, the running game's own settings. */
 void app_save_settings(void);
+/* Enable Test Menu in the game menu (STATION_TEST_MENU, or a host that keeps it: Supermodel's shelf): whether the
+ * menu offers it, and whether it is on for the game being played (off at first, kept for each game). On, D-pad up
+ * presses the board's Test button and D-pad down its Service button, once a press; off, the D-pad does neither. */
+bool app_test_menu_offered(void);
+bool app_test_menu_on(void);
+void app_test_menu_set(bool on);
 void app_open_settings(enum Screen back_to);
+void app_open_remap(enum Screen back_to); /* Settings' button mapping alone; Circle goes back to back_to */
 /* Settings from the shelf, with `game` (the one under the cursor) to choose "This game" for. */
 void app_open_shelf_settings(const Game *game);
 /* Back from Settings to the shelf: the shelf's game no longer has its settings loaded. */
@@ -171,6 +180,7 @@ void profile_screen(uint32_t pressed);
 void cheat_search_screen(uint32_t pressed);
 void menu_open(void);
 void settings_opened(void);
+void settings_open_remap(void); /* Settings' button-mapping page alone (the game menu's Buttons, STATION_MENU_REMAP) */
 void shelf_init(int last_game);
 void shelf_select_game(int library_index);
 /* Nothing is open on the shelf (no Continue box, no launch under way, no cover picker). */

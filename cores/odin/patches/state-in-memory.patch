@@ -1,0 +1,175 @@
+--- a/src/odin/machine/core/state_file.cpp	2026-12-12 14:58:56.540070404 +0000
++++ b/src/odin/machine/core/state_file.cpp	2026-12-12 14:58:56.611389769 +0000
+@@ -24,12 +24,95 @@
+ 
+ #include "odin/machine/core/state_file.hpp"
+ 
++#include <algorithm>
+ #include <cstring>
++#include <vector>
+ 
+ namespace odin {
+ 
++/* OdinStation: a state in memory, for the path "memory:" (cores/odin/odin_libretro.cpp hands the bytes to its
++ * frontend, which writes them itself): the file calls below go to these bytes for it, to the file otherwise. One
++ * state at a time. */
++std::vector<uint8_t> &state_memory()
++{
++	static std::vector<uint8_t> bytes;
++	return bytes;
++}
++
++namespace {
++
++size_t g_at = 0;
++std::FILE *const MEMORY = reinterpret_cast<std::FILE *>(&g_at);
++
++std::FILE *
++io_open(const std::string &path, bool load)
++{
++	if (path != "memory:")
++		return std::fopen(path.c_str(), load ? "rb" : "wb");
++	if (!load)
++		state_memory().clear();
++	g_at = 0;
++	return MEMORY;
++}
++
++size_t
++io_write(const void *data, size_t size, std::FILE *file)
++{
++	if (file != MEMORY)
++		return std::fwrite(data, 1, size, file);
++	const uint8_t *bytes = static_cast<const uint8_t *>(data);
++	state_memory().insert(state_memory().end(), bytes, bytes + size);
++	return size;
++}
++
++size_t
++io_read(void *data, size_t size, std::FILE *file)
++{
++	if (file != MEMORY)
++		return std::fread(data, 1, size, file);
++	const std::vector<uint8_t> &bytes = state_memory();
++	const size_t n = std::min(size, bytes.size() - std::min(g_at, bytes.size()));
++	if (n)
++		std::memcpy(data, bytes.data() + g_at, n);
++	g_at += n;
++	return n;
++}
++
++long
++io_tell(std::FILE *file)
++{
++	return file != MEMORY ? std::ftell(file) : static_cast<long>(g_at);
++}
++
++int
++io_seek(std::FILE *file, long offset, int whence)
++{
++	if (file != MEMORY)
++		return std::fseek(file, offset, whence);
++	const long from = whence == SEEK_CUR ? static_cast<long>(g_at) : 0;
++	if (from + offset < 0 || static_cast<size_t>(from + offset) > state_memory().size())
++		return -1;
++	g_at = static_cast<size_t>(from + offset);
++	return 0;
++}
++
++bool
++io_error(std::FILE *file)
++{
++	return file != MEMORY && std::ferror(file);
++}
++
++void
++io_close(std::FILE *file)
++{
++	if (file != MEMORY)
++		std::fclose(file);
++}
++
++} /* namespace */
++
+ StateFile::StateFile(const std::string &path, Mode mode)
+-	: m_file(std::fopen(path.c_str(), mode == Mode::LOAD ? "rb" : "wb")), m_mode(mode)
++	: m_file(io_open(path, mode == Mode::LOAD)), m_mode(mode)
+ {
+ 	char name[32] = "", found[32];
+ 
+@@ -38,12 +121,12 @@
+ 
+ 	std::snprintf(name, sizeof(name), "odin state %08X\n", VERSION);
+ 	const bool right = (mode == Mode::LOAD) ?
+-		std::fread(found, 1, sizeof(found), m_file) == sizeof(found) &&
++		io_read(found, sizeof(found), m_file) == sizeof(found) &&
+ 		std::memcmp(name, found, sizeof(name)) == 0 :
+-		std::fwrite(name, 1, sizeof(name), m_file) == sizeof(name);
++		io_write(name, sizeof(name), m_file) == sizeof(name);
+ 
+ 	if (!right) {
+-		std::fclose(m_file);
++		io_close(m_file);
+ 		m_file = nullptr;
+ 	}
+ }
+@@ -51,7 +134,7 @@
+ StateFile::~StateFile()
+ {
+ 	if (m_file)
+-		std::fclose(m_file);
++		io_close(m_file);
+ }
+ 
+ bool
+@@ -59,9 +142,9 @@
+ {
+ 	if (!m_file || m_mode != Mode::SAVE)
+ 		return false;
+-	if (std::fwrite(&size, 1, sizeof(size), m_file) != sizeof(size))
++	if (io_write(&size, sizeof(size), m_file) != sizeof(size))
+ 		return false;
+-	return std::fwrite(data, 1, size, m_file) == size && !std::ferror(m_file);
++	return io_write(data, size, m_file) == size && !io_error(m_file);
+ }
+ 
+ bool
+@@ -71,11 +154,11 @@
+ 
+ 	if (!m_file || m_mode != Mode::LOAD)
+ 		return false;
+-	if (std::fread(&stored, 1, sizeof(stored), m_file) != sizeof(stored) || stored != size) {
++	if (io_read(&stored, sizeof(stored), m_file) != sizeof(stored) || stored != size) {
+ 		std::fprintf(stderr, "ERROR: state: item of another size, made by another build?\n");
+ 		return false;
+ 	}
+-	return std::fread(data, 1, size, m_file) == size && !std::ferror(m_file);
++	return io_read(data, size, m_file) == size && !io_error(m_file);
+ }
+ 
+ uint32_t
+@@ -85,10 +168,10 @@
+ 
+ 	if (!m_file || m_mode != Mode::LOAD)
+ 		return 0;
+-	const long at = std::ftell(m_file);
+-	if (at < 0 || std::fread(&stored, 1, sizeof(stored), m_file) != sizeof(stored))
++	const long at = io_tell(m_file);
++	if (at < 0 || io_read(&stored, sizeof(stored), m_file) != sizeof(stored))
+ 		stored = 0;
+-	if (at < 0 || std::fseek(m_file, at, SEEK_SET) != 0)
++	if (at < 0 || io_seek(m_file, at, SEEK_SET) != 0)
+ 		return 0;
+ 	return stored;
+ }
+@@ -100,8 +183,8 @@
+ 
+ 	if (!m_file || m_mode != Mode::LOAD)
+ 		return false;
+-	return std::fread(&stored, 1, sizeof(stored), m_file) == sizeof(stored) &&
+-	       std::fseek(m_file, static_cast<long>(stored), SEEK_CUR) == 0;
++	return io_read(&stored, sizeof(stored), m_file) == sizeof(stored) &&
++	       io_seek(m_file, static_cast<long>(stored), SEEK_CUR) == 0;
+ }
+ 
+ } /* namespace odin */

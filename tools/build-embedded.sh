@@ -35,6 +35,28 @@ patch_subject=$(git -C "$root" log -1 --format=%s 2>/dev/null | tr -cd 'A-Za-z0-
 printf '#define BUILD_PATCH "%s (embedded)"\n' "${patch_subject:-unknown patch}" > "$out/gen/build_patch.h"
 
 defines=(-DSwanStationPS5_HAVE_CURL=1 -DSwanStationPS5_VULKAN=1 -DSTATION_SYSTEM_SUPERMODEL=1)
+# a test build's number, shown in About > Version as the standalone apps show theirs: RC=19 (X.Y.Z-rc19), BETA=N, DEV=N
+for kind in RC BETA DEV; do
+    value=${!kind:-}
+    [[ -z $value ]] && continue
+    [[ $value =~ ^[1-9][0-9]*$ ]] || { echo "$kind must be a number from 1" >&2; exit 2; }
+    defines+=("-DSTATION_$kind=$value")
+done
+# the host's own version, whole ("1.2.0-rc2"), as its build names its zip: About > Version and the shelf's header
+# show it, so they can't fall behind the app's (Supermodel's ps5/vulkan/build-vk.sh passes it); written every build
+if [[ -n ${STATION_HOST_VERSION:-} ]]; then
+    [[ $STATION_HOST_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]] ||
+        { echo "STATION_HOST_VERSION isn't X.Y.Z or X.Y.Z-suffix: $STATION_HOST_VERSION" >&2; exit 2; }
+    printf '#define STATION_HOST_VERSION "%s"\n' "$STATION_HOST_VERSION" > "$out/gen/host_version.h.new"
+else
+    printf '/* no host version given: the profile'"'"'s own */\n' > "$out/gen/host_version.h.new"
+fi
+# replaced only when it changes, so that the files including it aren't all compiled again each time
+if cmp -s "$out/gen/host_version.h.new" "$out/gen/host_version.h"; then
+    rm -f "$out/gen/host_version.h.new"
+else
+    mv -f "$out/gen/host_version.h.new" "$out/gen/host_version.h"
+fi
 includes=()
 for include in third_party/swanstation/dep/libretro-common/include third_party/stb examples/update-check \
         third_party/rcheevos/include third_party/swanstation/dep/libchdr/include third_party/libnfs/include \
@@ -83,7 +105,8 @@ while read -r symbol; do
     renames+=(--redefine-sym "$symbol=${symbol#__real_}")
 done < <("$llvm_nm" -u "$out/station-all.o" | awk '$2 ~ /^__real_/ {print $2}')
 # common symbols (OpenSSL's OPENSSL_ia32cap_P) stay global: a local one would be absolute, which lld can't relocate
-keep=(--keep-global-symbol=station_embedded_run --keep-global-symbol=station_embedded_copy --keep-global-symbol=station_embedded_menu --keep-global-symbol=station_embedded_look)
+keep=(--keep-global-symbol=station_embedded_run --keep-global-symbol=station_embedded_copy --keep-global-symbol=station_embedded_menu --keep-global-symbol=station_embedded_look
+    --keep-global-symbol=station_embedded_unlock)
 while read -r symbol; do
     keep+=("--keep-global-symbol=$symbol")
 done < <("$llvm_nm" "$out/station-all.o" | awk '$2 == "C" {print $3}')

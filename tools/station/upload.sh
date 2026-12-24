@@ -16,7 +16,7 @@ for arg in "$@"; do
     *) systems+=("$arg") ;;
     esac
 done
-[[ ${#systems[@]} -gt 0 ]] || systems=(stub saturn pce md snes vb)
+[[ ${#systems[@]} -gt 0 ]] || systems=(stub saturn pce md snes vb naomi)
 for s in "${systems[@]}"; do
     printf '\033[1m%s\033[0m: ' "$s"
     SYSTEM=$s "$here/upload-one.sh" "${flags[@]}"

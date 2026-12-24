@@ -1,0 +1,20 @@
+ChihiroStation's source
+=======================
+
+ChihiroStation is free software under the GNU General Public License, version 3
+or later (LICENSE-SwanStationPS5.txt, COPYING-GPL-3.0.txt). Its emulator is
+xbased, also GPL-3.0-or-later (LICENSE-xbased.txt).
+
+- ChihiroStation (the app, its PS5 port of xbased and its build scripts):
+  https://github.com/JJBurtenshaw/ChihiroStation-PS5
+  It is the StubStation framework (https://github.com/JJBurtenshaw/StubStation-PS5)
+  built with SYSTEM=chihiro: tools/station/build-one.sh.
+- xbased, by crazyriddler: https://github.com/crazyriddler/xbased, release 1.3.9
+  (commit 2d7bb3e). xbased-ps5-host.patch, beside this file, is every change made
+  to it for the PS5; the build applies it to that commit (cores/xbased/patches).
+- The parts xbased takes from other projects keep their own licences: the
+  xbased-*.license.txt and xbased-*-2.x.txt files beside this one, as xbased's
+  LICENSE lists them.
+
+If the links above ever stop working, ask the person who gave you this build
+for the source: anyone who passes it on owes you the source under the GPL.

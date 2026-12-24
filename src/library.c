@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "library.h"
-#if defined(STATION_EMBEDDED)
-#include "embed.h"
+#if defined(STATION_ARCADE_SHELF) && !defined(STATION_ODIN)
+#include "arcade.h"
 #endif
 
 #include "disc.h"
@@ -31,6 +31,9 @@
 
 #if defined(STATION_STEREO)
 #include "core/stereo_titles.h"
+#endif
+#if defined(STATION_ODIN)
+#include "core/odin_titles.h"
 #endif
 
 /* Loadable images, best first: a playlist beats a single disc. */
@@ -60,6 +63,12 @@ static int image_rank(const char *name)
 #if defined(STATION_STEREO)
     /* StereoStation plays the 3D games only (in 2D too, on a TV): no other game is listed */
     if (!stereo_title_known(name))
+        return 0;
+#endif
+#if defined(STATION_ODIN)
+    /* OdinStation lists the MAME sets Odin's core runs, and nothing else: a whole MAME folder can be the games folder,
+     * its thousands of other sets (and the shared sets, as tms320c31) left off the shelf (src/core/odin_titles.h) */
+    if (!odin_title_known(name))
         return 0;
 #endif
     return image_rank_any(name);
@@ -139,6 +148,17 @@ static void extract_serial(const char *name, char *serial, size_t size)
  * "Chrono Cross (USA) (Disc 1)"      -> "Chrono Cross (USA)" */
 static void clean_title(const char *raw, char *out, size_t size)
 {
+#if defined(STATION_ODIN)
+    {
+        /* an arcade set: its game's name, not the zip's short code */
+        const OdinTitle *odin = odin_title_of(raw);
+        if (odin)
+        {
+            str_copy(out, size, odin->title);
+            return;
+        }
+    }
+#endif
 #if defined(STATION_STEREO)
     {
         /* an arcade game: its name, not its zip's short code */
@@ -1113,6 +1133,57 @@ static bool folder_is_one_game(NameBuf *discs, int disc_count)
     return same_title || all_marked;
 }
 
+#if defined(STATION_MAME_FOLDER)
+/* A whole MAME ROMs or CHDs folder, left out as it is read: a zip or 7z that isn't on the game list, and a folder named
+ * as a MAME set is (lower-case letters, digits and '_', at most 16: another system's CHDs, or a GD-ROM game's, which
+ * the core finds by itself). A folder named otherwise (Naomi, "Chihiro games") is still looked in. */
+static bool mame_skip_entry(const char *name)
+{
+    const char *ext = path_ext(name);
+    if (!str_icmp(ext, "zip") || !str_icmp(ext, "7z"))
+    {
+        ArcadeGame set;
+        return !arcade_game_info(name, &set);
+    }
+    if (ext[0])
+        return false;
+    size_t n = 0;
+    for (; name[n]; ++n)
+        if (!((name[n] >= 'a' && name[n] <= 'z') || (name[n] >= '0' && name[n] <= '9') || name[n] == '_'))
+            return false;
+    return n > 0 && n <= 16;
+}
+
+/* MAME's layout, as Flycast and xbased read it: a GD-ROM game is its zip (the PIC chip) and a folder of the same name beside it
+ * with its CHD (ikaruga.zip, ikaruga/gdl-0010.chd): the folder is part of the zip's game, not a game of its own. */
+static bool mame_chd_folder(const char *root, const char *folder)
+{
+    static const char *const exts[] = {".zip", ".7z"};
+    char path[SwanStationPS5_PATH_MAX];
+    for (size_t i = 0; i < sizeof(exts) / sizeof(exts[0]); ++i)
+    {
+        snprintf(path, sizeof(path), "%s/%s%s", root, folder, exts[i]);
+        if (path_exists(path))
+            return true;
+    }
+    return false;
+}
+
+/* The boards' BIOS sets, MAME's names: beside the games they are BIOSes, not games */
+static bool mame_bios_zip(const char *name)
+{
+    static const char *const bios[] = {STATION_BIOS_SETS};
+    const char *ext = path_ext(name);
+    if (str_icmp(ext, "zip") && str_icmp(ext, "7z"))
+        return false;
+    const size_t n = strlen(name) - strlen(ext) - 1;
+    for (size_t i = 0; i < sizeof(bios) / sizeof(bios[0]); ++i)
+        if (strlen(bios[i]) == n && !strncasecmp(name, bios[i], n))
+            return true;
+    return false;
+}
+#endif
+
 /* One folder = one game. Returns true instead when the folder holds several games (a "games" folder with a CHD each):
  * then nothing was added, and the caller scans it as a root, each file its own game. */
 static bool scan_game_folder(Library *lib, const char *dir, const char *folder_name)
@@ -1260,13 +1331,39 @@ static void scan_root(Library *lib, const char *root)
     static NameBuf entries[MAX_ROOT_ENTRIES];
     int n = 0;
     struct dirent *e;
+#if defined(STATION_ODIN)
+    enum { ODIN_MAX_FOLDERS = 64, ODIN_MAME_FOLDER = 256 };
+    static NameBuf odin_folder[ODIN_MAX_FOLDERS];
+    int odin_folders = 0, odin_seen = 0;
+#endif
     while ((e = readdir(d)) && n < MAX_ROOT_ENTRIES)
     {
         if (e->d_name[0] == '.')
             continue;
+#if defined(STATION_MAME_FOLDER)
+        if (mame_skip_entry(e->d_name))
+            continue; /* (a whole MAME folder has tens of thousands: only the game list's take a place) */
+#elif defined(STATION_ODIN)
+        /* A MAME folder holds thousands of sets, and its CHD games' folders: only the sets OdinStation runs are kept,
+         * so they are among the MAX_ROOT_ENTRIES read wherever readdir puts them. What may be a folder of games (a
+         * name with no extension) is looked into only in a small folder, not in a MAME folder (ODIN_MAME_FOLDER
+         * entries or more), where each would be one more listing over NFS. */
+        ++odin_seen;
+        if (!odin_title_known(e->d_name))
+        {
+            if (!strchr(e->d_name, '.') && odin_folders < ODIN_MAX_FOLDERS)
+                str_copy(odin_folder[odin_folders++], sizeof(NameBuf), e->d_name);
+            continue;
+        }
+#endif
         str_copy(entries[n++], sizeof(NameBuf), e->d_name);
     }
     closedir(d);
+#if defined(STATION_ODIN)
+    if (odin_seen < ODIN_MAME_FOLDER)
+        for (int i = 0; i < odin_folders && n < MAX_ROOT_ENTRIES; ++i)
+            str_copy(entries[n++], sizeof(NameBuf), odin_folder[i]);
+#endif
     qsort(entries, (size_t)n, sizeof(NameBuf), cmp_names);
     {
         static const char *ptrs[MAX_ROOT_ENTRIES];
@@ -1441,6 +1538,15 @@ static void scan_root(Library *lib, const char *root)
     {
         if (skip[i])
             continue;
+#if defined(STATION_MAME_FOLDER)
+        {
+            /* a whole MAME ROMs folder: only the sets on the game list are games (the others not even looked at) */
+            ArcadeGame set;
+            const char *ext = path_ext(entries[i]);
+            if ((!str_icmp(ext, "zip") || !str_icmp(ext, "7z")) && !arcade_game_info(entries[i], &set))
+                continue;
+        }
+#endif
         char full[SwanStationPS5_PATH_MAX];
         path_join(full, sizeof(full), root, entries[i]);
         if (path_is_dir(full))
@@ -1448,6 +1554,14 @@ static void scan_root(Library *lib, const char *root)
 #if defined(STATION_STEREO)
             if (!str_icmp(entries[i], "samples"))
                 continue; /* the arcade games' samples (MAME's, beside them: subroc3d.zip), not games */
+#endif
+#if defined(STATION_MAME_FOLDER)
+            {
+                ArcadeGame set;
+                if (mame_chd_folder(root, entries[i]) || arcade_game_info(entries[i], &set))
+                    continue; /* a GD-ROM game's CHD, in the folder named as its set (ikaruga/ beside ikaruga.zip,
+                               * or in MAME's chds folder) */
+            }
 #endif
             if (scan_game_folder(lib, full, entries[i]) && depth < 3)
             {
@@ -1468,6 +1582,10 @@ static void scan_root(Library *lib, const char *root)
         int rank = image_rank(entries[i]);
         if (rank == 0 || (rank == 1 && root_has_sheet))
             continue;
+#if defined(STATION_MAME_FOLDER)
+        if (mame_bios_zip(entries[i]))
+            continue; /* a BIOS beside the games (the core finds it there too), not a game */
+#endif
 #if defined(STATION_STEREO)
         {
             /* an arcade game's other ROM sets: one game, its best set beside it (the others are offered as it starts) */
@@ -1547,18 +1665,19 @@ static void drop_same_path(Library *lib)
     lib->count = kept;
 }
 
-#if defined(STATION_EMBEDDED)
-/* Inside another app: the host names its games (Supermodel: Games.xml's titles); a file it doesn't know as a game (a
- * BIOS, a part of another set) is left off the shelf. A game's sets (its regions and revisions) are one game on the
+#if defined(STATION_ARCADE_SHELF) && !defined(STATION_ODIN)
+/* The arcade shelf: the game list names the games (Supermodel: the host's Games.xml titles; NaomiStation: its own,
+ * src/core/naomi_games.c); a file it doesn't know as a game (a BIOS, a part of another set, another system's game in a
+ * whole MAME ROMs folder) is left off the shelf. A game's sets (its regions and revisions) are one game on the
  * shelf: its best set (the host's first, the console's before a share's), the others hidden and offered as it starts. */
 static void host_titles(Library *lib)
 {
     int kept = 0;
     for (int i = 0; i < lib->count; ++i)
     {
-        EmbedGame info;
+        ArcadeGame info;
         memset(&info, 0, sizeof(info));
-        if (!embed_game_info(lib->games[i].path, &info))
+        if (!arcade_game_info(lib->games[i].path, &info))
             continue;
         if (kept != i)
             lib->games[kept] = lib->games[i];
@@ -1568,6 +1687,8 @@ static void host_titles(Library *lib)
         str_copy(g->version, sizeof(g->version), info.version);
         str_copy(g->maker, sizeof(g->maker), info.maker);
         str_copy(g->board, sizeof(g->board), info.board);
+        str_copy(g->media, sizeof(g->media), info.media);
+        g->non_game = info.non_game;
         str_copy(g->about, sizeof(g->about), info.about);
         g->year = info.year;
         g->set_rank = info.rank * 2 + (strncmp(g->path, "/nfs/", 5) == 0);
@@ -1593,14 +1714,77 @@ static void host_titles(Library *lib)
 }
 #endif
 
+#if defined(STATION_ODIN)
+#include "embed.h"
+/* What the arcade shelf (Supermodel-PS5's, STATION_ARCADE_SHELF) asks of a game: embed.h's question, answered from
+ * odin_titles.h here, where Supermodel's host answers it from its game list */
+bool embed_game_info(const char *path, EmbedGame *out)
+{
+    memset(out, 0, sizeof(*out));
+    const OdinTitle *t = path ? odin_title_of(path) : NULL;
+    if (!t)
+        return false;
+    const OdinGameInfo *info = odin_game_info(t->group);
+    str_copy(out->title, sizeof(out->title), t->title);
+    str_copy(out->set, sizeof(out->set), t->group);
+    str_copy(out->version, sizeof(out->version), t->version);
+    out->rank = t->rank;
+    if (info)
+    {
+        str_copy(out->maker, sizeof(out->maker), info->maker);
+        str_copy(out->board, sizeof(out->board), info->board);
+        str_copy(out->controls, sizeof(out->controls), info->controls);
+        out->year = info->year;
+        out->players = info->players;
+    }
+    return true;
+}
+
+/* A game's MAME sets are one game on the shelf: its best one (the USA's where there is one, else MAME's parent; the
+ * console's before a share's), the others hidden and offered as it starts */
+static void odin_groups(Library *lib)
+{
+    for (int i = 0; i < lib->count; ++i)
+    {
+        Game *g = &lib->games[i];
+        const OdinTitle *t = odin_title_of(g->path);
+        str_copy(g->set, sizeof(g->set), t ? t->group : g->path);
+        str_copy(g->version, sizeof(g->version), t ? t->version : "");
+        const OdinGameInfo *info = t ? odin_game_info(t->group) : NULL;
+        str_copy(g->maker, sizeof(g->maker), info ? info->maker : "");
+        str_copy(g->board, sizeof(g->board), info ? info->board : "");
+        g->about[0] = '\0';
+        g->year = info ? info->year : 0;
+        g->set_rank = (t ? t->rank : 0) * 2 + (strncmp(g->path, "/nfs/", 5) == 0);
+        g->set_hidden = false;
+    }
+    int hidden = 0;
+    for (int i = 0; i < lib->count; ++i)
+        for (int k = 0; k < lib->count && !lib->games[i].set_hidden; ++k)
+        {
+            const Game *a = &lib->games[i], *b = &lib->games[k];
+            if (k != i && !strcmp(a->set, b->set) && (b->set_rank < a->set_rank || (b->set_rank == a->set_rank && k < i)))
+            {
+                lib->games[i].set_hidden = true;
+                ++hidden;
+            }
+        }
+    if (hidden)
+        SwanStationPS5_log("library: %d other sets of games kept for their games' version menus", hidden);
+}
+#endif
+
 void library_scan_append(Library *lib, const char *const *roots, int root_count)
 {
     for (int i = 0; i < root_count; ++i)
         if (path_is_dir(roots[i]))
             scan_root(lib, roots[i]);
     drop_same_path(lib);
-#if defined(STATION_EMBEDDED)
+#if defined(STATION_ARCADE_SHELF) && !defined(STATION_ODIN)
     host_titles(lib);
+#endif
+#if defined(STATION_ODIN)
+    odin_groups(lib);
 #endif
     if (lib->count > 1)
         qsort(lib->games, (size_t)lib->count, sizeof(Game), cmp_games);

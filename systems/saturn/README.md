@@ -208,7 +208,8 @@ Settings > Library > Download missing covers is on.
 | Left stick | the 3D Control Pad's stick, the Arcade Racer's wheel |
 
 **Virtua Gun:** point the DualSense at the screen to aim (motion sensor), R2 fires, L2 reloads, R3 re-centres the aim,
-Options is Start.
+Options is Start. Two players: with a second controller connected, a light-gun game gets a second Virtua Gun in port 2,
+aimed with player 2's controller the same way, its crosshair in the next colour along.
 
 **During a game**, hold the touchpad and press: R2 fast forward, Square screenshot, Triangle start/pause the timer, Circle
 reset it. The game menu (save states, discs, settings) opens with the buttons chosen in Settings > Controls > Game menu:

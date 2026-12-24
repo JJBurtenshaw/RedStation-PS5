@@ -94,7 +94,7 @@ static int rows_of(int page)
     case PG_GAMES: return 3;    /* the drives' folder, add an NFS share */
     case PG_SCREEN: return 4;   /* video output, sound delay, the frame rate */
     case PG_CONTROLS: return 5; /* the game menu's buttons, how long they're held, its reminder, how long notices stay */
-    case PG_ONLINE: return 4;   /* covers, update checks, the phone page */
+    case PG_ONLINE: return 3;   /* covers, update checks (the phone page is its own step, earlier) */
     case PG_BIOS: return BIOS_CHOOSABLE + 1; /* each BIOS (where there is a choice) */
     case PG_VR: return 4;      /* use PS VR2, the screen's size and distance */
     case PG_ARCADE: return 1;   /* (only Continue) */
@@ -292,11 +292,6 @@ static void change(int delta)
             app.global.cover_download = app.settings.cover_download = !app.global.cover_download;
         else if (U.row == 1)
             app.global.update_check = app.settings.update_check = !app.global.update_check;
-        else
-        {
-            app.global.remote = app.settings.remote = !app.global.remote;
-            remote_update(app.global.remote); /* the page is up at once: its code shows here */
-        }
         break;
     default: return;
     }
@@ -748,15 +743,11 @@ void setup_screen(uint32_t pressed)
         line_y += 8;
         row_switch(0, tr("Download missing covers"), app.global.cover_download);
         row_switch(1, tr("Check for updates"), app.global.update_check);
-        row_switch(2, tr("Settings from your phone"), app.global.remote);
         line_y += 10;
         line(tr(U.row == 0   ? "Covers, title screens and gameplay pictures from libretro-thumbnails, as the shelf needs them."
                 : U.row == 1 ? "At start, a look at GitHub for a newer version (nothing is installed without asking)."
-                : U.row == 2 ? "A page in your phone's or computer's browser, on the same network, with every setting."
                              : "Setup is done: to the shelf. Everything here is also in Settings."),
              TH_TEXT_DIM, 22);
-        if (app.global.remote)
-            phone_code();
         break;
 #if defined(STATION_EMBEDDED)
     case PG_ARCADE:

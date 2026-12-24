@@ -30,7 +30,12 @@ void config_defaults(Settings *s)
     s->upscale_filter = UPSCALE_SHARP;
     s->region = REGION_AUTO;
     s->dithering = true;
+#if defined(STATION_ODIN) || defined(STATION_CHIHIRO)
+    s->lightgun = 0; /* Automatic: OdinStation's Brave Firefighters and ChihiroStation's gun games aim with the motion
+                      * sensor */
+#else
     s->lightgun = 1; /* Off */
+#endif
 #if defined(STATION_JEWEL_ONLY)
     s->case_size = 1; /* every game in a CD jewel case */
 #endif
@@ -63,8 +68,19 @@ void config_defaults(Settings *s)
     s->menu_hold = 1;
     s->menu_reminder = true;
     s->notice_time = 1;
+#if defined(STATION_CHIHIRO)
+    s->hide_unlicensed = true; /* Hide non-games: on (region, firmware and update discs); kept as hide_non_games */
+#endif
+    s->flycast_res = 0;
+    s->xbased_res = 0; /* Auto: by the screen (4x on 4K, 3x on 1440p, 2x on 1080p) */
+    s->game_help = 2;
     s->video_out = 2; /* Automatic: 120 Hz when the screen has it */
+#if defined(STATION_NO_QUICK_RESUME)
+    s->quick_resume = false; /* NaomiStation, ChihiroStation: off at first, as a state is 40 MB and more and quitting
+                              * waited for it */
+#else
     s->quick_resume = true;
+#endif
     s->update_check = true;
 #if defined(SwanStationPS5_STATION)
     snprintf(s->usb_folder, sizeof(s->usb_folder), STATION_USB_FOLDER); /* /mnt/ext0/saturn, /mnt/usb0/saturn... */
@@ -180,12 +196,23 @@ static bool config_apply(Settings *s, const char *path)
 #endif
         else if (strcmp(key, "menu_combo") == 0)
             s->menu_combo = atoi(value) >= 0 && atoi(value) < 3 ? atoi(value) : 1;
+#if defined(STATION_CHIHIRO)
+        else if (strcmp(key, "hide_non_games") == 0) /* (its own key: hide_unlicensed was saved off before it was on) */
+            s->hide_unlicensed = as_bool(value);
+#else
         else if (strcmp(key, "hide_unlicensed") == 0)
             s->hide_unlicensed = as_bool(value);
+#endif
         else if (strcmp(key, "setup_next_start") == 0)
             s->setup_next_start = as_bool(value);
         else if (strcmp(key, "menu_reminder") == 0)
             s->menu_reminder = as_bool(value);
+        else if (strcmp(key, "xbased_scale") == 0) /* rc2's xbased_resolution (no Auto, written for every game) is left behind */
+            s->xbased_res = atoi(value) >= 0 && atoi(value) < 5 ? atoi(value) : 0;
+        else if (strcmp(key, "flycast_resolution") == 0) /* beta9's flycast_res, numbered without Automatic, is left behind */
+            s->flycast_res = atoi(value) >= 0 && atoi(value) < 5 ? atoi(value) : 0;
+        else if (strcmp(key, "game_help") == 0)
+            s->game_help = atoi(value) >= 0 && atoi(value) < 5 ? atoi(value) : 2;
         else if (strcmp(key, "notice_time") == 0)
             s->notice_time = atoi(value) >= 0 && atoi(value) < 4 ? atoi(value) : 1;
         else if (strcmp(key, "menu_hold") == 0)
@@ -208,7 +235,7 @@ static bool config_apply(Settings *s, const char *path)
         else if (strcmp(key, "upscale_filter") == 0)
             s->upscale_filter = atoi(value) % UPSCALE_FILTER_COUNT;
         else if (strcmp(key, "cover_style") == 0)
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
             s->cover_style = atoi(value) & 3; /* Supermodel's shelf: the art shown (flyer, logo, cabinet, title) */
 #else
             s->cover_style = atoi(value) % COVER_STYLE_COUNT;
@@ -259,7 +286,7 @@ static bool config_apply(Settings *s, const char *path)
         else if (strcmp(key, "theme") == 0)
         {
             int theme = atoi(value); /* a number that is not a theme (an older or newer file) leaves the default */
-#if defined(STATION_SUPERMODEL)
+#if defined(STATION_ARCADE_SHELF)
             if (theme >= 0 && theme < THEME_MAX) /* (a custom theme's: kept, its file read once the shares are up) */
 #else
             if (theme >= 0 && theme < THEME_COUNT)
@@ -306,6 +333,8 @@ static bool config_apply(Settings *s, const char *path)
             s->stick_deadzone = atoi(value) % 5;
         else if (strcmp(key, "stick_response") == 0)
             s->stick_response = atoi(value) % 3;
+        else if (strcmp(key, "free_play") == 0)
+            s->free_play = atoi(value) != 0;
         else if (strcmp(key, "trigger_effects") == 0)
             {
             int v = atoi(value);
@@ -367,7 +396,7 @@ static bool config_apply(Settings *s, const char *path)
         else if (strcmp(key, "install_to_ext") == 0)
             s->install_to_ext = as_bool(value);
         else if (strcmp(key, "restart_after_game") == 0)
-            s->restart_after_game = as_bool(value);
+            s->restart_after_game = false; /* no longer offered: no app needs it (one turned on before is let go) */
         else if (strcmp(key, "jewel_cases") == 0)
             s->jewel_cases = as_bool(value);
         else if (strcmp(key, "case_style") == 0)
@@ -397,7 +426,7 @@ static bool config_apply(Settings *s, const char *path)
         else if (strcmp(key, "saturn_controller1") == 0)
             s->saturn_pad1 = atoi(value) % 5;
         else if (strcmp(key, "saturn_controller2") == 0)
-            s->saturn_pad2 = atoi(value) % 4;
+            s->saturn_pad2 = atoi(value) % 6;
         /* before Automatic (0.2.0): 0 Control Pad (the default, now Automatic), 1.. the others, one place on */
         else if (strcmp(key, "saturn_pad1") == 0)
             s->saturn_pad1 = atoi(value) % 4 ? atoi(value) % 4 + 1 : 0;
@@ -449,6 +478,8 @@ static bool config_apply(Settings *s, const char *path)
             s->snes_scope = clamp_int(atoi(value), 0, 3);
         else if (strcmp(key, "md_gun") == 0)
             s->md_gun = clamp_int(atoi(value), 0, 3);
+        else if (strcmp(key, "md_multitap") == 0)
+            s->md_multitap = clamp_int(atoi(value), 0, 3);
         else if (strcmp(key, "vb_view") == 0)
             s->vb_view = clamp_int(atoi(value), 0, 4);
         else if (strcmp(key, "stereo_shift") == 0)
@@ -539,7 +570,11 @@ static bool config_apply(Settings *s, const char *path)
         else if (strcmp(key, "quick_resume") == 0)
             s->quick_resume = as_bool(value);
         else if (strcmp(key, "crt") == 0)
+#if defined(SwanStationPS5_STATION)
+            s->crt = 0; /* the Station apps have no CRT scanlines row: the Shader list's CRT shaders instead */
+#else
             s->crt = atoi(value) % 3;
+#endif
         else if (strcmp(key, "border") == 0)
             s->border = atoi(value) % 3;
         else if (strcmp(key, "remote") == 0)
@@ -632,6 +667,7 @@ bool config_load_game(Settings *out, const Settings *global, const char *path)
     out->setup_next_start = global->setup_next_start;
     out->hide_unlicensed = global->hide_unlicensed;
     out->notice_time = global->notice_time;
+    out->game_help = global->game_help;
     out->quick_resume = global->quick_resume;
     return true;
 }
@@ -733,6 +769,7 @@ bool config_save(const Settings *s, const char *path)
     fprintf(f, "manual_crop=%d\nmc_w=%d\nmc_h=%d\nmc_x=%d\nmc_y=%d\n", s->manual_crop, s->mc_w, s->mc_h, s->mc_x, s->mc_y);
     fprintf(f, "ra_popup_style=%d\nlightbar=%d\nshader=%d\nhd_textures=%d\ntheme=%d\n", s->ra_popup_style,
             s->lightbar, s->shader, s->hd_textures, s->theme);
+    fprintf(f, "free_play=%d\n", s->free_play ? 1 : 0);
     fprintf(f, "stick_deadzone=%d\nstick_response=%d\ntrigger_effects=%d\nracing_triggers=%d\nrumble_feel=%d\n",
             s->stick_deadzone, s->stick_response, s->trigger_effects, s->racing_triggers, s->rumble_feel);
     fprintf(f, "lightgun=%d\noverclock=%d\nbrightness=%d\ncolour=%d\nautosave=%d\nbezel=%d\n", s->lightgun,
@@ -759,7 +796,7 @@ bool config_save(const Settings *s, const char *path)
     fprintf(f, "snes_scope=%d\n", s->snes_scope);
 #endif
 #if defined(STATION_MD)
-    fprintf(f, "md_gun=%d\nstereo_shift=%d\n", s->md_gun, s->stereo_shift);
+    fprintf(f, "md_gun=%d\nmd_multitap=%d\nstereo_shift=%d\n", s->md_gun, s->md_multitap, s->stereo_shift);
 #endif
 #if defined(STATION_VB)
     fprintf(f, "vb_view=%d\nvb_colour=%d\nvb_right_dpad=%d\nvb_ab=%d\n", s->vb_view, s->vb_colour, s->vb_right_dpad,
@@ -778,7 +815,14 @@ bool config_save(const Settings *s, const char *path)
             s->crosshair_size);
     fprintf(f, "black_frames=%d\n", s->black_frames);
     fprintf(f, "black_frame_intensity=%d\n", s->black_frame_intensity);
+    fprintf(f, "flycast_resolution=%d\n", s->flycast_res);
+    fprintf(f, "xbased_scale=%d\n", s->xbased_res);
+    fprintf(f, "game_help=%d\n", s->game_help);
+#if defined(STATION_CHIHIRO)
+    fprintf(f, "menu_reminder=%d\nnotice_time=%d\nhide_non_games=%d\nsetup_next_start=%d\n", s->menu_reminder, s->notice_time, s->hide_unlicensed, s->setup_next_start);
+#else
     fprintf(f, "menu_reminder=%d\nnotice_time=%d\nhide_unlicensed=%d\nsetup_next_start=%d\n", s->menu_reminder, s->notice_time, s->hide_unlicensed, s->setup_next_start);
+#endif
     fprintf(f, "touch_mouse=%d\nrun_ahead=%d\nfast_effects=%d\nframegen=%d\nvideo_mode=%d\nfsr=%d\nframe_pacing=%d\nnostalgia=%d\n", s->touch_mouse, s->run_ahead,
             s->fast_effects, s->framegen, s->video_out, s->fsr, s->frame_pacing, s->nostalgia);
     for (int i = 0; i < SS_OPT_COUNT; ++i)

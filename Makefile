@@ -57,9 +57,28 @@ STATION_DEFINITIONS := STATION_SYSTEM_STEREO=1
 APP_CORE ?= stereo
 APP_PARAM ?= systems/stereo/sce_sys/param.json
 APP_SCE_SYS ?= systems/stereo/sce_sys
+else ifeq ($(SYSTEM),naomi)
+# NaomiStation: Sega's Naomi, Naomi 2 and Atomiswave arcade boards, Flycast (tools/build-flycast.sh), drawing through Vulkan
+STATION_DEFINITIONS := STATION_SYSTEM_NAOMI=1
+APP_CORE ?= flycast
+APP_PARAM ?= systems/naomi/sce_sys/param.json
+APP_SCE_SYS ?= systems/naomi/sce_sys
+else ifeq ($(SYSTEM),odin)
+# OdinStation: Odin (the Gaelco 3D board for now), through cores/odin/odin_libretro.cpp; APP_CORE=stub for the test core
+STATION_DEFINITIONS := STATION_SYSTEM_ODIN=1
+APP_CORE ?= odin
+APP_PARAM ?= systems/odin/sce_sys/param.json
+APP_SCE_SYS ?= systems/odin/sce_sys
+else ifeq ($(SYSTEM),chihiro)
+# ChihiroStation: Sega Chihiro, xbased's core (tools/build-xbased.sh, cores/xbased), drawing through Vulkan;
+# APP_CORE=stub for the test core
+STATION_DEFINITIONS := STATION_SYSTEM_CHIHIRO=1
+APP_CORE ?= xbased
+APP_PARAM ?= systems/chihiro/sce_sys/param.json
+APP_SCE_SYS ?= systems/chihiro/sce_sys
 # NEW-STATION: a new system's block goes here (tools/new-station.py writes it)
 else
-$(error SYSTEM must be saturn, pce, md, snes, vb, stereo or stub (or a system tools/new-station.py added))
+$(error SYSTEM must be saturn, pce, md, snes, vb, stereo, naomi, odin, chihiro or stub (or a system tools/new-station.py added))
 endif
 export SYSTEM
 # RC=N: a release candidate, its version X.Y.Z-rcN (src/SwanStationPS5.h), its zip <App>-PS5-vX.Y.Z-rcN.zip
@@ -81,6 +100,17 @@ endif
 STATION_DEFINITIONS += STATION_BETA=$(BETA)
 endif
 export BETA
+# DEV=N: a development build, the same way: X.Y.Z-devN, its zip <App>-PS5-vX.Y.Z-devN.zip (not with RC or BETA)
+ifneq ($(DEV),)
+ifneq ($(RC)$(BETA),)
+$(error DEV with RC or BETA: one of them)
+endif
+ifeq ($(shell echo '$(DEV)' | grep -xE '[1-9][0-9]*'),)
+$(error DEV must be a number from 1: DEV=1 builds X.Y.Z-dev1)
+endif
+STATION_DEFINITIONS += STATION_DEV=$(DEV)
+endif
+export DEV
 
 # v2: Vulkan through the linked RADV driver (APP_VULKAN=0 builds without it).
 APP_VULKAN ?= 1
@@ -147,6 +177,62 @@ APP_ASSETS_EXCLUDE ?= sbi_files cheats-index.txt chtdb-index.txt chtdb-patches-i
 APP_ASSETS_OVERLAY ?= systems/$(SYSTEM)/assets
 APP_THIRD_PARTY ?= systems/$(SYSTEM)/THIRD-PARTY.txt
 APP_CORE_LICENSES ?= LICENSE:LICENSE-$(SYSTEM).txt
+else ifeq ($(APP_CORE),xbased)
+# ChihiroStation: xbased's archive (tools/build-xbased.sh: xbased, its Vulkan renderer and its libchdr inside, the
+# libretro core cores/xbased/xbased_libretro.c); no libchdr of the app's; the other systems' data left out
+SwanStationPS5_XBASED := build/xbased-ps5/libxbased.a
+STATION_DEFINITIONS += STATION_XBASED=1
+APP_ASSETS_EXCLUDE ?= sbi_files cheats-index.txt chtdb-index.txt chtdb-patches-index.txt bezels-index.txt \
+	boxarts-index.txt snaps-index.txt titles-index.txt game-kinds.txt game-tips.txt qr-github.png \
+	saturn-bezels-index.txt saturn-boxarts-index.txt saturn-snaps-index.txt saturn-titles-index.txt \
+	pce-bezels-index.txt pce-boxarts-index.txt pce-snaps-index.txt pce-titles-index.txt \
+	pcecd-bezels-index.txt pcecd-boxarts-index.txt pcecd-snaps-index.txt pcecd-titles-index.txt \
+	sgx-bezels-index.txt sgx-boxarts-index.txt sgx-snaps-index.txt sgx-titles-index.txt \
+	md-bezels-index.txt md-boxarts-index.txt md-snaps-index.txt md-titles-index.txt \
+	mdcd-bezels-index.txt mdcd-boxarts-index.txt mdcd-snaps-index.txt mdcd-titles-index.txt \
+	32x-bezels-index.txt 32x-boxarts-index.txt 32x-snaps-index.txt 32x-titles-index.txt \
+	snes-bezels-index.txt snes-boxarts-index.txt snes-snaps-index.txt snes-titles-index.txt \
+	fonts/IBMPlexSans-400.ttf fonts/IBMPlexSans-600.ttf fonts/Fraunces-600.ttf fonts/WorkSans-400.ttf
+APP_ASSETS_OVERLAY ?= systems/chihiro/assets
+APP_THIRD_PARTY ?= systems/chihiro/THIRD-PARTY.txt
+# xbased's licence, the GPL's text it points to, the licences of the parts it takes from other projects
+# (its licenses/), our patch to it (the source of what differs from its release) and where the source is
+APP_CORE_LICENSES ?= build/xbased-ps5/src/LICENSE:LICENSE-xbased.txt build/xbased-ps5/src/COPYING:COPYING-GPL-3.0.txt \
+	build/xbased-ps5/src/licenses/GPL-2.0.txt:xbased-GPL-2.0.txt \
+	build/xbased-ps5/src/licenses/LGPL-2.1.txt:xbased-LGPL-2.1.txt \
+	build/xbased-ps5/src/licenses/adpcm-xq.license.txt:xbased-adpcm-xq.license.txt \
+	build/xbased-ps5/src/licenses/libchdr.license.txt:xbased-libchdr.license.txt \
+	build/xbased-ps5/src/licenses/zlib.license.txt:xbased-zlib.license.txt \
+	build/xbased-ps5/src/licenses/zstd.license.txt:xbased-zstd.license.txt \
+	build/xbased-ps5/src/licenses/LZMA-SDK.license.txt:xbased-LZMA-SDK.license.txt \
+	build/xbased-ps5/src/licenses/xxHash.license.txt:xbased-xxHash.license.txt \
+	build/xbased-ps5/src/licenses/Zydis.license.txt:xbased-Zydis.license.txt \
+	build/xbased-ps5/src/licenses/Zycore.license.txt:xbased-Zycore.license.txt \
+	build/xbased-ps5/src/licenses/volk.license.txt:xbased-volk.license.txt \
+	build/xbased-ps5/src/licenses/glslang.license.txt:xbased-glslang.license.txt \
+	build/xbased-ps5/src/licenses/SPIRV-Reflect.license.txt:xbased-SPIRV-Reflect.license.txt \
+	build/xbased-ps5/src/licenses/nv2a_vsh_cpu.license.txt:xbased-nv2a_vsh_cpu.license.txt \
+	build/xbased-ps5/src/licenses/amd-fsr1.license.txt:xbased-amd-fsr1.license.txt \
+	cores/xbased/patches/0001-ps5-host.patch:xbased-ps5-host.patch systems/chihiro/SOURCE.txt:SOURCE.txt
+else ifeq ($(APP_CORE),odin)
+# OdinStation: Odin's archive (tools/build-odin.sh) and, as StubStation's, no libchdr; the other systems' data left out.
+# Odin's game list (odin-games.json) is copied into systems/odin/assets by tools/build-odin.sh and goes with the art.
+SwanStationPS5_ODIN := build/odin-ps5/libodin.a
+APP_ASSETS_EXCLUDE ?= sbi_files cheats-index.txt chtdb-index.txt chtdb-patches-index.txt bezels-index.txt \
+	boxarts-index.txt snaps-index.txt titles-index.txt game-kinds.txt game-tips.txt qr-github.png \
+	saturn-bezels-index.txt saturn-boxarts-index.txt saturn-snaps-index.txt saturn-titles-index.txt \
+	pce-bezels-index.txt pce-boxarts-index.txt pce-snaps-index.txt pce-titles-index.txt \
+	pcecd-bezels-index.txt pcecd-boxarts-index.txt pcecd-snaps-index.txt pcecd-titles-index.txt \
+	sgx-bezels-index.txt sgx-boxarts-index.txt sgx-snaps-index.txt sgx-titles-index.txt \
+	md-bezels-index.txt md-boxarts-index.txt md-snaps-index.txt md-titles-index.txt \
+	mdcd-bezels-index.txt mdcd-boxarts-index.txt mdcd-snaps-index.txt mdcd-titles-index.txt \
+	32x-bezels-index.txt 32x-boxarts-index.txt 32x-snaps-index.txt 32x-titles-index.txt \
+	snes-bezels-index.txt snes-boxarts-index.txt snes-snaps-index.txt snes-titles-index.txt \
+	fonts/IBMPlexSans-400.ttf fonts/IBMPlexSans-600.ttf fonts/Fraunces-600.ttf fonts/WorkSans-400.ttf
+APP_ASSETS_OVERLAY ?= systems/odin/assets
+APP_THIRD_PARTY ?= systems/odin/THIRD-PARTY.txt
+ODIN_SOURCE ?= third_party/odin
+APP_CORE_LICENSES ?= $(ODIN_SOURCE)/LICENSE:LICENSE-Odin.txt
 else ifeq ($(APP_CORE),blastem)
 # MegaStation: BlastEm's libretro core and its libchdr (headers copied by tools/build-blastem.sh, for src/ra/chd_reader.c's
 # md_chd_*); the PS1's, the Saturn's and the PC Engine's data left out, as are the other apps' theme fonts
@@ -230,6 +316,25 @@ MAME_SOURCE ?= third_party/mame
 APP_CORE_LICENSES ?= $(GEARSYSTEM_SOURCE)/LICENSE:LICENSE-Gearsystem.txt $(MESEN_SOURCE)/LICENSE:LICENSE-Mesen.txt \
 	$(MAME_SOURCE)/COPYING:LICENSE-MAME.txt
 APP_THIRD_PARTY ?= systems/stereo/THIRD-PARTY.txt
+else ifeq ($(APP_CORE),flycast)
+# NaomiStation: Flycast's libretro core (tools/build-flycast.sh), its own libchdr kept inside (src/ra/chd_reader.c does
+# without); the other systems' data left out (its themes use IBM Plex Sans, Fraunces and Work Sans: kept)
+SwanStationPS5_FLYCAST := build/flycast-ps5/libflycast.a
+APP_ASSETS_EXCLUDE ?= sbi_files cheats-index.txt chtdb-index.txt chtdb-patches-index.txt bezels-index.txt \
+	boxarts-index.txt snaps-index.txt titles-index.txt game-kinds.txt game-tips.txt qr-github.png \
+	saturn-bezels-index.txt saturn-boxarts-index.txt saturn-snaps-index.txt saturn-titles-index.txt \
+	pce-bezels-index.txt pce-boxarts-index.txt pce-snaps-index.txt pce-titles-index.txt \
+	pcecd-bezels-index.txt pcecd-boxarts-index.txt pcecd-snaps-index.txt pcecd-titles-index.txt \
+	sgx-bezels-index.txt sgx-boxarts-index.txt sgx-snaps-index.txt sgx-titles-index.txt \
+	md-bezels-index.txt md-boxarts-index.txt md-snaps-index.txt md-titles-index.txt \
+	mdcd-bezels-index.txt mdcd-boxarts-index.txt mdcd-snaps-index.txt mdcd-titles-index.txt \
+	32x-bezels-index.txt 32x-boxarts-index.txt 32x-snaps-index.txt 32x-titles-index.txt \
+	snes-bezels-index.txt snes-boxarts-index.txt snes-snaps-index.txt snes-titles-index.txt \
+	case_cart_md.png case_cart_32x.png case_cart_snes.png case_cart_sfc.png
+APP_ASSETS_OVERLAY ?= systems/naomi/assets
+FLYCAST_SOURCE ?= third_party/flycast
+APP_CORE_LICENSES ?= $(FLYCAST_SOURCE)/LICENSE:LICENSE-Flycast.txt
+APP_THIRD_PARTY ?= systems/naomi/THIRD-PARTY.txt
 else ifeq ($(APP_CORE),ymir)
 # libretro.h still comes from SwanStation's source (headers only); libchdr's headers are Ymir's own, copied by
 # tools/build-ymir.sh, so src/ra/chd_reader.c reads its structures as the libchdr it calls lays them out.
@@ -267,7 +372,7 @@ endif
 # Frame generation (AMD FSR 3's frame interpolation, from PS5SX2), built by tools/build-framegen.sh
 SwanStationPS5_FRAMEGEN := build/framegen-ps5/libframegen.a
 endif
-APP_STATIC_ARCHIVES ?= $(SwanStationPS5_LIBNFS) $(SwanStationPS5_RCHEEVOS) $(SwanStationPS5_YMIR) $(SwanStationPS5_GEARGRAFX) $(SwanStationPS5_BLASTEM) $(SwanStationPS5_BSNES) $(SwanStationPS5_BEETLE_VB) $(SwanStationPS5_STEREO) $(SwanStationPS5_SWANSTATION) $(SwanStationPS5_FRAMEGEN)
+APP_STATIC_ARCHIVES ?= $(SwanStationPS5_LIBNFS) $(SwanStationPS5_RCHEEVOS) $(SwanStationPS5_YMIR) $(SwanStationPS5_GEARGRAFX) $(SwanStationPS5_ODIN) $(SwanStationPS5_BLASTEM) $(SwanStationPS5_BSNES) $(SwanStationPS5_BEETLE_VB) $(SwanStationPS5_STEREO) $(SwanStationPS5_FLYCAST) $(SwanStationPS5_XBASED) $(SwanStationPS5_SWANSTATION) $(SwanStationPS5_FRAMEGEN)
 APP_RUNTIME_MODULES ?=
 # fcntl: console_curl. The allocator family: ps5_heap.c (the C heap is too small). The file family: src/nfs/nfs.cpp
 # (a game on an /nfs share is read through libnfs by the scan and by the core alike).
@@ -597,6 +702,12 @@ endif
 ifeq ($(APP_CORE),geargrafx)
 	@bash tools/build-geargrafx.sh
 endif
+ifeq ($(APP_CORE),odin)
+	@bash tools/build-odin.sh
+endif
+ifeq ($(APP_CORE),xbased)
+	@bash tools/build-xbased.sh
+endif
 ifeq ($(APP_CORE),blastem)
 	@bash tools/build-blastem.sh
 endif
@@ -605,6 +716,9 @@ ifeq ($(APP_CORE),bsnes)
 endif
 ifeq ($(APP_CORE),beetle-vb)
 	@bash tools/build-beetle-vb.sh
+endif
+ifeq ($(APP_CORE),flycast)
+	@bash tools/build-flycast.sh
 endif
 ifeq ($(APP_CORE),stereo)
 	@bash tools/build-gearsystem.sh

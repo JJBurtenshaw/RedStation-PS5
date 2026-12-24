@@ -22,6 +22,11 @@ extern "C" {
  * screen must be open. Sound is the Station's own while it runs and closed when it returns. */
 int station_embedded_run(char *path, size_t size);
 
+/* For the host's main(), first thing and still single-threaded: asks for the unlock the standalone Station apps ask
+ * for (a loaded HEN, then the Lapy helper, lapy.elf, beside the app), so the shelf can read the drives' space. False,
+ * and why in error, when nothing answered (the host runs sandboxed, as before). */
+bool station_embedded_unlock(char *error, size_t size);
+
 /* Copies a file the shelf can read (a game on its NFS share, /nfs/...) to a path of the host's, through the Station's
  * own file layer; progress (may be NULL) is called now and then and returns false to stop. A copy already there with
  * the same size is kept. Returns false with the reason in error (ENOENT's "not found" when there is no such file). */
@@ -56,6 +61,10 @@ typedef struct
     void (*screens_set)(bool both, void *user);
     /* a Buttons row's choices: 0 (or no function) the pad's buttons (EMBED_PAD_BUTTONS), 2 Off and On (0 and 1) */
     int (*button_choices)(int index, void *user);
+    /* Enable Test Menu, kept by the host for each game (off at first): on, D-pad up presses the board's Test button
+     * and D-pad down its Service button, once a press. No test_menu_set: the menu doesn't offer it */
+    bool test_menu;
+    void (*test_menu_set)(bool on, void *user);
 } EmbedMenu;
 #define EMBED_PAD_BUTTONS {"Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "None"}
 #define EMBED_PAD_BUTTON_COUNT 9
@@ -80,6 +89,15 @@ typedef struct
     uint32_t focus;  /* the accent (its icon) */
 } EmbedLook;
 void station_embedded_look(EmbedLook *out);
+
+/* One frame of the arcade Stations' loading screen (LindberghStation's, as the shelf shows it while a game loads), over
+ * the picked game's title screen: heading (NULL: "Loading") over the game's name, a bar of progress (0 to 1; < 0 not
+ * known), a line under it with a turning spinner, then a warning and a hint (each NULL for none). For the host's own
+ * waits after the shelf hands a game over (a copy from an NFS share, the ROMs read): call it again for each frame, with
+ * moving true. moving false: the last frame before the host stays busy (the ROMs read on its thread), with no spinner
+ * and nothing moving on the bar, as it would stand still. Does nothing before the shelf has run. */
+void station_embedded_loading(const char *heading, float progress, const char *line, const char *warning,
+                              const char *hint, bool moving);
 
 /* ---------------------------------------------------------------- the host's side */
 
@@ -139,6 +157,13 @@ int embed_setting_count(void);
 bool embed_setting(int index, EmbedSetting *out);
 int embed_setting_get(int index);
 const char *embed_setting_set(int index, int value);
+/* Per-game settings (the shelf's "This game"), where the host has them (weak: a host without them keeps every setting
+ * the same for all games): whether a setting can be a game's own; a game's (by its path; the one for all games when it
+ * has none of its own); changing it (the note as embed_setting_set's); and taking all of a game's own away */
+bool embed_setting_per_game(int index) __attribute__((weak));
+int embed_setting_get_game(int index, const char *path) __attribute__((weak));
+const char *embed_setting_set_game(int index, const char *path, int value) __attribute__((weak));
+void embed_settings_clear_game(const char *path) __attribute__((weak));
 bool embed_game_info(const char *path, EmbedGame *out);
 /* After embed_setting_set: true once when that setting changed which files are games (the shelf lists them again) */
 bool embed_games_changed(void);

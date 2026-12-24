@@ -18,7 +18,13 @@ enum UpdateState
     UPDATE_FAILED,    /* update_message() says why */
 };
 
+/* Where updates come from: a Station app's own repository (JJBurtenshaw/MegaStation-PS5...), whose releases carry
+ * <App>-PS5-vX.Y.Z.zip with the app's title ID folder inside, as tools/station/release-one.sh publishes them */
+#if defined(SwanStationPS5_STATION)
+#define UPDATE_REPO "JJBurtenshaw/" SwanStationPS5_TITLE "-PS5"
+#else
 #define UPDATE_REPO "darkxex/SwanStationPS5"
+#endif
 
 void update_check(void);   /* in the background */
 void update_install(void); /* in the background; needs UPDATE_AVAILABLE */
