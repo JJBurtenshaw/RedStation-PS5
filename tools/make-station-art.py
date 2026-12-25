@@ -176,9 +176,15 @@ def main():
         caption = meta.get("systems", "")
         if caption:
             d = ImageDraw.Draw(shot)
-            f = ImageFont.truetype(str(BODY_FONT), 26)
-            l, t, r, b = f.getbbox(caption)
-            d.text((960 - (r - l) / 2 - l, top + h + 28 - t), caption, font=f, fill=(168, 176, 190))
+            if meta.get("splash_font"):  # the app's default theme's own font (assets/fonts), sized as text.c sizes it
+                font = str(assets / "fonts" / meta["splash_font"].strip())
+                f = ImageFont.truetype(font, 1000)
+                f = ImageFont.truetype(font, 26 * 1000 / sum(f.getmetrics()))
+                d.text((960, top + h + 28), caption, font=f, anchor="ma", fill=hex_rgb(meta.get("splash_colour", "#a8b0be")))
+            else:
+                f = ImageFont.truetype(str(BODY_FONT), 26)
+                l, t, r, b = f.getbbox(caption)
+                d.text((960 - (r - l) / 2 - l, top + h + 28 - t), caption, font=f, fill=(168, 176, 190))
         load = big.with_name("load.png")
         shot.convert("RGB").resize((3840, 2160), Image.LANCZOS).save(load)
     subprocess.run([sys.executable, str(ROOT / "tools" / "make_dds.py"), str(big), str(sce / "pic0.dds"),
