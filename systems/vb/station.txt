@@ -7,3 +7,5 @@ credit2=the Station interface by AngelXex
 logo=redstation-logo.png
 accent=#e0201c
 systems=Nintendo Virtual Boy
+splash_font=VirtualBoySans-500.ttf
+splash_colour=#b08f8c
