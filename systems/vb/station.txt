@@ -6,3 +6,4 @@ credit1=RedStation-PS5 by JJBurtenshaw
 credit2=the Station interface by AngelXex
 logo=redstation-logo.png
 accent=#e0201c
+systems=Nintendo Virtual Boy

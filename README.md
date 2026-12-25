@@ -1,4 +1,6 @@
-<p align="center"><img src="systems/vb/art/redstation-logo.png" width="240" alt="RedStation logo"></p>
+<p align="center">
+  <img src="systems/vb/assets/logo.png" width="60%" alt="RedStation for PlayStation 5" />
+</p>
 
 # RedStation-PS5
 
